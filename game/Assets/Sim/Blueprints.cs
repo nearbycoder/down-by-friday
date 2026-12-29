@@ -67,8 +67,8 @@ namespace DBF.Sim
             switch (id)
             {
                 case "shed": T(42, 2.2f, low: 1.1f); break;
-                case "greenhouse": T(20, 3f, low: 1.1f); break;
-                case "privy": T(18, 3f, low: 1.0f); break;
+                case "greenhouse": T(26, 3f, low: 1.1f); break;
+                case "privy": T(23, 3f, low: 1.0f); break;
                 case "garage": T(13, 4f, low: 1.1f); break;
                 case "endhouse": T(80, 3.6f); break;
                 case "cornershop": T(130, 2.4f); break;

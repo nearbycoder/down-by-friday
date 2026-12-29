@@ -306,8 +306,8 @@ namespace DBF.Rules
 
         /// At the end of a day this much is as good as down: Kev does the stumps with a crowbar, so nobody spends a week chasing a doorstep.
         public const float NearEnough = 0.78f;
-        /// Days past the first Friday, and on the small jobs of the first town two for every day after the second. A building that has been knocked about for more than a week gets tired: every blow does more and less of it has to come down. Nobody is ever stuck.
-        public int DaysOver => S.Town == 0 && !S.Finished ? 2 * Math.Max(0, S.JobShifts - 2) : S.Today == Day.Overtime ? Math.Max(0, S.JobShifts - 5) : 0;
+        /// Days past the first Friday, and on the small jobs of the first town three for every day after the second. A building that has been knocked about for more than a week gets tired: every blow does more and less of it has to come down. Nobody is ever stuck.
+        public int DaysOver => S.Town == 0 && !S.Finished ? 3 * Math.Max(0, S.JobShifts - 1) : S.Today == Day.Overtime ? Math.Max(0, S.JobShifts - 5) : 0;
         float Near => Math.Max(0f, NearEnough - (Active("nightcrew") ? 0.11f : 0f) - 0.10f * DaysOver);
 
         public Tally EndShift(ISite site)
