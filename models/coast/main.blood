@@ -1,7 +1,13 @@
 /// The backdrops of Saltby-on-Sea and of Cold Ash Works:  models/build.sh coast [names]
 namespace bloodshot.dbf
 
+/// For a picture the glowing glass becomes enamel: the studio's thin glass cannot glow on every machine.
+priv fn shown_(m: Model) -> Model { let o = Model { name: m.name.clone() }; for q in m.parts { let k = mesh(); put(mut k, q.mesh, at(0.0, 0.0, 0.0)); o.parts.push(Part { node: q.node.clone(), mat: if q.mat.starts_with("glass") { "enamel${q.mat[5..q.mat.len()]}" } else { q.mat.clone() }, mesh: move k, dye: q.dye.clone() }) }; o }
 priv fn make(name: str) -> Option<Model> {
+    if name.starts_with("see:") { return match piece(name[4..name.len()].clone()) { .Some { value } => .Some(shown_(value)), .None => .None } }
+    piece(name)
+}
+priv fn piece(name: str) -> Option<Model> {
     if name == "t2_near" { return .Some(huts()) }
     if name == "t2_near_b" { return .Some(bandstand()) }
     if name == "t2_near_c" { return .Some(helter()) }
