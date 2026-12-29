@@ -21,3 +21,5 @@
 - **1.0.1: the browser starts with one town's music.** The other towns' music and air come two seconds after the start, in a file of their own. If it never arrives the game plays on without them.
 - **Two sets of textures for the browser**, one for computers and one for phones. The page picks. The wrong set still works, but takes about twice the memory.
 - **Cooling towers are bare concrete inside.** No skirting boards, no rugs.
+- **1.0.2: nothing but the browser can reach the network.** The code that fetches the later music is compiled for the web only, because Android asks for internet access as soon as such code exists anywhere.
+- **A cooling tower is open to the sky.** Closed rooms keep out four fifths of the sky's light, the tower only a quarter.

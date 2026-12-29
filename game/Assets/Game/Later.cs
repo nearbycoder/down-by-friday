@@ -1,7 +1,9 @@
 // The browser game's second helping: the music and the air of every town but the first come in a file of their own, while the first shed is coming down.
 using System.Collections;
 using UnityEngine;
-using UnityEngine.Networking;
+#if UNITY_WEBGL
+using UnityEngine.Networking;      // only there: Android asks for the internet as soon as any code could use it
+#endif
 
 namespace DBF.Game
 {
@@ -15,6 +17,7 @@ namespace DBF.Game
         {
             var c = Resources.Load<AudioClip>("Audio/" + name); return c == null && pack != null && pack.Contains(name) ? pack.LoadAsset<AudioClip>(name) : c;
         }
+#if UNITY_WEBGL
         public static IEnumerator Fetch()
         {
             if (!Coming || pack != null) { Coming = false; yield break; }
@@ -27,5 +30,8 @@ namespace DBF.Game
             }
             Coming = false; Debug.Log(pack != null ? "LATER the other towns can be heard" : "LATER no music for the other towns this time");
         }
+#else
+        public static IEnumerator Fetch() { Coming = false; yield break; }
+#endif
     }
 }

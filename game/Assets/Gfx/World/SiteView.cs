@@ -181,7 +181,8 @@ namespace DBF.Game
             for (int i = 0; i < rc; i++)
             {
                 ref var r = ref Site.Rooms[i]; float f = 1; if (r.Lit && r.Health < .995f && r.Health > 0) f = Mathf.PerlinNoise(time * 11, i * 3.7f) > .34f + .3f * (1 - r.Health) ? 1 : .12f; flick[i] = r.Lit && r.Health > .22f ? f : 0; bool cool = r.Skin == Skins.Office || r.Skin == Skins.BathTile; float p = LampPower * flick[i] * Mathf.Clamp(.55f + r.W * r.H * .045f, .6f, 1.7f);
-                roomData[i] = new Vector4(Mathf.Clamp(r.LampX, r.X + .2f, r.X + r.W - .2f), Mathf.Min(r.LampY, r.Y + r.H - .12f) - .16f, LampZ, 5.5f + r.W * .6f); roomData[i + W] = new Vector4(r.X, r.Y, r.X + r.W, r.Y + r.H); roomData[i + W * 2] = new Vector4(cool ? p * .92f : lc.r * p, cool ? p * .86f : lc.g * p, cool ? p * .66f : lc.b * p, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.1f, .9f, r.Health))); var c = Paint(r.Skin).linear; roomData[i + W * 3] = new Vector4(c.r, c.g, c.b, Mathf.Clamp01(r.Health));
+                roomData[i] = new Vector4(Mathf.Clamp(r.LampX, r.X + .2f, r.X + r.W - .2f), Mathf.Min(r.LampY, r.Y + r.H - .12f) - .16f, LampZ, 5.5f + r.W * .6f); roomData[i + W] = new Vector4(r.X, r.Y, r.X + r.W, r.Y + r.H); roomData[i + W * 2] = new Vector4(cool ? p * .92f : lc.r * p, cool ? p * .86f : lc.g * p, cool ? p * .66f : lc.b * p, Mathf.SmoothStep(0, r.Skin == Skins.Shell ? .3f : 1, Mathf.InverseLerp(.1f, .9f, r.Health)));      // a cooling tower is open to the sky
+                var c = Paint(r.Skin).linear; roomData[i + W * 3] = new Vector4(c.r, c.g, c.b, Mathf.Clamp01(r.Health));
             }
             rooms.Apply(false, false); Shader.SetGlobalTexture(Rooms_, rooms);
         }

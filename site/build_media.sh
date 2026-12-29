@@ -28,7 +28,7 @@ T="$(film trailer/out/trailer "$C/trailer")"; if [ -n "$T" ]; then vid "$T" $M/t
 if [ -n "$P" ]; then trailer/card.sh share "$W/share.png" 1200x630 "${SHARE:-$P}" && pic "$W/share.png" $M/share.jpg 1200x630 86; fi
 # sizes
 node -e '
-const fs=require("fs"),v=process.env.VERSION||"1.0.1",s="down-by-friday",N={windows:"windows.zip",mac:"mac.zip",linux:"linux.zip",android:"android.apk"},files={},bytes={};
+const fs=require("fs"),v=process.env.VERSION||"1.0.2",s="down-by-friday",N={windows:"windows.zip",mac:"mac.zip",linux:"linux.zip",android:"android.apk"},files={},bytes={};
 for(const k in N){files[k]=`${s}-${v}-${N[k]}`;try{bytes[k]=fs.statSync("dist/"+files[k]).size}catch{}}
 if(!Object.keys(bytes).length)try{const o=JSON.parse(fs.readFileSync("site/media/sizes.json"));if(o.version===v)Object.assign(bytes,o.bytes)}catch{}
 fs.writeFileSync("site/media/sizes.json",JSON.stringify({version:v,base:`https://github.com/nearbycoder/${s}/releases/download/v${v}/`,files,bytes})+"\n");
