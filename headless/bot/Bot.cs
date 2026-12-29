@@ -41,12 +41,21 @@ static class Bot
     static bool Targets; static bool Real; static int seed0 = 3; static double beta = 1, careless = .62;
 #if WITH_SITE
     /// One shift on the real simulation, exactly as Game.cs runs it: step, tick, events. Returns the seconds it took.
+    static int Watch = -1; static float vmax; static int hitsSeen;
+    /// what the ball does on one day:  watch <save> <seed> <day>
+    static void Look(Site s, Hand h, int i)
+    {
+        s.BallPose(0, out float bx, out float by, out _, out float r); s.BallVelocity(0, out float vx, out float vy); vmax = Math.Max(vmax, MathF.Sqrt(vx * vx + vy * vy));
+        if (i == 0) { var b = s.Blocks; for (int k = 0; k < Math.Min(s.BlockCount, s.Plan.Blocks.Count); k++) if (b[k].Body == Site.Stand && b[k].Prop < 0 && b[k].Hy * b[k].Hx > .04f && b[k].Damage > .3f) Console.WriteLine($"   worn {b[k].Mat} at {b[k].Lx:0.0},{b[k].Ly:0.0} damage {b[k].Damage:0.00} left {s.SwingsLeft(k):0.0} carries {s.Carries(k):0.0}"); }
+        if (i % 180 == 0) { Console.WriteLine($" {i / 60,3}s down {s.Down:0.000} tip {s.TipX:0.0},{s.TipY:0.0} chain {s.ChainLength:0.0} ball {bx:0.0},{by:0.0} r {r:0.00} fastest {vmax:0.0} | {h.Say(s)}"); vmax = 0; }
+    }
+    public static void WatchDay(string[] a) { Real = true; Watch = int.Parse(a[3]); var tr = new Trial { From = File.ReadAllText(a[1]), One = true, Seed = int.Parse(a[2]) }; Play(players.First(x => Path.GetFileName(a[1]).StartsWith(x.Name)), true, new HashSet<string>(), tr); Console.WriteLine("shifts " + tr.Shifts); }
     static double RealShift(GameRules g, Site s, Hand h, Player p, Action<double> at)
     {
         s.ClearRubble(); s.ClearEvents(); int n = (int)(g.ShiftSeconds * 60), after = 0, i = 0; bool kev = p.Kev && s.Crane.AutoSwing;
         for (; i < n; i++)
         {
-            var inp = kev ? new CraneInput { Idle = true } : h.Next(s); s.Step(inp); g.Tick(1 / 60f, s); foreach (var e in s.Events) Num(g.OnEvent(e, s), "earned"); s.ClearEvents(); if (i % 15 == 0) at(i / 60.0);
+            var inp = kev ? new CraneInput { Idle = true } : h.Next(s); s.Step(inp); g.Tick(1 / 60f, s); foreach (var e in s.Events) Num(g.OnEvent(e, s), "earned"); s.ClearEvents(); if (i % 15 == 0) at(i / 60.0); if (Watch >= 0 && g.S.JobShifts == Watch) Look(s, h, i);
             if (s.IsDown && ++after > 150) break;
         }
         return i / 60.0 + (s.IsDown ? 0 : 3);
