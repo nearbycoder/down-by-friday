@@ -25,11 +25,13 @@ namespace DBF.Game
         /// <summary>Things along a line, picked at random from a list; nothing inside the plot.</summary>
         void Along(string names, float z, float x0, float x1, float step, float turn = 0, float wobble = 8, float chance = 1, float deep = .15f, float y = 0, float big = 1)
         {
-            var k = Kinds(names.Split(' ')); if (k.Count == 0) return; int last = -1; for (float x = x0 + step * F(.1f, .6f); x < x1; x += step * F(.75f, 1.3f)) { if (F() > chance) continue; int i = rnd.Next(k.Count); if (i == last && k.Count > 1) i = (i + 1) % k.Count; last = i; var b = Models.Get(k[i]).bounds; if (!Outside(x, b.extents.x, z)) continue; Model(k[i], new Vector3(x, y, z + deep * F(-1, 1)), turn + wobble * F(-1, 1), big * F(.92f, 1.08f)); }
+            var k = Kinds(names.Split(' ')); if (k.Count == 0) return; int last = -1; for (float x = x0 + step * F(.1f, .6f); x < x1; x += step * F(.75f, 1.3f)) { if (F() > chance) continue; int i = rnd.Next(k.Count); if (i == last && k.Count > 1) i = (i + 1) % k.Count; last = i; var b = Models.Get(k[i]).bounds; if (!Outside(x, b.extents.x, z)) continue; Model(k[i], new Vector3(x, y, z + deep * F(-1, 1)), Face(k[i], turn + wobble * F(-1, 1)), big * F(.92f, 1.08f)); }
         }
         /// <summary>Panels that join: fences, rails, hedges, walls.</summary>
         internal void Run(string names, float z, float x0, float x1, float y = 0, float lean = 0) { var k = Kinds(names.Split(' ')); if (k.Count == 0) return; float x = x0; for (int n = 0; x < x1 && n < 90; n++) { string m = k[F() < .72f ? 0 : rnd.Next(k.Count)]; var b = Models.Get(m).bounds; float w = b.size.x * .985f; if (x + w > x1 + w * .5f) break; Model(m, new Vector3(x + w * .5f - b.center.x, y, z), F(-1, 1) * lean, 1); x += w; } }
-        internal void One(string name, float x, float z, float turn = 0, float y = 0, float s = 1) { if (Models.Has(name)) Model(name, new Vector3(x, y, z), turn, s); }
+        internal void One(string name, float x, float z, float turn = 0, float y = 0, float s = 1) { if (Models.Has(name)) Model(name, new Vector3(x, y, z), Face(name, turn), s); }
+        /// <summary>Trees and bushes carry their leaves on the side towards the street, so they only turn a little.</summary>
+        static float Face(string name, float turn) => (name.StartsWith("tree_") && name != "tree_bare") || name.StartsWith("bush") || name == "t0_oak" ? Mathf.DeltaAngle(0, turn) * .16f : turn;
         void Wires(float x0, float x1, float step, float z, float y) { if (!Models.Has("telegraph_pole")) return; var g = new Geo(6); float h = Models.Get("telegraph_pole").bounds.max.y - .45f; for (float x = x0; x < x1; x += step) { One("telegraph_pole", x, z, F(-2, 2), y); if (x + step < x1) for (int w = 0; w < 3; w++) g.Wire(new Vector3(x - .55f + w * .55f, h, z), new Vector3(x + step - .55f + w * .55f, h, z), .5f + .05f * w, .012f, K(.05f, .05f, .05f), 10); perch.Add(new Bounds(new Vector3(x + step * .5f, h - .52f, z), new Vector3(step * .35f, 0, 0))); } Put(g, "Wires", small); }
 
         // ---------- 0 Nether Wallop Lane: allotments, hedges, honey light
@@ -86,7 +88,7 @@ namespace DBF.Game
         bool EveningSet(Geo g, Geo v)
         {
             if (!Models.Has("t5_near") || !Models.Has("t5_mid")) return false; float W = Width; Color green = K(.18f, .27f, .06f, .6f), gold = K(.50f, .42f, .13f, .6f);
-            v.Grass(new Vector3(-26, 0, -14), new Vector3(W + 28, 0, 9), 15000, .34f, green, gold, (x, z) => z > Kerb - 1 && z < 3 && x > -3 && x < W + 3 || z < -5.5f && z > -9.5f); v.Grass(new Vector3(-40, 0, 9), new Vector3(W + 42, 0, 30), 9000, .5f, green, gold);
+            if (Town == 5) { v.Grass(new Vector3(-30, 0, 6.6f), new Vector3(W + 32, 0, 7.5f), 2600, .4f, green, gold); v.Grass(new Vector3(-30, 0, -3), new Vector3(W + 32, 0, 6), 900, .22f, green, gold); } else v.Grass(new Vector3(-26, 0, -14), new Vector3(W + 28, 0, 9), 15000, .34f, green, gold, (x, z) => z > Kerb - 1 && z < 3 && x > -3 && x < W + 3 || z < -5.5f && z > -9.5f); v.Grass(new Vector3(-40, 0, 9), new Vector3(W + 42, 0, 30), 9000, .5f, green, gold);
             Run("finale_fence fence_picket", 9.6f, -34, W + 36); Along("bush bush_flower hollyhocks sunflowers", 10.6f, -32, W + 36, 4.2f, 0, 180, .8f, .4f); Along("tree_oak tree_birch tree_poplar", 17.5f, -42, W + 48, 12, 0, 180, .9f, 2.5f); Layer("t5_near", 26, -70, W + 76, 5, 0, 1.5f); Along("tree_oak tree_poplar", 38, -60, W + 66, 14, 0, 180, .9f, 4, 0, 1.1f); Layer("t5_mid", 58, -100, W + 106, 4, 0, 3); Layer("t5_far", 150, -260, W + 270, -10, -1); Hills(g, 240, 16, 0, K(.19f, .23f, .14f), .006f, 6.1f); Hills(g, 400, 66, 0, K(.22f, .26f, .23f), .0036f, 9.3f); return true;
         }
     }

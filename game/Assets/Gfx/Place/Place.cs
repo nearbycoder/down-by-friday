@@ -49,6 +49,7 @@ namespace DBF.Game
                 2 => (new Vector4(3, 0, 5, 4), C(.46f, .38f, .27f), C(.24f, .245f, .245f), C(.62f, .50f, .34f), C(.55f, .47f, .40f), new Vector4(RoadNear, -8.7f, 1, 9.6f)),
                 3 => (new Vector4(3, 0, 3, 3), C(.19f, .145f, .115f), C(.15f, .14f, .14f), C(.13f, .105f, .09f), C(.17f, .13f, .11f), new Vector4(RoadNear, -8.7f, 0, 0)),
                 4 => (new Vector4(3, 0, 4, 4), C(.24f, .21f, .19f), C(.125f, .125f, .14f), C(.25f, .245f, .26f), C(.30f, .295f, .31f), new Vector4(RoadNear, -8.7f, 2, 12)),
+                5 => (new Vector4(3, 3, 2, 3), C(.27f, .215f, .165f), C(.27f, .22f, .175f), C(.17f, .24f, .08f), C(.25f, .205f, .165f), new Vector4(RoadNear, -8.7f, 0, 9)),
                 _ => (new Vector4(2, 3, 2, 2), C(.17f, .24f, .08f), C(.30f, .24f, .17f), C(.17f, .24f, .08f), C(.17f, .24f, .08f), new Vector4(RoadNear, -8.7f, 0, 0)),
             };
             ground.SetVector("_KindA", kinds); ground.SetColor("_ColPlot", plot.gamma); ground.SetColor("_ColRoad", road.gamma); ground.SetColor("_ColBack", back.gamma); ground.SetColor("_ColWalk", walk.gamma); ground.SetVector("_Zones", new Vector4(-2.6f, Width + 2.6f, Kerb, 5.2f)); ground.SetVector("_Zones2", z2);
