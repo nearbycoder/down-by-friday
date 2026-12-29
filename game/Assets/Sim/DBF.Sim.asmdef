@@ -1,0 +1,1 @@
+{ "name": "DBF.Sim", "rootNamespace": "DBF.Sim", "references": [], "includePlatforms": [], "excludePlatforms": [], "allowUnsafeCode": true, "overrideReferences": false, "precompiledReferences": [], "autoReferenced": true, "defineConstraints": [], "versionDefines": [], "noEngineReferences": true }

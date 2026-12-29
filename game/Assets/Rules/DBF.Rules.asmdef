@@ -1,0 +1,1 @@
+{ "name": "DBF.Rules", "rootNamespace": "DBF.Rules", "references": ["DBF.Sim"], "includePlatforms": [], "excludePlatforms": [], "allowUnsafeCode": true, "overrideReferences": false, "precompiledReferences": [], "autoReferenced": true, "defineConstraints": [], "versionDefines": [], "noEngineReferences": true }
