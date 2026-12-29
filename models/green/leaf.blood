@@ -43,7 +43,7 @@ pub fn LENS() -> bloodshot.V3 { v(0.0, 0.17, 0.985) }
 
 /// The smallest leaf: two faces with a fold down the middle and a tip that hangs. `n` is the way its top looks, `lit` how it takes the light (the roundness of the crown it sits on).
 pub fn Green.leaf(mut o: Green, b: bloodshot.V3, dir: bloodshot.V3, n: bloodshot.V3, lit: bloodshot.V3, l: f32, w: f32, droop: f32, c0: u32, c1: u32) {
-    let ac = dir.cross(n).unit(); let up = ac.cross(dir).unit(); let m = b.add(dir.mul(l * 0.46)); let t = b.add(dir.mul(l)).sub(up.mul(l * droop)); let r = m.add(ac.mul(w * 0.5)).add(up.mul(w * 0.20)); let s = m.sub(ac.mul(w * 0.5)).add(up.mul(w * 0.20))
+    let ac = dir.cross(n).unit(); let up = ac.cross(dir).unit(); let m = b.add(dir.mul(l * 0.40)); let t = b.add(dir.mul(l)).sub(up.mul(l * droop)).add(ac.mul(l * 0.17 * sn(b.x * 91.0 + b.y * 137.0 + l * 700.0))); let r = m.add(ac.mul(w * 0.5)).add(up.mul(w * 0.20)); let s = m.sub(ac.mul(w * 0.5)).add(up.mul(w * 0.20))
     let e = lit.add(ac.mul(0.30)).unit(); let f = lit.sub(ac.mul(0.30)).unit(); let ia = o.dot(b, lit, c0); let ib = o.dot(r, f, c1); let ic = o.dot(t, lit, c1); let id = o.dot(s, e, c1)
     if up.dot(LENS()) > 0.0 { o.tri(ia, ib, ic); o.tri(ia, ic, id) } else { o.tri(ia, ic, ib); o.tri(ia, id, ic) }
 }
