@@ -25,7 +25,7 @@ priv fn make(name: str) -> Option<Model> {
     if name == "hoarding" { return .Some(hoarding(0)) }
     if name == "hoarding_b" { return .Some(hoarding(1)) }
     if name == "hoarding_c" { return .Some(hoarding(2)) }
-    if name == "bollard" { return .Some(bollard_of("bollard", 1.06, 0.045, "iron_cast#C8CED2")) }
+    if name == "bollard" { return .Some(bollard_of("bollard", 1.06, 0.045, "steel_paint#33393D")) }
     if name == "car_mini" { return .Some(car_mini()) }
     if name == "van_halloran" { return .Some(van_halloran()) }
     if name == "lorry" { return .Some(lorry()) }
