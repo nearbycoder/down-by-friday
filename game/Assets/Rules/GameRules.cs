@@ -22,7 +22,7 @@ namespace DBF.Rules
         Dictionary<string, double> paid = new Dictionary<string, double>();   // what each owned thing cost, for full refunds
 
         // the shift in progress
-        double rubble, comboMoney, sortMoney; readonly double[] tonnes = new double[(int)Mat.Count];
+        double rubble, comboMoney, sortMoney, dayMoney, clock, loudest, glassQuiet, dueLater; int fallsToday, bounties, glassRun; readonly double[] tonnes = new double[(int)Mat.Count];
         double paidMass; bool baseline; float fall, biggest, quiet; double fallMoney; string found = ""; Mat lastMat = Mat.Brick;
 
         public GameState S { get; private set; }
@@ -138,10 +138,10 @@ namespace DBF.Rules
             c.ChainMax = Math.Max(2.4f, c.TipHeight - under - low - (Active("chain2") ? c.Winch ? 0.25f : 0.9f : 1.35f));
             c.ChainMin = Active("chain3") ? r + 1.0f : Math.Max(2.0f + r * 0.5f, c.TipHeight * 0.32f);
             if (c.ChainMin > c.ChainMax - 0.5f) c.ChainMin = c.ChainMax - 0.5f;
-            return c;
+            DayCrane(c); return c;
         }
 
-        public float ShiftSeconds => 66f + (Active("urn") ? 6f : 0f) + (Active("floods") ? 9f : 0f) + (Active("floods2") ? 9f : 0f) + (Twist == "lamp" ? 12f : 0f);
+        public float ShiftSeconds => 66f + (Active("urn") ? 6f : 0f) + (Active("floods") ? 9f : 0f) + (Active("floods2") ? 9f : 0f) + (Twist == "lamp" ? 12f : 0f) + DaySeconds;
 
         // ------------------------------------------------------------------ jobs
         public JobDef CurrentJob
@@ -158,23 +158,6 @@ namespace DBF.Rules
         public bool TownDone => S.Job >= towns[Math.Max(0, Math.Min(S.Town, YardTown))].Jobs.Length;
         public double ValueOf(JobDef j) => S.Finished && ReferenceEquals(j, overtime) ? overtimeValue : JobBook.More.TryGetValue(j.Id, out var m) ? m.Value : 100;
 
-        JobDef overtime; double overtimeValue; int overtimeFor = -1;
-        /// Overtime: every building again in a shuffled order, bigger money each time, no story.
-        JobDef OvertimeJob()
-        {
-            if (overtime != null && overtimeFor == S.OvertimeLevel) return overtime;
-            int lap = S.OvertimeLevel / 24, k = S.OvertimeLevel % 24;
-            var src = jobs[(k * 7 + 4 + lap * 5) % 24];
-            overtimeValue = UpgradeBook.Round(300000 * Math.Pow(1.18, Math.Min(S.OvertimeLevel + 1, 120)));
-            overtime = new JobDef
-            {
-                Id = "overtime", Blueprint = src.Blueprint, Town = src.Town, Index = src.Index, Name = src.Name + ", again", Address = src.Address, Client = "Overtime " + (S.OvertimeLevel + 1).ToString(CultureInfo.InvariantCulture),
-                Brief = "Somebody put it back up.\nYou know what to do.", Keepsake = "", KeepNote = src.KeepNote, DoneNote = "Down. They have already started on another one.", LateNote = "Down. No rush, there will be another.",
-                Pay = UpgradeBook.Round(overtimeValue * 0.3), Rate = src.Rate / Math.Max(1, ValueOf0(src)) * overtimeValue, Hour0 = src.Hour0, Hour1 = src.Hour1, Weather = (byte)((src.Weather + lap) % 7)
-            };
-            overtimeFor = S.OvertimeLevel; return overtime;
-        }
-        static double ValueOf0(JobDef j) => JobBook.More.TryGetValue(j.Id, out var m) ? m.Value : 100;
 
         // ------------------------------------------------------------------ what missing Friday changes
         public sealed class TwistDef { public string Id = "", Text = "", Help = ""; public int FromTown; }
@@ -207,7 +190,7 @@ namespace DBF.Rules
         // ------------------------------------------------------------------ the working day
         public void BeginShift()
         {
-            rubble = comboMoney = sortMoney = paidMass = 0; baseline = false; fall = biggest = quiet = 0; fallMoney = 0; found = "";
+            rubble = comboMoney = sortMoney = dayMoney = paidMass = clock = loudest = dueLater = 0; fallsToday = bounties = glassRun = 0; glassQuiet = 99; baseline = false; fall = biggest = quiet = 0; fallMoney = 0; found = "";
             Array.Clear(tonnes, 0, tonnes.Length);
         }
 
@@ -224,32 +207,36 @@ namespace DBF.Rules
         /// Tonnes in the fall in progress.
         public float FallNow => fall;
 
-        double SortFactor(Mat m)
+        // Each bench in the sorting shed wants something different from you, so what you own changes how you bring a building down.
+        double SortFactor(Mat m, bool whole, double shareSoFar)
         {
             double f = 1;
             switch (m)
             {
-                case Mat.Timber: if (Active("skip")) f = 2; break;
-                case Mat.Brick: if (Active("bricks")) f = 2; break;
-                case Mat.Glass: if (Active("kiln")) f = 5; break;
-                case Mat.Tile: if (Active("slates")) f = 3; break;
+                case Mat.Brick: if (Active("bricks")) f = whole ? 2.4 : 1.2; break;                          // whole bricks: undercut, do not smash
+                case Mat.Glass: if (Active("kiln")) f = 2 + Math.Min(8, glassRun); break;                   // one window after another
+                case Mat.Tile: if (Active("slates")) f = shareSoFar < 0.02 ? 6 : 2; break;                  // the roof before the walls
                 case Mat.Prop: if (Active("copper")) f = 4; break;
-                case Mat.Steel: case Mat.Iron: if (Active("magyard")) f = 2; break;
-                case Mat.Concrete: if (Active("crusher")) f = 2; break;
-                case Mat.Stone: case Mat.Marble: if (Active("marble")) f = 3; break;
+                case Mat.Steel: case Mat.Iron: if (Active("magyard")) f = Active("magnet") ? 3 : 2; break;
+                case Mat.Concrete: if (Active("crusher")) f = whole ? 1.5 : 3; break;                       // concrete the other way round: small pieces
+                case Mat.Stone: case Mat.Marble: if (Active("marble")) f = whole ? 5 : 2; break;
             }
+            if (Active("skip") && dayStart >= 0 && paidMass - dayStart < 0.10 * comboTotal) f += 1;         // the first load of the day
+            if (Active("belt") && clock > ShiftSeconds * 0.5) f += 1;                                       // the second half of it
             return Melted(Station.Sorting) ? 1 + (f - 1) * 2 : f;
         }
+        double dayStart = -1;
 
-        double Pay(double mass, Mat m, ISite site)
+        double Pay(double mass, Mat m, ISite site, bool whole = true)
         {
             if (!(mass > 0) || site == null || !(site.TotalMass > 0)) return 0;
-            comboTotal = site.TotalMass; quiet = 0; lastMat = m;
+            comboTotal = site.TotalMass; quiet = 0; lastMat = m; double before = fall / site.TotalMass;
             fall += (float)mass; if (fall > biggest) biggest = fall;
+            if (m == Mat.Glass) { glassRun = glassQuiet < 4 ? glassRun + 1 : 0; glassQuiet = 0; }
             double basePay = mass / site.TotalMass * ValueOf(CurrentJob) * BasePrice[Math.Min((int)m, BasePrice.Length - 1)];
-            double sorted = basePay * (SortFactor(m) - 1), extra = (basePay + sorted) * (ComboNow - 1), all = basePay + sorted + extra;
+            double sorted = basePay * (SortFactor(m, whole, before) - 1), day = (basePay + sorted) * DayBonus(m), extra = (basePay + sorted) * (ComboNow - 1), all = basePay + sorted + day + extra;
             if (double.IsNaN(all) || double.IsInfinity(all) || all < 0) return 0;
-            rubble += basePay; sortMoney += sorted; comboMoney += extra; fallMoney += all; tonnes[(int)m] += mass;
+            rubble += basePay; sortMoney += sorted; dayMoney += day; comboMoney += extra; fallMoney += all; tonnes[(int)m] += mass;
             Earn(all); return all;
         }
         void Earn(double x) { if (!(x > 0) || double.IsInfinity(x)) return; S.Money += x; S.MoneyThisTown += x; S.MoneyEver += x; }
@@ -257,16 +244,16 @@ namespace DBF.Rules
         // Money follows mass: every tonne of the building is paid for once, when it comes away or, failing that, when it turns out to be on the ground.
         void Baseline(ISite site)
         {
-            if (baseline) return; baseline = true; paidMass = Math.Max(0, Math.Min(1, S.JobDown)) * site.TotalMass; propCount = 0;
+            if (baseline) return; baseline = true; paidMass = dayStart = Math.Max(0, Math.Min(1, S.JobDown)) * site.TotalMass; comboTotal = site.TotalMass; propCount = 0;
             var b = site.Blocks; int n = b == null ? 0 : Math.Min(site.BlockCount, b.Length); for (int i = 0; i < n; i++) if (b[i].Prop >= 0) propCount++;
         }
         int propCount;
-        double Flush(ISite site, bool all = false) { Baseline(site); double d = (all ? site.TotalMass : Math.Min(site.DownMass, site.TotalMass)) - paidMass; if (d <= 1e-4) return 0; paidMass += d; return Pay(d, lastMat, site); }
+        double Flush(ISite site, bool all = false) { Baseline(site); double d = (all ? site.TotalMass : Math.Min(site.DownMass, site.TotalMass)) - paidMass; if (d <= 1e-4) return 0; double got = Pay(d, lastMat, site); paidMass += d; return got; }
         /// All the furniture in a building together is worth about a seventh of it, more with the pipes stripped out.
         double PayProp(ISite site)
         {
-            Baseline(site); double v = ValueOf(CurrentJob) * 0.15 / Math.Max(8, propCount), f = SortFactor(Mat.Prop);
-            rubble += v; sortMoney += v * (f - 1); Earn(v * f); return v * f;
+            Baseline(site); double v = ValueOf(CurrentJob) * 0.15 / Math.Max(8, propCount), f = SortFactor(Mat.Prop, true, 1), day = DayId == "clearance" ? v * f * 4 : v * f * DayBonus(Mat.Prop);
+            rubble += v; sortMoney += v * (f - 1); dayMoney += day; Earn(v * f + day); return v * f + day;
         }
 
         public double OnEvent(in SimEvent e, ISite site)
@@ -280,9 +267,10 @@ namespace DBF.Rules
                 double d = e.Kind == Ev.Release ? Math.Min(site.TotalMass - paidMass, Math.Max(0, e.Mag)) : Math.Min(site.DownMass - paidMass, Math.Max(0, e.Mag));
                 if (double.IsNaN(d) || d <= 1e-4) return 0;
                 if (!ticking && fall > 0 && site.FallingMass < 0.02f * site.TotalMass) EndFall();
-                paidMass += d; return Pay(d, e.Mat, site);
+                double got = Pay(d, e.Mat, site, e.Kind == Ev.Release); paidMass += d; return got;
             }
             if (e.Kind == Ev.PropBroken) return PayProp(site);
+            if (e.Kind == Ev.PipeBurst && Active("copper")) { Baseline(site); double v = ValueOf(CurrentJob) * 0.03 * (Melted(Station.Sorting) ? 2 : 1); sortMoney += v; Earn(v); return v; }
             return e.Kind == Ev.Thud || e.Kind == Ev.Down ? Flush(site) : 0;
         }
 
@@ -290,12 +278,18 @@ namespace DBF.Rules
         public double Tick(float dt, ISite site)
         {
             ticking = true; double got = site != null ? Flush(site) : 0;
-            quiet += Math.Max(0, dt);
+            quiet += Math.Max(0, dt); clock += Math.Max(0, dt); glassQuiet += Math.Max(0, dt);
             if (fall > 0 && (quiet > 2.5f || quiet > 0.9f && (site == null || site.FallingMass < 0.015f * site.TotalMass))) EndFall();
-            return got;
+            got += dueLater; dueLater = 0; return got;
         }
         bool ticking;
-        void EndFall() { if (fall > S.BiggestFall) S.BiggestFall = fall; fall = 0; fallMoney = 0; quiet = 0; }
+        void EndFall()
+        {
+            if (fall > S.BiggestFall) S.BiggestFall = fall;
+            double share = comboTotal > 0 ? fall / comboTotal : 0; if (share > loudest) loudest = share;
+            if (share >= 0.01) { fallsToday++; if (DayId == "infants" && bounties < 10) { bounties++; double v = ValueOf(CurrentJob) * 0.02; dayMoney += v; Earn(v); dueLater += v; } }
+            fall = 0; fallMoney = 0; quiet = 0;
+        }
 
         void NoteKeepsake(int prop)
         {
@@ -312,18 +306,17 @@ namespace DBF.Rules
         {
             var job = CurrentJob; var t = new Tally(); double v = ValueOf(job);
             bool down = site != null && (site.IsDown || site.Down >= NearEnough) && !TownDone;
-            if (site != null) { Flush(site); if (down) { fall = 0; comboTotal = site.TotalMass; Flush(site, true); } }   // what is left standing at that point is swept up with the rest
+            if (site != null) { Flush(site); if (down) { if (fall > 0) EndFall(); comboTotal = site.TotalMass; float b0 = biggest; Flush(site, true); biggest = b0; fall = 0; } }   // what is left standing at that point is swept up with the rest
             if (fall > 0) EndFall();
             for (int i = 0; i < tonnes.Length; i++) t.Tonnes += (float)tonnes[i];
             t.Rubble = rubble; t.Combo = comboMoney; t.BiggestFall = biggest;
-            double photo = 0, belt = 0;
+            double photo = 0, dusk = DayDusk(site, v); if (dusk > 0) { dayMoney += dusk; Earn(dusk); }
             if (Active("photo") && biggest > 0 && comboTotal > 0) { photo = v * (Active("film") ? 1.05 : 0.35) * Math.Min(1, biggest / comboTotal); Earn(photo); }
-            if (Active("belt")) { belt = rubble * (Melted(Station.Sorting) ? 2 : 1); Earn(belt); }
-            t.Sorting = sortMoney + belt; t.Combo += photo;
+            t.Sorting = sortMoney; t.Day = dayMoney; t.Combo += photo;
             t.Lines.Add(("Rubble, " + Tonnes(t.Tonnes), rubble));
             if (comboMoney > 0.5) t.Lines.Add(("Timber: " + Tonnes(biggest) + " in one go", comboMoney));
             if (sortMoney > 0.5) t.Lines.Add(("Sorting", sortMoney));
-            if (belt > 0.5) t.Lines.Add(("The conveyor", belt));
+            if (dayMoney > 0.5) t.Lines.Add((Today != null && Today.Pays != "" ? Today.Pays : "Luck", dayMoney));
             if (photo > 0.5) t.Lines.Add(("The photographer", photo));
             if (found != "" && AddKeepsake(found)) t.KeepsakeFound = found;
             if (down)
@@ -341,10 +334,15 @@ namespace DBF.Rules
             }
             if (t.KeepsakeFound != "")
             {
-                t.Keepsake = v * 0.12 * (Active("auction") ? 4 : 1); Earn(t.Keepsake);
+                t.Keepsake = v * 0.12 * (Active("auction") ? 3 : 1); Earn(t.Keepsake);
                 t.Lines.Add(("Found: " + Nice(t.KeepsakeFound), t.Keepsake));
             }
-            t.Total = t.Rubble + t.Combo + t.Sorting + t.OnTime + t.Keep + t.Keepsake;
+            if (t.JobDone && Active("auction") && S.Keepsakes.Count > 0)
+            {
+                // the shelf goes on show, and everything on it earns its keep
+                double show = v * 0.02 * Math.Min(20, S.Keepsakes.Count); t.Keepsake += show; Earn(show); t.Lines.Add(("The shelf, on show", show));
+            }
+            t.Total = t.Rubble + t.Combo + t.Sorting + t.OnTime + t.Keep + t.Keepsake + t.Day;
             S.TonnesEver += t.Tonnes; S.Shifts++; S.DaysWorked++;
             if (biggest > S.BiggestFall) S.BiggestFall = biggest;
             lastJobDone = t.JobDone; lastOnTime = t.OnTimeDone;

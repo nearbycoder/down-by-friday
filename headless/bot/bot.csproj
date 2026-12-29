@@ -3,7 +3,7 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <Compile Include="../../game/Assets/Rules/**/*.cs" />
-    <Compile Include="../../game/Assets/Sim/Contract.cs" Condition="'$(WithSite)' != 'true'" />
+    <Compile Include="../../game/Assets/Sim/Contract.cs;../../game/Assets/Sim/Blueprints*.cs" Condition="'$(WithSite)' != 'true'" />
     <Compile Include="../../game/Assets/Sim/**/*.cs" Condition="'$(WithSite)' == 'true'" />
   </ItemGroup>
   <PropertyGroup Condition="'$(WithSite)' == 'true'"><DefineConstants>$(DefineConstants);WITH_SITE</DefineConstants><OutputPath>bin/site/</OutputPath><IntermediateOutputPath>obj/site/</IntermediateOutputPath></PropertyGroup>

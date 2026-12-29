@@ -12,7 +12,7 @@ namespace DBF.Rules
         public Func<GameRules, bool> When;
     }
 
-    public static class StoryBook
+    public static partial class StoryBook
     {
         const string Maureen = "Maureen, on the radio", Kev = "Kev", Pell = "Mr Pell, the council", Dad = "Dad, on the back of a betting slip";
 
@@ -20,7 +20,8 @@ namespace DBF.Rules
             => new StoryBeat { Id = id, Moment = moment, From = from, Text = text, Prop = prop, Town = town, Job = job, When = when };
 
         /// In order of preference: the first unseen one that fits is shown.
-        public static List<StoryBeat> Build() => new List<StoryBeat>
+        public static List<StoryBeat> Build() { var l = new List<StoryBeat>(Weeks()); l.AddRange(Main()); l.AddRange(Quiet()); return l; }
+        static List<StoryBeat> Main() => new List<StoryBeat>
         {
             // ================================================ 0. Nether Wallop Lane
             B("t0_start", "start", Maureen, "Morning. One shed, one crane, one ball. Rock it till it wants to go, then let it. Over.", "radio", 0, "shed"),
@@ -62,7 +63,7 @@ namespace DBF.Rules
             B("t2_lamp", "yard", Maureen, "Your mum had a lamp in the front window of every place we rented. It was so your dad could find the right house. They all looked the same, he said, except for that.", "floor_lamp", 2, when: r => r.S.JobsDone >= 12),
             B("t2_lido", "start", "Saltby Bathing Club", "We shall be swimming until you start. We shall also be swimming after you start, but further out.", "diving_helmet", 2, "lido"),
             B("t2_kev_helmet", "yard", Kev, "Tried the diving helmet on. Couldn't get it off. Went to the chip shop like that. Nobody said a word, that's how you know it's the seaside.", "diving_helmet", 2, when: r => r.S.Keepsakes.Contains("diving_helmet")),
-            B("t2_grand", "start", "Mr Finch, on the bench", "Good morning. Do not mind me. Third window from the left, second floor, that was the band. You will know when you get to it. The floor is sprung.", "chandelier", 2, "grand"),
+            B("t2_grand", "start", "Mr Finch, on the bench", "Good morning. Do not mind me. Ground floor, under the dome, between the pillars. That was the band. You will know when you get to it. The floor is sprung.", "chandelier", 2, "grand"),
             B("t2_grand_mid", "yard", Maureen, "Mr Finch has been on that bench since seven. I took him a blanket. He was humming, so I did not stop.", "bench", 2, "grand", r => r.S.JobDown > 0.25f),
             B("t2_grand_late", "yard", "Mr Finch, on the bench", "Her name was Dorothy, and she led. I have told everybody for years that I did.", "bench", 2, "grand", r => r.S.JobDown > 0.55f),
             B("move2", "move", Maureen, "Cold Ash. Big, cold and full of ash, so somebody was having an honest day. You know how this goes by now. One piece comes with us.", "mug", 2),
@@ -91,9 +92,9 @@ namespace DBF.Rules
             B("t4_dad5", "yard", Dad, "5.20 Newbury, Someone's Daughter, on the nose.\n\nOther side: a very small bench beside a very big tree. \"Both already grown.\"", "betting_slip", 4, when: r => r.S.JobsDone >= 21),
             B("t4_office", "start", Kev, "There's a poster on the fourth floor of a kitten on a branch saying hang in there. I took it down. Felt wrong to leave it up.", "plant", 4, "office"),
             B("t4_pell4", "yard", Pell, "I find I have stopped covering my eyes. I am not sure when. I believe it was the lido.", "clipboard", 4, when: r => r.S.JobsDone >= 22),
-            B("t4_sign", "start", "The night porter", "The sign says HO EL AS ORIA. I have had guests from abroad who thought that was the name, and wrote very kindly about it.", "neon_sign", 4, "signhotel"),
+            B("t4_sign", "start", "The night porter", "The roof says AS ORIA. I have had guests from abroad who thought that was the name, and wrote very kindly about it.", "neon_sign", 4, "signhotel"),
             B("t4_ground", "yard", Maureen, "I have read you the lease. They want it flat, all of it: the shed, the hut, my office with the good kettle. I said we know a firm.", "letter", 4, when: r => r.S.JobsDone >= 23),
-            B("t4_meridian", "start", Maureen, "A hundred storeys, love. Your dad has brought a deckchair. Do it like the shed. It is only a tall shed.", "radio", 4, "meridian"),
+            B("t4_meridian", "start", Maureen, "A hundred and ten metres, love. Your dad has brought a deckchair. Do it like the shed. It is only a tall shed.", "radio", 4, "meridian"),
             B("t4_mer_mid", "yard", "From a window, floor 61, next door", "We have all stopped pretending to work. Could you wave.", "paper", 4, "meridian", r => r.S.Today >= Day.Wednesday),
             B("t4_mer_thu", "start", Dad, "No race today.\n\nOther side, small: \"Tomorrow then. I will not say good luck. I never said it for the shed.\"", "betting_slip", 4, "meridian", r => r.S.Today >= Day.Friday),
             B("move4", "move", Maureen, "That is the last town. The last job is ours. Bring her home, and pick one more piece, because she is coming down with the rest of it.", "mug", 4),
@@ -168,26 +169,33 @@ namespace DBF.Rules
         public StoryCard NextStory(string moment)
         {
             // the letter from whoever lived there comes first
+            if (moment == "dusk" && lastJobDone && LastJob != null && S.Finished && LastJob.Id == "overtime")
+            {
+                lastJobDone = false; toldShift = S.Shifts; return new StoryCard { Id = "letter_overtime", From = LastJob.Client, Text = lastOnTime ? LastJob.DoneNote : LastJob.LateNote, Prop = "letter" };
+            }
             if (moment == "dusk" && lastJobDone && LastJob != null && !S.Finished)
             {
                 lastJobDone = false; string id = "letter_" + LastJob.Id;
-                if (!S.StorySeen.Contains(id)) { S.StorySeen.Add(id); return new StoryCard { Id = id, From = LastJob.Client, Text = lastOnTime ? LastJob.DoneNote : LastJob.LateNote, Prop = "letter" }; }
+                if (!S.StorySeen.Contains(id)) { S.StorySeen.Add(id); toldShift = S.Shifts; return new StoryCard { Id = id, From = LastJob.Client, Text = lastOnTime ? LastJob.DoneNote : LastJob.LateNote, Prop = "letter" }; }
             }
             // one card per moment of the day, one late card per job: the pace of a radio, not of a lecture
             if (moment == "start" || moment == "dusk" || moment == "yard") { string key = moment + S.Shifts; if (toldKey.Contains(key)) return null; }
             else if (moment == "late" && lateFor == S.JobsDone) return null;
+            // an evening that has already had its card keeps the small talk for a quieter one; only news about the job itself still comes
+            bool full = (moment == "yard" || moment == "dusk") && toldShift == S.Shifts;
             var cur = CurrentJob;
             foreach (var b in beats)
             {
                 if (b.Moment != moment || S.StorySeen.Contains(b.Id)) continue;
                 if (b.Town >= 0 && (b.Town != S.Town || S.Finished) || b.Job != "" && (cur.Id != b.Job || TownDone)) continue;
+                if (full && b.Job == "" && b.Id != "t0_yard" && b.Id != "t5_flat") continue;
                 if (b.When != null && !b.When(this)) continue;
-                S.StorySeen.Add(b.Id); if (toldKey.Count > 12) toldKey.Clear(); toldKey.Add(moment + S.Shifts); if (moment == "late") lateFor = S.JobsDone;
+                S.StorySeen.Add(b.Id); if (toldKey.Count > 12) toldKey.Clear(); toldKey.Add(moment + S.Shifts); if (moment == "dusk" || moment == "yard") toldShift = S.Shifts; if (moment == "late") lateFor = S.JobsDone;
                 return new StoryCard { Id = b.Id, From = b.From, Text = b.Text, Prop = b.Prop };
             }
             return null;
         }
-        readonly HashSet<string> toldKey = new HashSet<string>(); int lateFor = -1;
+        readonly HashSet<string> toldKey = new HashSet<string>(); int lateFor = -1, toldShift = -1;
         public string CreditsText => StoryBook.Credits;
 
         /// One dry line when something turns up in the rubble.
@@ -222,29 +230,36 @@ namespace DBF.Rules
         }
 
         // ------------------------------------------------------------------ the last thing you build
-        public int FinaleTotal => 12;
+        public int FinaleTotal => 16;
         bool Kept(string thing) { foreach (var id in S.KeptThings) foreach (var j in jobs) if (j.Id == id && j.KeepNote.IndexOf(thing, StringComparison.OrdinalIgnoreCase) >= 0) return true; return false; }
-        static FinalePiece P(string id, string name, string prop, float x, float y, float w, float h, string line) => new FinalePiece { Id = id, Name = name, Prop = prop, X = x, Y = y, W = w, H = h, Line = line };
+        static FinalePiece P(string id, string name, string prop, float x, float y, float w, float h, string line, float z = 0) => new FinalePiece { Id = id, Name = name, Prop = prop, X = x, Y = y, W = w, H = h, Z = z, Line = line };
+        static FinalePiece With(FinalePiece p, string prop, float x, float y, float z) { p.AlsoProp = prop; p.AlsoX = x; p.AlsoY = y; p.AlsoZ = z; return p; }
 
         /// X, Y = the middle of the piece in metres, ground at 0. The house stands on x = 0..7; the tree and the bench are its garden.
         public FinalePiece FinaleNext => S.FinalePieces >= FinaleTotal ? null : FinaleAt(S.FinalePieces);
         public FinalePiece FinaleAt(int i)
         {
             bool found(string k) => S.Keepsakes.Contains(k);
+            // base 0 to .5 | floor .5 to .8, let into the walls | lower walls .5 to 3.2 | upper walls 3.2 to 5.6 | roof 5.6 to 8.2
+            // The two back walls stand on the floor (.8 to 3.5, 3.5 to 5.9); the last .3 of the upper one is inside the roof.
             switch (i)
             {
-                case 0: return P("foundation", "The foundation", "house_foundation", 3.5f, 0.2f, 7.0f, 0.4f, "Bricks from under Mr Bickerstaff's shed. They held up nothing much for forty years and are ready for something.");
-                case 1: return P("floor", "The floor", "house_floor", 3.5f, 0.5f, 6.6f, 0.2f, S.JobsDone > 0 ? "Sprung boards from the Grand. Dorothy led." : "Boards. They will creak in a week, and then it is a house.");
-                case 2: return P("piano", "The piano", "piano", 5.3f, 1.25f, 1.5f, 1.3f, found("piano") ? "It goes in before the walls, again. Middle C still sticks." : "Somebody has to learn on something.");
-                case 3: return P("walls", "The walls", "house_walls", 3.5f, 1.95f, 7.0f, 2.7f, "Tanner's Row brick, cleaned, one for each front door. Dad has checked them with his thumb.");
-                case 4: return P("window", Kept("cat") ? "The cat's window" : "The window", "cat_window", 3.7f, 1.95f, 1.2f, 1.4f, Kept("cat") ? "The cat was in it the whole way up. It did not look down." : "A plain window, low enough for a cat. One will turn up. They do.");
-                case 5: return P("door", "The door", "house_door", 1.5f, 1.65f, 1.0f, 2.1f, "It opens inwards. You always have your hands full.");
-                case 6: return P("roof", "The roof", "house_roof", 3.5f, 4.2f, 7.8f, 1.8f, "Slates off the Row, and not too steep. It rains on it at once, out of habit.");
-                case 7: return P("chimney", "The chimney", "house_chimney", 5.6f, 5.1f, 0.9f, 1.8f, "One brick has a name on it. The Hallams said it should be up high again.");
-                case 8: return P("vane", "The weathervane", "weathervane", 3.5f, 5.75f, 0.8f, 1.3f, Kept("weathervane") || found("weathervane") ? "Dad put it up in 1983 and promised it to you. It has never once been right about the wind." : "Kev made it. It is meant to be a cockerel. It is a goose.");
-                case 9: return P("lamp", "The lamp", "floor_lamp", 2.55f, 1.4f, 0.4f, 1.6f, "In the front window, lit, so that anybody can find the right house.");
-                case 10: return P("tree", "The tree", "tree", 9.4f, 2.3f, 3.2f, 4.6f, Kept("tree") ? "You went round it when you could have gone through it. Both already grown." : "A young one, no taller than Kev. It has all the time in the world.");
-                case 11: return P("bench", "The bench", "bench", -1.6f, 0.43f, 1.6f, 0.85f, Kept("bench") ? "There is room for two and a goose. Sit down. It is up, and it is only Thursday." : "A new bench. It wants forty years and a lot of tea. Sit down. It is only Thursday.");
+                case 0: return P("foundation", "The foundation", "house_base", 3.5f, 0.25f, 7.0f, 0.5f, "Bricks from under Mr Bickerstaff's shed. They held up nothing much for forty years and are ready for something.");
+                case 1: return P("floor", "The floor", "house_floor", 3.5f, 0.65f, 6.6f, 0.3f, "Sprung boards from the Grand. Dorothy led.");
+                case 2: return P("piano", "The piano", "piano", 5.3f, 1.45f, 1.5f, 1.3f, found("piano") ? "It goes in before the walls, again. Middle C still sticks." : "Somebody has to learn on something.", 0.9f);
+                case 3: return With(P("walls", "The left wall, and the one behind", "house_wall_l", 0.3f, 1.85f, 0.6f, 2.7f, "Tanner's Row brick, cleaned, one for each front door. The fire was lit before the wall was up."), "house_back", 3.5f, 2.15f, 1.54f);
+                case 4: return P("wall_r", "The right wall", "house_wall_r", 6.7f, 1.85f, 0.6f, 2.7f, "Dad has checked it with his thumb. He says it will do. He has gone to stand behind the van for a minute.");
+                case 5: return P("door", "The door", "house_door", 3.5f, 1.85f, 1.0f, 2.1f, "It opens inwards. You always have your hands full.", -1.35f);
+                case 6: return P("window", Kept("cat") ? "The cat's window" : "The window", "house_window", 1.7f, 1.5f, 1.2f, 1.4f, Kept("cat") ? "The cat was in it the whole way up. It did not look down." : "A plain window, low enough for a cat. One has turned up. They do.", -1.3f);
+                case 7: return With(P("upper_l", "Upstairs, on the left", "house_upper_l", 0.3f, 4.4f, 0.6f, 2.4f, "Boards off the chapel, painted. There is a window at the back for looking at the hill."), "house_back_upper", 3.5f, 4.7f, 1.54f);
+                case 8: return P("upper_r", "Upstairs, on the right", "house_upper_r", 6.7f, 4.4f, 0.6f, 2.4f, "Number 5 and number 6 each sent a plank. They match. Nobody has told them.");
+                case 9: return P("roof", "The roof", "house_roof", 3.5f, 6.9f, 7.6f, 2.6f, "Slates off the Row, and not too steep. It rains on it at once, out of habit.");
+                case 10: return P("chimney", "The chimney", "house_chimney", 5.5f, 8.6f, 0.9f, 1.8f, "One brick has a name on it. The Hallams said it should be up high again.", 0.1f);
+                case 11: return P("vane", "The weathervane", "weathervane", 1.7f, 8.85f, 0.8f, 1.3f, Kept("weathervane") || found("weathervane") ? "Dad put it up in 1983 and promised it to you. It has never once been right about the wind." : "Kev made it. It is meant to be a cockerel. It is a goose.", 0.1f);
+                case 12: return P("lamp", "The lamp", "house_lamp", 1.7f, 2.5f, 0.35f, 0.6f, "Over the front window, lit, so that anybody can find the right house.", -1.5f);
+                case 13: return P("gate", "The gate", "house_gate", -3.4f, 0.5f, 1.2f, 1.0f, "It squeaks. Mr Pell has offered to see to it. He has been offering for an hour and Maureen has let him.", -1.2f);
+                case 14: return P("tree", "The tree", "tree", 9.4f, 2.3f, 3.2f, 4.6f, Kept("tree") ? "You went round it when you could have gone through it. Both already grown." : "A young one, no taller than Kev. It has all the time in the world.");
+                case 15: return P("bench", "The bench", "bench", -1.6f, 0.425f, 1.6f, 0.85f, Kept("bench") ? "There is room for two and a goose. Sit down. It is up, and it is only Thursday." : "A new bench. It wants forty years and a lot of tea. Sit down. It is only Thursday.", -1.2f);
                 default: return null;
             }
         }
