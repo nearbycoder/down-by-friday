@@ -24,13 +24,15 @@ namespace DBF.Game
         {
             var a = c.GetComponent<Air>(); if (!a) a = c.gameObject.AddComponent<Air>(); a.Eye = c; c.allowHDR = true; var u = c.GetUniversalAdditionalCameraData(); u.renderPostProcessing = true; u.renderShadows = true; u.requiresDepthOption = CameraOverrideOption.On; u.dithering = true; c.clearFlags = CameraClearFlags.Skybox; Main = a; Post.Make(); return a;
         }
-        void OnEnable() { if (!Eye) Eye = GetComponent<Camera>(); Main = this; Boot(); pass = new Walk(); mirrorPass = new Walk { MirrorEye = true }; RenderPipelineManager.beginCameraRendering += Begin; }
+        void OnEnable() { Bind(); if (!Eye) Eye = GetComponent<Camera>(); Main = this; Boot(); pass = new Walk(); mirrorPass = new Walk { MirrorEye = true }; RenderPipelineManager.beginCameraRendering += Begin; }
         void OnDisable() { RenderPipelineManager.beginCameraRendering -= Begin; Shader.SetGlobalVector(MirP, new Vector4(-9999, 0, 0, 0)); Shader.SetGlobalVector(KMirP, new Vector4(-9999, 0, 0, 0)); Kill(mat); Kill(plain); if (mirror) { mirror.targetTexture = null; Kill(mirror.gameObject); } if (rt) { rt.Release(); Kill(rt); rt = null; } if (Main == this) Main = null; }
+        // held here: a texture that only a shader knows is thrown away the next time unused assets are cleared
+        static Texture2D Noise; internal static void Bind() { if (!Noise) Noise = Resources.Load<Texture2D>("DbfNoise"); if (Noise) Noise.hideFlags = HideFlags.DontUnloadUnusedAsset; Shader.SetGlobalTexture("_DbfNoise", Noise); }
         static void Kill(Object o) { if (!o) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
         /// <summary>Sensible values for every global, so nothing is black before the first Daylight.Set. Also switches the lab on when nobody has.</summary>
         public static void Boot()
         {
-            if (Shader.GetGlobalVector(Lab.A) == Vector4.zero && Shader.GetGlobalVector(Lab.B) == Vector4.zero && Shader.GetGlobalVector(Lab.C) == Vector4.zero) Lab.Push(null); if (!boundTex) { Shader.SetGlobalTexture("_DbfNoise", Resources.Load<Texture2D>("DbfNoise")); Shader.SetGlobalTexture("_DbfMirTex", Texture2D.blackTexture); boundTex = true; }
+            if (Shader.GetGlobalVector(Lab.A) == Vector4.zero && Shader.GetGlobalVector(Lab.B) == Vector4.zero && Shader.GetGlobalVector(Lab.C) == Vector4.zero) Lab.Push(null); if (!boundTex || !Noise) { Bind(); Shader.SetGlobalTexture("_DbfMirTex", Texture2D.blackTexture); boundTex = true; }
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Fresh() { boundTex = false; Main = null; Clock = 0; Lamps.Clear(); }
 

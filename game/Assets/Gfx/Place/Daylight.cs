@@ -114,7 +114,7 @@ namespace DBF.Game
             Shader.SetGlobalVector("_DbfSkyP", new Vector4(k.Stars, k.Cum, k.Cir, .0011f + (weather == 6 ? .0014f : 0))); Shader.SetGlobalVector("_DbfFog", new Vector4(k.Fog * .01f * fogK * .45f, fall, -1, .95f)); Shader.SetGlobalVector("_DbfWet", wet); Shader.SetGlobalVector("_DbfCloud", new Vector4(weather == 3 ? 0 : .42f * day * Mathf.Clamp01(k.Cum * 1.2f - .2f), .0055f, .0024f, 0));
             // the kit's names, for the shared world shader. Its own fog stays off: the air pass lays fog over the finished picture
             Shader.SetGlobalVector("_KitSunDir", to); G("_KitSunCol", s); G("_KitZenith", k.Zen); G("_KitHorizon", ambS * 1.5f); G("_KitGlow", k.Glow); G("_KitGround", k.Gnd); G("_KitCloudCol", k.CloudL); G("_KitCloudDark", k.CloudD); Shader.SetGlobalVector("_KitSkyP", new Vector4(k.Stars, k.Cum, 1, 1)); Shader.SetGlobalVector("_KitFog", new Vector4(0, 20, 0, 0)); Shader.SetGlobalVector("_KitWet", new Vector4(Mathf.Max(wet.x, wet.z) * .8f, 0, 0, 0)); Shader.SetGlobalFloat("_Wet", Mathf.Max(wet.x * .7f, wet.z));
-            Shader.SetGlobalVector("_DbfVol", new Vector4(Air.Steps, .30f, .62f, Mathf.Clamp(k.Fog * fogK * .0045f, .002f, .016f)));
+            Shader.SetGlobalVector("_DbfVol", new Vector4(Air.Steps, .20f, .62f, Mathf.Clamp(k.Fog * fogK * .0045f, .002f, .016f)));
             RenderSettings.skybox = sky; RenderSettings.sun = Sun; RenderSettings.fog = false; RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = ambU.gamma; RenderSettings.ambientEquatorColor = ambS.gamma; RenderSettings.ambientGroundColor = k.Gnd.gamma; Cube(hour + town * 31 + weather * 97 + Mathf.Round(flash * 2) * 5);
             Post.Look(town, weather, k.Ev, Night);
         }
@@ -122,7 +122,7 @@ namespace DBF.Game
         static Vector4 V(Vector3 v, float w) => new Vector4(v.x, v.y, v.z, w); static void G(string n, Color c) => Shader.SetGlobalVector(n, c);
         static void Make()
         {
-            if (!sky) { sky = new Material(Resources.Load<Shader>("DbfSky")) { name = "Sky", hideFlags = HideFlags.DontSave }; sky.SetTexture("_A", Resources.Load<Texture2D>("DbfCloudA")); sky.SetTexture("_B", Resources.Load<Texture2D>("DbfCloudB")); Shader.SetGlobalTexture("_DbfNoise", Resources.Load<Texture2D>("DbfNoise")); }
+            Air.Bind(); if (!sky) { sky = new Material(Resources.Load<Shader>("DbfSky")) { name = "Sky", hideFlags = HideFlags.DontSave }; sky.SetTexture("_A", Resources.Load<Texture2D>("DbfCloudA")); sky.SetTexture("_B", Resources.Load<Texture2D>("DbfCloudB")); }
             if (!Sun) { foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude)) if (l.type == LightType.Directional) { if (l.name == "Daylight") Sun = l; else l.enabled = false; } if (!Sun) Sun = new GameObject("Daylight").AddComponent<Light>(); Sun.type = LightType.Directional; Sun.shadows = LightShadows.Soft; Sun.shadowBias = .5f; Sun.shadowNormalBias = .5f; Sun.renderMode = LightRenderMode.ForcePixel; if (Application.isPlaying) DontDestroyOnLoad(Sun.gameObject); }
         }
         // a small picture of the sky for shiny things that use the ordinary reflection probe
