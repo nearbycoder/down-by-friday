@@ -1,0 +1,65 @@
+/// A night picture of a city model: violet storm light, no studio, the lamps in the model do the work. Same arguments as look.
+///   LOOK_NIGHT=1 models/build.sh city look <name> <out.png> [azimuth elevation zoom]      LOOK_EYE="x y z tx ty tz fov" puts the camera by hand
+namespace bloodshot.dbf
+
+@derive(Copy)
+priv struct NLayer { rgb: u32, rough: f32 }
+priv fn nlayer(n: str) -> NLayer { match n { "brick_red" => NLayer { rgb: 0x9A4A38u32, rough: 0.85 }, "brick_stock" => NLayer { rgb: 0xB79A66u32, rough: 0.85 }, "brick_white" => NLayer { rgb: 0xE6E0D4u32, rough: 0.5 }, "timber_raw" => NLayer { rgb: 0xB08A5Cu32, rough: 0.8 }, "timber_varnish" => NLayer { rgb: 0x7A4A26u32, rough: 0.4 }, "concrete" => NLayer { rgb: 0xA9A69Eu32, rough: 0.9 }, "concrete_wet" => NLayer { rgb: 0x6B6963u32, rough: 0.35 }, "steel_rust" => NLayer { rgb: 0x8A4A26u32, rough: 0.9 }, "steel_bare" => NLayer { rgb: 0xB8B9BBu32, rough: 0.4 }, "iron_cast" => NLayer { rgb: 0x55524Fu32, rough: 0.6 }, "brass" => NLayer { rgb: 0xC99A4Au32, rough: 0.35 }, "slate" => NLayer { rgb: 0x59616Bu32, rough: 0.5 }, "tile_clay" => NLayer { rgb: 0xB0603Cu32, rough: 0.75 }, "stone" => NLayer { rgb: 0xC2B69Cu32, rough: 0.85 }, "asphalt" => NLayer { rgb: 0x4A4A4Cu32, rough: 0.4 }, "earth" => NLayer { rgb: 0x6E5238u32, rough: 0.9 }, "foliage" => NLayer { rgb: 0x6B8A3Cu32, rough: 0.7 }, "enamel" => NLayer { rgb: 0xFFFFFFu32, rough: 0.2 }, "steel_paint" => NLayer { rgb: 0xFFFFFFu32, rough: 0.4 },  _ => NLayer { rgb: 0xFFFFFFu32, rough: 0.8 } } }
+@derive(Copy)
+priv struct NShown { mesh: bloodshot.MeshId, mat: u64 }
+pub struct Night { parts: Vec<NShown>, mats: Vec<bloodshot.Material3D>, sweep: bloodshot.MeshId, card: bloodshot.MeshId, mid: bloodshot.V3, eye: bloodshot.V3, aim: bloodshot.V3, fov: f32, spp: u32, k: f32, low: f32, dusk: bool }
+impl bloodshot.Painter for Night {
+    fn draw(r: Night, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("model", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let cam = bloodshot.Camera3D { eye: r.eye, target: r.aim, fov_y_deg: r.fov, focus_distance: r.eye.sub(r.aim).length(), lens_radius: 0.0 }; let k = r.k; let m = r.mid; let up = bloodshot.v3(0.0, 1.0, 0.0); let e = k * k
+            stage.scene3d.begin(cam, bloodshot.Trace3D { spp: r.spp, bounces: 3u32, sample_key: .Some(7u64), denoise_passes: 3u32, environment: if r.dusk { bloodshot.v3(0.42, 0.26, 0.18) } else { bloodshot.v3(0.080, 0.060, 0.115) }, zenith: if r.dusk { bloodshot.v3(0.10, 0.16, 0.30) } else { bloodshot.v3(0.030, 0.035, 0.080) }, exposure: 1.15, firefly_limit: 4.0, coverage_filter: 0.6 })
+            for q in r.parts { stage.scene3d.instance(q.mesh, bloodshot.Transform3D {}, r.mats[q.mat]) }
+            stage.scene3d.instance(r.sweep, bloodshot.Transform3D { x: bloodshot.v3(900.0, 0.0, 0.0), y: bloodshot.v3(0.0, 1.0, 0.0), z: bloodshot.v3(0.0, 0.0, 900.0), origin: bloodshot.v3(0.0, r.low, 0.0) }, bloodshot.Material3D { albedo: bloodshot.v3(0.05, 0.05, 0.06), roughness: 0.35 })
+            stage.scene3d.area_light(r.card, m.add(bloodshot.v3(-5.0, 4.2, 5.0).mul(k)), m, up, 2.6 * k, 2.6 * k, (if r.dusk { bloodshot.v3(900.0, 560.0, 300.0) } else { bloodshot.v3(170.0, 180.0, 300.0) }).mul(e))
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { log_contrast: 1.05, bloom_threshold: 1.1, bloom_intensity: 0.16, star_intensity: 0.0, bloom_radius_px: 14.0, vignette: 0.10 })
+        }
+    }
+}
+priv fn nenv(n: str) -> str needs { std.sys.Env } { match std.sys.Env.var(n) { .Some(s) => s, .None => "" } }
+priv fn num(s: str, d: f32) -> f32 { try { std.num.parse_f64(s)?.to_f32() } catch { _ => d } }
+priv fn hexd(c: u8) -> u32 { let h = c.to_u32(); if h >= 97u32 { h - 87u32 } else if h >= 65u32 { h - 55u32 } else { h - 48u32 } }
+pub fn night(m: Model, args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock, ui.WindowHost, bloodshot.Host, bloodshot.TextHost } {
+    let home = nenv("OLDPWD"); let out = if args.len() > 0 { args[0].clone() } else { "look.png" }; if !out.starts_with("/") && home != "" { out = "${home}/${out}" }
+    let az = if args.len() > 1 { num(args[1], 0.0) } else { 0.0 }; let el = if args.len() > 2 { num(args[2], 3.0) } else { 3.0 }; let zoom = if args.len() > 3 { num(args[3], 1.0) } else { 1.0 }
+    let g = bloodshot.Geometry3D {}; let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9); for q in m.parts { for a in q.mesh.positions { lo = lo.min(a); hi = hi.max(a) } }; let mid = lo.add(hi).mul(0.5); let half = hi.sub(lo).length() * 0.5
+    let mats: Vec<bloodshot.Material3D> = []; let shown: Vec<NShown> = []
+    try {
+        for q in m.parts {
+            if q.mesh.indices.len() == 0 { continue }
+            let b = std.bytes.of_str(q.mat); let cut = b.len(); let tint = 0xFFFFFFu32; let glow_ = 0.0f32; let i = 0u64
+            while i < b.len() { if b[i] == 35u8 { cut = i; tint = 0u32; for k in 1..7 { tint = tint * 16u32 + hexd(b[i + k]) }; i += 7; continue }; if b[i] == 43u8 { if cut == b.len() { cut = i }; glow_ = num(q.mat[(i + 1)..b.len()].clone(), 0.0); break }; i += 1 }
+            let nm = q.mat[0..cut].clone(); let l = nlayer(nm); let c0 = hue(tint); let c1 = hue(l.rgb); let base = v(c0.x * c1.x, c0.y * c1.y, c0.z * c1.z); let dyed = q.dye.len() == q.mesh.positions.len()
+            // glow goes with the paint, as in the game: sorted into sixteen strengths
+            let bins = if glow_ > 0.0 && dyed { 16u64 } else { 1u64 }
+            for w in 0..bins {
+                let o = mesh(); let paint: Vec<bloodshot.Paint3D> = []; let t = 0u64; let sum = v(0.0, 0.0, 0.0); let cnt = 0.0f32
+                while t + 2 < q.mesh.indices.len() {
+                    let a = 0.0f32; let cc: Vec<bloodshot.V3> = []; for j in 0..3 { let id = q.mesh.indices[t + j].to_u64(); let d = if dyed { q.dye[id] } else { 0u32 }; let c = base.lerp(hue(d & 0xFFFFFFu32), (d >> 24u32).to_f32() / 255.0); cc.push(c); a += mx(c.x, mx(c.y, c.z)) / mx(0.001, mx(base.x, mx(base.y, base.z))) / 3.0 }
+                    let bin = if bins == 1 { 0u64 } else { mn(15.0, mx(0.0, a * 15.99)).to_u64() }
+                    if bin == w { for j in 0..3 { let id = q.mesh.indices[t + j].to_u64(); o.indices.push(o.positions.len().to_u32()); o.positions.push(q.mesh.positions[id]); o.normals.push(q.mesh.normals[id]); o.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }); let c = cc[j]; sum = sum.add(c); cnt += 1.0; paint.push(bloodshot.Paint3D { tint: v(mn(1.0, c.x), mn(1.0, c.y), mn(1.0, c.z)), source: q.mesh.positions[id] }) } }
+                    t += 3
+                }
+                if o.indices.len() == 0 { continue }
+                let x = bloodshot.Material3D { albedo: v(1.0, 1.0, 1.0), roughness: if nm == "glass" { 0.12 } else { l.rough } }; if glow_ > 0.0 { x.emission = sum.mul(glow_ / cnt) }
+                mats.push(x); shown.push(NShown { mesh: g.painted_mesh(move o, paint.view_of())?, mat: mats.len() - 1 })
+            }
+        }
+        let a = az * 0.017453292; let e = el * 0.017453292; let fov = 22.0f32; let dir = v(sn(a) * cs(e), sn(e), cs(a) * cs(e)); let right = v(cs(a), 0.0, -sn(a)); let top = dir.cross(right); let w = 0.0f32; let h = 0.0f32; let near = 0.0f32
+        for i in 0..8 { let c = v(if i % 2 == 0 { lo.x } else { hi.x }, if (i / 2) % 2 == 0 { lo.y } else { hi.y }, if i / 4 == 0 { lo.z } else { hi.z }).sub(mid); w = mx(w, std.f32.abs(c.dot(right))); h = mx(h, std.f32.abs(c.dot(top))); near = mx(near, c.dot(dir)) }
+        let size = if nenv("LOOK_SIZE") != "" { nenv("LOOK_SIZE") } else { "1000x900" }; let sz: Vec<f32> = []; for s in size.split("x") { sz.push(num(s, 900.0)) }; let asp = sz[0] / sz[1]
+        let far = near * 0.9 + mx(h, w / asp) * 1.05 / std.f32.tan(fov * 0.5 * 0.017453292) / zoom; let eye = mid.add(dir.mul(far)); let aim = mid; let fv = fov
+        if args.len() > 5 { aim = v(mid.x + num(args[4], 0.0), mid.y + num(args[5], 0.0), mid.z); eye = aim.add(dir.mul(far)) }
+        let hand = nenv("LOOK_EYE"); if hand != "" { let n: Vec<f32> = []; for s in hand.split(" ") { n.push(num(s, 0.0)) }; if n.len() >= 7 { eye = v(n[0], n[1], n[2]); aim = v(n[3], n[4], n[5]); fv = n[6] } }
+        let rig = Night { parts: move shown, mats: move mats, sweep: g.add(bloodshot.Mesh3D.disc(1.0, 24u64)), card: g.add(bloodshot.Mesh3D.panel()), mid, eye, aim, fov: fv, spp: num(nenv("LOOK_SPP"), 24.0).to_u32(), k: half * 0.62, low: lo.y - 0.02, dusk: nenv("LOOK_NIGHT") == "2" }
+        let seq = bloodshot.Seq.new(); let _ = seq.beat("still"); seq.seek(bloodshot.ms(100))
+        let scene = bloodshot.Scene<Night> { title: "look", duration_ns: bloodshot.ms(100), rig: move rig, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: [] }
+        let av: Vec<str> = ["--still", out.clone(), "--at", "f0", "--size", size.clone(), "--scale", "1"]; let params = bloodshot.FilmParams.parse(av)?
+        match params.finish()? { .Some(o) => bloodshot.run_scene_cli(scene, o), .None => 1u8 }
+    } catch { e => { std.sys.Stdio.eprintln("night: could not photograph ${m.name}"); 1u8 } }
+}
+pub fn at_night() -> bool needs { std.sys.Env } { nenv("LOOK_NIGHT") != "" }

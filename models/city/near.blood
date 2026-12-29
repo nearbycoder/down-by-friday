@@ -1,0 +1,79 @@
+/// The four city blocks across the street: bank, picture palace, corner with neon, office slab. Each 22 m wide, front wall near z = 0, canopies and steps up to z = 3.4.
+namespace bloodshot.dbf
+
+/// A run of moulding along x: the outline is (out, up), starting at the wall below and ending at the wall above.
+pub fn mould(mut g: bloodshot.Mesh3D, x0: f32, x1: f32, y: f32, z: f32, pts: [(f32, f32)]) {
+    for i in 0..(pts.len - 1) { let (a, b) = pts[i]; let (c, d) = pts[i + 1]; quad(mut g, v(x0, y + b, z + a), v(x1, y + b, z + a), v(x1, y + d, z + c), v(x0, y + d, z + c)); if a > 0.0 || c > 0.0 { let lo = v(x0, y + b, z); let hi = v(x0, y + d, z); quad(mut g, lo, v(x0, y + b, z + a), v(x0, y + d, z + c), hi); quad(mut g, v(x1, y + b, z + a), v(x1, y + b, z), v(x1, y + d, z), v(x1, y + d, z + c)) } }
+}
+/// A cornice with brackets under it.
+pub fn cornice(mut g: bloodshot.Mesh3D, x0: f32, x1: f32, y: f32, z: f32, out: f32, h: f32, step: f32) {
+    mould(mut g, x0, x1, y, z, [(0.0, 0.0), (out * 0.22, 0.0), (out * 0.30, h * 0.22), (out * 0.34, h * 0.50), (out * 0.92, h * 0.56), (out, h * 0.72), (out, h), (0.0, h * 1.06)])
+    if step > 0.0 { let n = ((x1 - x0) / step).to_u64(); let s = (x1 - x0) / n.to_f32(); for i in 0..n { let x = x0 + s * (i.to_f32() + 0.5); let w = step * 0.20; face(mut g, x - w, y + h * 0.18, x + w, y + h * 0.54, z + out * 0.78); side(mut g, x - w, y + h * 0.18, y + h * 0.54, z + out * 0.3, z + out * 0.78, -1.0); side(mut g, x + w, y + h * 0.18, y + h * 0.54, z + out * 0.3, z + out * 0.78, 1.0) } }
+}
+pub fn arch_pts(x: f32, y: f32, w: f32, h: f32, n: u64) -> Vec<bloodshot.Point2> { let o: Vec<bloodshot.Point2> = [pt(x - w * 0.5, y), pt(x + w * 0.5, y)]; for i in 0..(n + 1) { let a = 3.14159 * i.to_f32() / n.to_f32(); o.push(pt(x + cs(a) * w * 0.5, y + h - w * 0.5 + sn(a) * w * 0.5)) }; o }
+/// A wall with openings cut right through it: `deep` thick, its face on z.
+pub fn pierced(x0: f32, y0: f32, x1: f32, y1: f32, holes: Vec<Vec<bloodshot.Point2>>, z: f32, deep: f32) -> bloodshot.Mesh3D { moved(bloodshot.Mesh3D.extrude_polygon([pt(x0, y0), pt(x1, y0), pt(x1, y1), pt(x0, y1)], holes.view_of(), bloodshot.ExtrudeOptions { depth: deep, bevel: 0.0, bevel_segments: 1u32, centered: true }), 0.0, 0.0, z - deep * 0.5) }
+/// A tall arched window full of light, brighter low down, with bronze bars and shadows of what is inside.
+pub fn arch_light(mut m: Model, x: f32, y: f32, w: f32, h: f32, z: f32, mat: str, bars: str, cols: u64, rows: u64) {
+    let pts = arch_pts(x, y, w, h, 10u64); let g = mesh(); let c = v(x, y + h * 0.45, z); let n = pts.len(); for i in 0..n { let a = pts[i]; let b = pts[(i + 1) % n]; flat3(mut g, c, v(a.x, a.y, z), v(b.x, b.y, z)) }; lay(mut m, mat, dice(g, w * 0.45), |q, n| ink(0x5A2408, 0.75 * ramp(y + h * 0.35, y + h, q.y) + 0.15 * fuzz(q, 1.7)))
+    let f = mesh(); for i in 1..cols { let q = x - w * 0.5 + w * i.to_f32() / cols.to_f32(); let r = w * 0.5; let top = y + h - r + sq(mx(0.0, r * r - (q - x) * (q - x))); led(mut f, q - 0.04, y, z, q + 0.04, top, z + 0.09) }; for i in 1..rows { let q = y + (h - w * 0.5) * i.to_f32() / (rows - 1).to_f32(); led(mut f, x - w * 0.5, q - 0.05, z, x + w * 0.5, q + 0.05, z + 0.12) }; lay(mut m, bars, f, none)
+}
+priv fn flute(x: f32, z: f32, r: f32, i: u64, y: f32, k: f32) -> bloodshot.V3 { let a = i.to_f32() * 6.28318 / 28.0; let q = r * k * (if i % 2 == 0 { 1.0f32 } else { 0.885 }); v(x + sn(a) * q, y, z + cs(a) * q) }
+/// A fluted column with base and capital.
+pub fn column(mut m: Model, mat: str, x: f32, z: f32, y0: f32, y1: f32, r: f32, tones: (bloodshot.V3, bloodshot.V3) -> u32) {
+    let g = mesh(); let h = y1 - y0; let n = 28u64;
+    let ys = [(0.0f32, 1.0f32), (0.18, 0.995), (0.5, 0.96), (0.8, 0.89), (1.0, 0.84)]; let a0 = y0 + r * 0.7; let a1 = y1 - r * 1.1
+    for j in 0..4 { let (u0, k0) = ys[j]; let (u1, k1) = ys[j + 1]; for i in 0..n { let a = i.to_f32() * 6.28318 / n.to_f32(); if cs(a) < 0.0 { continue }; quad(mut g, flute(x, z, r, i, a0 + (a1 - a0) * u0, k0), flute(x, z, r, (i + 1) % n, a0 + (a1 - a0) * u0, k0), flute(x, z, r, (i + 1) % n, a0 + (a1 - a0) * u1, k1), flute(x, z, r, i, a0 + (a1 - a0) * u1, k1)) } }
+    put(mut g, lathe([p(r * 1.38, 0.0), p(r * 1.38, r * 0.22), p(r * 1.30, r * 0.24), p(r * 1.34, r * 0.40), p(r * 1.12, r * 0.50), p(r * 1.18, r * 0.62), p(r * 1.0, r * 0.72)], 14u32), at(x, y0, z)); put(mut g, lathe([p(r * 0.84, 0.0), p(r * 0.92, r * 0.10), p(r * 0.86, r * 0.18), p(r * 0.95, r * 0.5), p(r * 1.28, r * 0.80)], 14u32), at(x, y1 - r * 1.1, z)); led(mut g, x - r * 1.35, y1 - r * 0.30, z - r, x + r * 1.35, y1, z + r * 1.35)
+    for s in [-1.0f32, 1.0f32] { put(mut g, lathe([p(r * 0.36, -r * 0.7), p(r * 0.30, 0.0), p(r * 0.36, r * 0.7), p(0.0, r * 0.72)], 8u32), turn(v(1.0, 0.0, 0.0), 90.0, v(x + s * r * 1.02, y1 - r * 0.62, z + r * 0.45))) }
+    lay(mut m, mat, g, tones)
+}
+/// Stone lit from below: bright at y0, gone by y1.
+pub fn wash(q: bloodshot.V3, n: bloodshot.V3, y0: f32, y1: f32) -> u32 { let k = ramp(y0, y1, q.y); let f = 0.16 * fuzz(q, 1.9) + (if n.y > 0.5 { 0.55f32 } else { 0.0 }) + (if ab(n.x) > 0.6 { 0.25f32 } else { 0.0 }); ink(0x4A3A3C, 0.06 + 0.74 * k + f) }
+/// A lantern on a post.
+pub fn lantern(mut m: Model, x: f32, y: f32, z: f32, h: f32, k: f32) {
+    let g = mesh(); put(mut g, lathe([p(0.24 * k, 0.0), p(0.24 * k, 0.22 * k), p(0.14 * k, 0.34 * k), p(0.09 * k, 0.6 * k), p(0.06 * k, h * 0.55), p(0.09 * k, h * 0.58), p(0.05 * k, h * 0.62), p(0.05 * k, h), p(0.16 * k, h + 0.06 * k), p(0.0, h + 0.07 * k)], 10u32), at(x, y, z)); let t = y + h + 0.62 * k; put(mut g, lathe([p(0.27 * k, 0.0), p(0.18 * k, 0.14 * k), p(0.05 * k, 0.26 * k), p(0.06 * k, 0.34 * k), p(0.0, 0.42 * k)], 6u32), at(x, t, z)); for i in 0..6 { let a = i.to_f32() * 1.0472; strut(mut g, v(x + sn(a) * 0.15 * k, y + h + 0.06 * k, z + cs(a) * 0.15 * k), v(x + sn(a) * 0.24 * k, t, z + cs(a) * 0.24 * k), 0.025 * k, 0.025 * k) }; lay(mut m, "iron_cast#4A4E50", g, |q, n| soot(q, n, y, 0.4)); let l = mesh(); cone(mut l, v(x, y + h + 0.08 * k, z), v(x, t - 0.01, z), 0.13 * k, 0.21 * k, 6u64); lay(mut m, "glass#FFD08A+4.5", l, none)
+}
+/// Railing of turned posts along a roof edge.
+pub fn balustrade(mut g: bloodshot.Mesh3D, x0: f32, x1: f32, y: f32, z: f32, h: f32, step: f32) { led(mut g, x0, y, z - 0.2, x1, y + h * 0.16, z + 0.12); led(mut g, x0, y + h * 0.84, z - 0.2, x1, y + h, z + 0.14); let n = ((x1 - x0) / step).to_u64(); for i in 0..n { let x = x0 + (i.to_f32() + 0.5) * (x1 - x0) / n.to_f32(); let a = step * 0.17; let b = step * 0.31; let ys = [(h * 0.16, a), (h * 0.36, b), (h * 0.62, a), (h * 0.84, b * 0.9)]; for j in 0..3 { let (y0, r0) = ys[j]; let (y1, r1) = ys[j + 1]; quad(mut g, v(x - r0, y + y0, z), v(x, y + y0, z + r0), v(x, y + y1, z + r1), v(x - r1, y + y1, z)); quad(mut g, v(x, y + y0, z + r0), v(x + r0, y + y0, z), v(x + r1, y + y1, z), v(x, y + y1, z + r1)) } } }
+pub fn urn(mut g: bloodshot.Mesh3D, x: f32, y: f32, z: f32, h: f32) { led(mut g, x - h * 0.24, y, z - h * 0.24, x + h * 0.24, y + h * 0.18, z + h * 0.24); put(mut g, lathe([p(h * 0.14, 0.0), p(h * 0.07, h * 0.12), p(h * 0.26, h * 0.40), p(h * 0.27, h * 0.52), p(h * 0.14, h * 0.60), p(h * 0.17, h * 0.66), p(h * 0.05, h * 0.78), p(0.0, h * 0.86)], 9u32), at(x, y + h * 0.18, z)) }
+
+// ------------------------------------------------------------------ the bank
+pub fn t4_bank() -> Model {
+    let m = Model { name: "t4_near" }; let st = "stone#D2CCD2"; let hot = "stone#FFCB8A+0.55"; let zb = -2.2f32
+    // steps, plinth with joints
+    let g = mesh(); for i in 0..6 { let k = i.to_f32(); led(mut g, -6.9 + 0.0 * k, 0.2 * k, -1.5, 6.9, 0.2 * (k + 1.0), 3.3 - 0.42 * k) }; for (a, b) in [(-11.0f32, -6.9f32), (6.9, 11.0)] { mould(mut g, a, b, 0.0, 0.7, [(0.45, 0.0), (0.45, 1.05), (0.28, 1.2), (0.0, 1.24)]) }
+    lay(mut m, "stone#A8A2A8", g, |q, n| soot(q, n, 0.0, 0.8))
+    // pavilions at both ends: rusticated courses and a tall arched window
+    for s in [-1.0f32, 1.0f32] {
+        let x = s * 8.95; let a = x - 2.05; let b = x + 2.05; let g = mesh(); put(mut g, pierced(a, 1.2, b, 9.4, [arch_pts(x, 1.9, 1.9, 5.9, 12u64)], 0.7, 0.75), o0()); side(mut g, a, 1.2, 9.4, -2.3, 0.7, -1.0); side(mut g, b, 1.2, 9.4, -2.3, 0.7, 1.0)
+        for i in 0..8 { let y = 1.35 + i.to_f32() * 0.98; for (u, w) in [(a, a + 0.72), (b - 0.72, b)] { bar(mut g, v(u - 0.03, y, 0.6), v(w + 0.03, y + 0.86, 0.86), 0.05) } }
+        // voussoirs
+        for i in 0..9 { let t = 3.14159 * (i.to_f32() + 0.5) / 9.0; let c = v(x + cs(t) * 1.28, 6.85 + sn(t) * 1.28, 0.72); let long = if i == 4 { 0.80f32 } else { 0.55 }; let o = mesh(); bar(mut o, v(-0.19, -0.27, 0.0), v(0.19, -0.27 + long, if i == 4 { 0.26 } else { 0.14 }), 0.03); put(mut g, o, turn(v(0.0, 0.0, 1.0), t * 57.29578 - 90.0, c)) }
+        led(mut g, x - 1.25, 1.72, 0.7, x + 1.25, 1.92, 1.0); lay(mut m, st, g, |q, n| soot(q, n, 0.6, 0.62)); arch_light(mut m, x, 1.9, 1.9, 5.9, 0.0, "glass#FFBE6A+1.7", "steel_paint#2E2A26", 4u64, 6u64)
+        let d = mesh(); bx(mut d, x - 0.7, 1.9, 0.02, x + 0.7, 2.75, 0.05); person(mut d, x + 0.3 * s, 1.95, 0.02); bx(mut d, x - 0.55, 2.75, 0.02, x - 0.42, 3.1, 0.05); lay(mut m, "timber_raw#3A2A20", d, |q, n| ink(0x100A0A, 0.6))
+        // a disc in a wreath above
+        let w = mesh(); put(mut w, bloodshot.mesh_torus(0.52, 0.10, 18u64, 5u64), turn(v(1.0, 0.0, 0.0), 90.0, v(x, 8.75, 0.74))); lay(mut m, st, w, |q, n| soot(q, n, 0.0, 0.5))
+        lantern(mut m, s * 6.35, 1.2, 1.15, 2.7, 1.15)
+    }
+    // the wall behind the columns, five tall windows and the bronze door, washed with light
+    let hs: Vec<Vec<bloodshot.Point2>> = []; for i in 0..5 { if i != 2 { hs.push(arch_pts(-5.2 + i.to_f32() * 2.6, 2.2, 1.35, 5.8, 10u64)) } else { hs.push([pt(-1.05, 1.2), pt(1.05, 1.2), pt(1.05, 5.6), pt(-1.05, 5.6)]) } }; let g = pierced(-6.9, 1.2, 6.9, 9.4, hs, zb, 0.5); lay(mut m, hot, dice(g, 1.6), |q, n| wash(q, n, 1.5, 9.0))
+    for i in 0..5 { if i != 2 { arch_light(mut m, -5.2 + i.to_f32() * 2.6, 2.2, 1.35, 5.8, zb - 0.4, "glass#FFB45C+1.4", "steel_paint#2A2622", 3u64, 6u64) } }
+    let g = mesh(); mould(mut g, -1.6, 1.6, 5.75, zb, [(0.0, 0.0), (0.14, 0.05), (0.2, 0.3), (0.55, 0.36), (0.58, 0.52), (0.0, 0.6)]); led(mut g, -1.5, 1.2, zb, -1.1, 5.75, zb + 0.16); led(mut g, 1.1, 1.2, zb, 1.5, 5.75, zb + 0.16); lay(mut m, hot, g, |q, n| wash(q, n, 1.0, 7.0)); let g = mesh(); for s in [0.0f32, 1.0f32] { let x = -1.04 + s * 1.05; led(mut g, x, 1.2, zb - 0.45, x + 1.03, 4.5, zb - 0.34); for r in 0..4 { for c in 0..2 { let a = x + 0.09 + c.to_f32() * 0.46; let b = 1.36 + r.to_f32() * 0.78; bar(mut g, v(a, b, zb - 0.35), v(a + 0.38, b + 0.66, zb - 0.29), 0.03) } } }; lay(mut m, "brass#8A7A62", g, |q, n| ink(0x1E2A24, 0.35 + 0.35 * fuzz(q, 3.0))); let g = mesh(); face(mut g, -1.05, 4.5, 1.05, 5.6, zb - 0.4); lay(mut m, "glass#FFC272+2.4", g, none); let g = mesh(); for i in 1..6 { let a = -1.05 + 0.35 * i.to_f32(); led(mut g, a - 0.025, 4.5, zb - 0.4, a + 0.025, 5.6, zb - 0.34) }; lay(mut m, "steel_paint#2A2622", g, none)
+    for i in 0..6 { column(mut m, hot, -6.5 + i.to_f32() * 2.6, 0.25, 1.2, 9.4, 0.60, |q, n| wash(q, n, 1.4, 9.4)) }
+    // entablature with the name
+    let g = mesh(); led(mut g, -11.0, 9.4, -2.3, 11.0, 9.95, 0.92); led(mut g, -11.0, 9.95, -2.3, 11.0, 10.35, 1.0); led(mut g, -11.0, 10.35, -2.3, 11.0, 11.35, 0.9); cornice(mut g, -11.0, 11.0, 11.35, 0.9, 0.85, 0.75, 0.52); lay(mut m, st, dice(g, 3.5), |q, n| soot(q, n, 7.0, 0.5)); signdeep(mut m, "brass#FFD890+0.55", "CITY & COUNTY BANK", 0.0, 10.50, 0.95, 0.70, 0.08)
+    // pediment with a clock
+    let g = front([(-7.3, 12.10), (7.3, 12.10), (0.0, 15.0)], -1.6, 0.9); lay(mut m, st, g, |q, n| soot(q, n, 10.0, 0.5)); let g = mesh(); for s in [-1.0f32, 1.0f32] { let o = mesh(); mould(mut o, 0.0, 7.95, 0.0, 0.0, [(0.0, 0.0), (0.3, 0.02), (0.36, 0.2), (0.78, 0.26), (0.84, 0.46), (0.0, 0.5)]); let r = 21.67f32; if s < 0.0 { put(mut g, o, turn(v(0.0, 0.0, 1.0), r, v(-7.55, 11.98, 0.86))) } else { put(mut g, o, turn(v(0.0, 0.0, 1.0), -r, v(0.0 + 0.16, 14.92, 0.86))) } }; lay(mut m, st, g, |q, n| soot(q, n, 10.0, 0.45))
+    clock(mut m, 0.0, 13.25, 0.95, 0.85, "glass#FFE8B4+2.0", "brass#C8A868"); let g = mesh(); for s in [-1.0f32, 1.0f32] { let pts: Vec<bloodshot.Point2> = []; for (a, b) in [(1.95f32, 0.10f32), (2.6, 0.0), (3.4, 0.06), (4.7, 0.30), (4.0, 0.58), (3.2, 0.86), (2.55, 0.80), (2.25, 1.05), (2.10, 1.50), (1.95, 1.66), (1.72, 1.64), (1.42, 1.50), (1.70, 1.45), (1.84, 1.30), (1.80, 0.90), (1.72, 0.50)] { pts.push(pt(a * s, b)) }; put(mut g, slab(pts.view_of(), 0.22, 0.05), at(0.0, 12.28, 0.95)); for i in 0..4 { let k = i.to_f32(); let o = mesh(); bar(mut o, v(0.0, -0.07, 0.0), v(1.25 - 0.14 * k, 0.07, 0.10), 0.03); put(mut g, o, turn(v(0.0, 0.0, 1.0), if s > 0.0 { 12.0 - 9.0 * k } else { 168.0 + 9.0 * k }, v(s * (2.85 + 0.10 * k), 12.90 - 0.13 * k, 1.04))) } }; lay(mut m, "stone#DCD4D6", g, |q, n| soot(q, n, 10.0, 0.45))
+    // four floors of offices above
+    bays(mut m, st, "stone#BAB4BC", on(-10.6, 0.0, -1.6, 0.0), Bays { w: 21.2, y0: 15.1, fh: 3.05, cols: 9, rows: 2, ww: 1.35, sill: 0.75, wh: 1.85, deep: 0.35, how: 2, seed: 5, bars: 1, fine: 2 }, 0.6)
+    let g = mesh(); shell(mut g, -10.6, 10.6, 11.3, 21.3, -9.0, -1.6); face(mut g, -10.6, 21.2, 10.6, 21.4, -1.6); face(mut g, -10.6, 11.3, 10.6, 15.1, -1.6); mould(mut g, -10.7, 10.7, 14.75, -1.6, [(0.0, 0.0), (0.3, 0.05), (0.42, 0.22), (0.42, 0.34), (0.0, 0.40)]); for i in 0..10 { let x = -10.6 + i.to_f32() * 2.3556; led(mut g, mx(-10.6, x - 0.24), 12.1, -1.6, mn(10.6, x + 0.24), 21.2, -1.36) }; cornice(mut g, -10.75, 10.75, 21.2, -1.5, 0.95, 0.8, 0.6); balustrade(mut g, -10.6, 10.6, 22.0, -1.1, 0.95, 0.42); for x in [-10.4f32, -3.6, 3.6, 10.4] { led(mut g, x - 0.35, 22.0, -1.5, x + 0.35, 23.05, -0.85); urn(mut g, x, 23.05, -1.2, 1.1) }; lay(mut m, st, g, |q, n| soot(q, n, 16.0, 0.6))
+    let g = mesh(); cone(mut g, v(0.0, 22.0, -1.6), v(0.0, 27.0, -1.6), 0.07, 0.035, 7u64); put(mut g, bloodshot.Mesh3D.icosphere(0.11, 1u32), at(0.0, 27.05, -1.6)); lay(mut m, "steel_paint#D8D4C8", g, |q, n| soot(q, n, 20.0, 0.4)); let g = sheet(7u64, 4u64, true, 60.0, |a, b| v(0.05 + 2.3 * a, 25.2 + 1.5 * b - 0.35 * a * a, -1.6 + 0.22 * sn(a * 7.0 + b))); lay(mut m, "fabric#8E3A3C", g, |q, n| ink(0x2A1420, 0.25 + 0.25 * sn(q.x * 6.0)))
+    roofstuff(mut m, 2.5, 10.0, 22.0, -5.5, 3); m
+}
+/// A lit clock face with hands at ten to twelve.
+pub fn clock(mut m: Model, x: f32, y: f32, z: f32, r: f32, light: str, rim: str) {
+    let g = mesh(); cone(mut g, v(x, y, z), v(x, y, z + r * 0.06), r, r, 28u64); lay(mut m, light, g, |q, n| ink(0xB86A2A, 0.45 * ramp(r * 0.4, r, v(q.x - x, q.y - y, 0.0).length()))); let g = mesh(); put(mut g, bloodshot.mesh_torus(r * 1.04, r * 0.09, 28u64, 6u64), turn(v(1.0, 0.0, 0.0), 90.0, v(x, y, z + r * 0.05))); lay(mut m, rim, g, |q, n| ink(0x201814, 0.3)); let g = mesh(); for i in 0..12 { let a = i.to_f32() * 0.523599; let w = if i % 3 == 0 { 0.07f32 } else { 0.035 }; let o = mesh(); face(mut o, -w * r, 0.72 * r, w * r, 0.92 * r, 0.0); put(mut g, o, turn(v(0.0, 0.0, 1.0), -a * 57.29578, v(x, y, z + r * 0.075))) }
+    for (a, l, w) in [(-60.0f32, 0.74f32, 0.035f32), (-5.0, 0.5, 0.055)] { let o = mesh(); face(mut o, -w * r, -0.14 * r, w * r, l * r, 0.0); put(mut g, o, turn(v(0.0, 0.0, 1.0), -a, v(x, y, z + r * 0.09))) }; lay(mut m, "steel_paint#1A1618", g, none)
+}

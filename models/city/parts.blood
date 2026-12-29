@@ -82,8 +82,13 @@ pub fn room(mut m: Model, t: bloodshot.Transform3D, l: f32, s: f32, k: f32, h: f
         putlay(mut m, if e < 0.3 { "fabric#D86A48+0.75" } else if e < 0.55 { "fabric#E8C27A+0.95" } else if e < 0.8 { "fabric#7FA08A+0.55" } else { "fabric#C88AA0+0.65" }, q, t, |q, n| 0u32)
     } else if on_ == 3 && u < 0.35 { let q = mesh(); let y = s + (h - s) * (0.45 + 0.4 * e); let y1 = h; while y1 > y { quad(mut q, v(l, y1 - 0.10, z - 0.02), v(k, y1 - 0.10, z - 0.02), v(k, y1 - 0.02, z - 0.06), v(l, y1 - 0.02, z - 0.06)); y1 -= 0.20 }; putlay(mut m, "paper#E8E2CC+0.55", q, t, none) }
 }
-/// Somebody, as a shape against the light.
-pub fn person(mut o: bloodshot.Mesh3D, x: f32, y: f32, z: f32) { cone(mut o, v(x, y, z), v(x, y + 1.05, z), 0.19, 0.24, 7u64); cone(mut o, v(x, y + 1.05, z), v(x, y + 1.30, z), 0.24, 0.07, 7u64); put(mut o, bloodshot.Mesh3D.icosphere(0.125, 1u32), at(x + 0.02, y + 1.44, z)) }
+/// Somebody, as a shape against the light: coat, shoulders, head, and now and then a hat, a cup or a bag.
+pub fn person(mut o: bloodshot.Mesh3D, x: f32, y: f32, z: f32) {
+    let k = rnd((x * 37.0 + y * 11.0 + 4000.0).to_u64()); let s = if rnd((x * 53.0 + 4100.0).to_u64()) < 0.5 { 1.0f32 } else { -1.0 }; let t = at(x, y, z)
+    put(mut o, shape_of(s, [(-0.13, 0.0), (-0.02, 0.0), (0.0, 0.62), (0.04, 0.0), (0.16, 0.02), (0.17, 0.60), (0.20, 0.92), (0.23, 1.20), (0.19, 1.31), (0.06, 1.38), (-0.06, 1.38), (-0.18, 1.31), (-0.22, 1.15), (-0.20, 0.88), (-0.17, 0.58)]), t); put(mut o, shape_of(s, [(-0.05, 1.36), (0.05, 1.36), (0.06, 1.43), (0.105, 1.49), (0.12, 1.57), (0.09, 1.65), (0.0, 1.69), (-0.09, 1.66), (-0.115, 1.57), (-0.09, 1.47)]), t)
+    if k < 0.30 { put(mut o, shape_of(s, [(0.18, 1.24), (0.17, 1.05), (0.36, 0.98), (0.44, 1.16), (0.40, 1.19), (0.33, 1.07)]), t) } else if k < 0.5 { put(mut o, shape_of(s, [(-0.18, 1.61), (0.20, 1.61), (0.20, 1.64), (0.10, 1.65), (0.08, 1.75), (-0.08, 1.75), (-0.10, 1.65), (-0.18, 1.64)]), t) } else if k < 0.7 { put(mut o, shape_of(s, [(-0.20, 0.72), (-0.17, 0.95), (-0.24, 0.96), (-0.27, 0.72), (-0.36, 0.70), (-0.36, 0.48), (-0.14, 0.48), (-0.14, 0.70)]), t) } else if k < 0.85 { put(mut o, shape_of(s, [(-0.19, 1.60), (-0.10, 1.67), (-0.07, 1.74), (-0.15, 1.77), (-0.21, 1.70)]), t) }
+}
+priv fn shape_of(s: f32, pts: [(f32, f32)]) -> bloodshot.Mesh3D { let q: Vec<bloodshot.Point2> = []; for i in 0..pts.len { let (a, b) = pts[if s > 0.0 { i } else { pts.len - 1 - i }]; q.push(pt(a * s, b)) }; facing(plate(q.view_of())) }
 pub fn plant(mut o: bloodshot.Mesh3D, x: f32, y: f32, z: f32, h: f32) { cone(mut o, v(x, y, z), v(x, y + h * 0.35, z), h * 0.16, h * 0.22, 6u64); for i in 0..6 { let a = i.to_f32() * 1.05 + x; let d = v(sn(a) * h * 0.45, h * (0.75 + 0.25 * cs(a * 2.3)), cs(a) * h * 0.2); let b = v(x, y + h * 0.3, z); let k = b.add(d.mul(0.55)); let w = v(0.05, 0.02, 0.0); flat3(mut o, b, k.add(w), b.add(d)); flat3(mut o, b, b.add(d), k.sub(w)) } }
 
 /// Only the faces that look at the street: a third of the triangles for letters.

@@ -94,17 +94,17 @@ priv fn leaf(mut o: bloodshot.Mesh3D, base: bloodshot.V3, dir: bloodshot.V3, acr
 }
 priv fn ball(i: u64, n: u64) -> bloodshot.V3 { let y = 1.0 - 2.0 * (i.to_f32() + 0.5) / n.to_f32(); let r = std.f32.sqrt(mx(0.0, 1.0 - y * y)); let a = i.to_f32() * 2.39996; v(cs(a) * r, y, sn(a) * r) }
 priv fn wild(i: u64) -> bloodshot.V3 { v(rnd(i * 3 + 1) * 2.0 - 1.0, rnd(i * 3 + 2) * 2.0 - 1.0, rnd(i * 3 + 3) * 2.0 - 1.0) }
+priv fn leafink(q: bloodshot.V3, lo: f32, hi: f32, l: f32) -> u32 { let k = (q.y - lo) / (hi - lo); let f = fuzz(q, 4.0 / mx(0.3, l * 3.0)); if k > 0.55 && f > -0.2 { ink(0xB8C050, 0.12 + 0.45 * (k - 0.5) + 0.15 * f) } else { ink(0x14240E, 0.62 * (1.0 - k) + 0.12 - 0.12 * f) } }
 /// A crown of leaves: lumpy balls with sprays all over them. Lighter on top, dark underneath.
 pub fn crown(mut m: Model, mat: str, c: [bloodshot.V3], r: [f32], each: u64, l: f32, seed: u64, fine: u32) {
     let mid = v(0.0, 0.0, 0.0); let top = -1000.0f32; let low = 1000.0f32; for i in 0..c.len { mid = mid.add(c[i]); top = mx(top, c[i].y + r[i]); low = mn(low, c[i].y - r[i]) }; mid = mid.mul(1.0 / c.len.to_f32()); let hi = top; let lo = low
     let g = mesh(); for i in 0..c.len { let s = i.to_f32() * 1.7 + seed.to_f32() * 0.37; let rr = r[i] * (if each > 0 { 0.90 } else { 1.0 }); put(mut g, bend(bloodshot.Mesh3D.icosphere(rr, fine), 60.0, |q| q.mul(1.0 + 0.15 * fuzz(q.mul(1.0 / rr).add(v(s, 0.0, 0.0)), 5.5) + 0.10 * fuzz(q.mul(1.0 / rr).add(v(0.0, s, 0.0)), 13.0))), at(c[i].x, c[i].y, c[i].z)) }
-    let shade = |q: bloodshot.V3, n: bloodshot.V3| -> u32 { let k = (q.y - lo) / (hi - lo); let f = fuzz(q, 4.0 / mx(0.3, l * 3.0)); if k > 0.55 && f > -0.2 { ink(0xB8C050, 0.12 + 0.45 * (k - 0.5) + 0.15 * f) } else { ink(0x14240E, 0.62 * (1.0 - k) + 0.12 - 0.12 * f) } }
-    lay(mut m, mat, g, |q, n| shade(q, n)); let o = mesh()
+    lay(mut m, mat, g, |q, n| leafink(q, lo, hi, l)); let o = mesh()
     for b in 0..c.len { for i in 0..each {
         let s = seed * 977 + b * 1000 + i; let d = ball(i, each).add(wild(s).mul(0.22)).unit(); if d.z < -0.45 { continue }; let p = c[b].add(v(d.x, d.y * 0.92, d.z).mul(r[b] * (0.86 + 0.22 * rnd(s * 7)))); let hid = false; for e in 0..c.len { if e != b && p.sub(c[e]).length() < r[e] * 0.82 { hid = true } }; if hid { continue }
         let w = wild(s + 77); let t = w.sub(d.mul(w.dot(d))).unit(); let dir = t.mul(0.80).add(d.mul(0.55)).add(v(0.0, -0.22, 0.0)).unit(); let ac = dir.cross(d).unit(); let lit = d.mul(0.62).add(p.sub(mid).unit().mul(0.50)).unit(); let k = l * (0.75 + 0.5 * rnd(s * 5)); leaf(mut o, p, dir, ac, lit, k, k * 0.74)
     } }
-    lay(mut m, mat, o, |q, n| shade(q, n))
+    lay(mut m, mat, o, |q, n| leafink(q, lo, hi, l))
 }
 pub fn trunk(mut m: Model, pts: [bloodshot.V3], r0: f32, r1: f32, sides: u64) { let g = mesh(); pipe(mut g, pts, r0, r1, sides, 3u64); lay(mut m, "timber_raw#6E5C48", g, |q, n| ink(0x2A2A18, 0.35 + 0.3 * fuzz(q, 4.0))) }
 /// A broadleaf tree about h tall with its foot at x, y, z.

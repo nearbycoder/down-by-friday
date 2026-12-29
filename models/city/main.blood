@@ -1,0 +1,38 @@
+/// The storm-lit City (town 4) and the last evening: what this group makes.
+namespace bloodshot.dbf
+
+priv fn make(name: str) -> Option<Model> {
+    if name == "t4_near" { return .Some(t4_bank()) }
+    if name == "t4_near_b" { return .Some(t4_palace()) }
+    if name == "t4_near_c" { return .Some(t4_corner()) }
+    if name == "t4_near_d" { return .Some(t4_office()) }
+    if name == "t4_mid" { return .Some(t4_mid(0)) }
+    if name == "t4_mid_b" { return .Some(t4_mid(1)) }
+    if name == "t4_mid_c" { return .Some(t4_mid(2)) }
+    if name == "t4_mid_d" { return .Some(t4_mid(3)) }
+    if name == "t4_far" { return .Some(t4_far(0)) }
+    if name == "t4_far_b" { return .Some(t4_far(1)) }
+    if name == "t5_near" { return .Some(t5_near(0)) }
+    if name == "t5_near_b" { return .Some(t5_near(1)) }
+    if name == "t5_mid" { return .Some(t5_mid()) }
+    if name == "t5_far" { return .Some(t5_far()) }
+    if name == "city_taxi" { return .Some(city_taxi()) }
+    if name == "traffic_light" { return .Some(traffic_light()) }
+    if name == "city_lamp" { return .Some(city_lamp()) }
+    if name == "steam_vent" { return .Some(steam_vent()) }
+    if name == "news_kiosk" { return .Some(news_kiosk()) }
+    if name == "finale_fence" { return .Some(finale_fence()) }
+    if name == "finale_gatepost" { return .Some(finale_gatepost()) }
+    if name == "lantern_jar" { return .Some(lantern_jar()) }
+    // put together as the game does, for pictures only
+    if name == "t4_all" { let m = Model { name: "t4_all" }; for (n, i) in [("t4_near", 0u64), ("t4_near_b", 1), ("t4_near_c", 2), ("t4_near_d", 3)] { place(mut m, make(n) ?? Model { name: "" }, at(-33.0 + 22.0 * i.to_f32(), 0.0, -17.0)) }; for (n, i) in [("t4_mid_b", 0u64), ("t4_mid", 1), ("t4_mid_c", 2), ("t4_mid_d", 3)] { place(mut m, make(n) ?? Model { name: "" }, at(-43.0 + 29.0 * i.to_f32(), 0.0, -52.0)) }; for (n, i) in [("t4_far", 0u64), ("t4_far_b", 1)] { place(mut m, make(n) ?? Model { name: "" }, at(-62.0 + 125.0 * i.to_f32(), 0.0, -130.0)) }; return .Some(m) }
+    .None
+}
+priv const ALL: [str; 22] = ["t4_near", "t4_near_b", "t4_near_c", "t4_near_d", "t4_mid", "t4_mid_b", "t4_mid_c", "t4_mid_d", "t4_far", "t4_far_b", "t5_near", "t5_near_b", "t5_mid", "t5_far", "city_taxi", "traffic_light", "city_lamp", "steam_vent", "news_kiosk", "finale_fence", "finale_gatepost", "lantern_jar"]
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let a = std.os.args()
+        if at_night() && a.len() > 1 && a[0] == "look" { let rest: Vec<str> = []; for i in 2..a.len() { rest.push(a[i].clone()) }; return match make(a[1]) { .Some { value } => night(value, rest), .None => 2u8 } }
+        workshop(ALL, make)
+    }
+}
