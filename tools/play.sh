@@ -10,7 +10,7 @@
 set -uo pipefail; T="$(cd "$(dirname "$0")" && pwd)"; R="$(cd "$T/.." && pwd)"; [ $# -ge 2 ] || { sed -n '2,9p' "$0"; exit 2; }
 S="$1"; O="$(realpath -m "$2")"; shift 2; SIZE=1920x1080; G=""; L=1800; FRESH=0; LOUD=0; X=()
 while [ $# -gt 0 ]; do case "$1" in --size) SIZE="$2"; shift 2;; --game) G="$2"; shift 2;; --limit) L="$2"; shift 2;; --fresh) FRESH=1; shift;; --loud) LOUD=1; shift;; --) shift; X=("$@"); break;; *) echo "unknown option $1"; exit 2;; esac; done
-[ -n "$G" ] || { [ -n "$MAC" ] && G="$(ls -td "$R"/build/out/{mac,dev}/*.app 2>/dev/null | head -1)" || G="$(ls -t "$R"/build/out/{linux,dev}/*.x86_64 2>/dev/null | head -1)"; }; case "$G" in *.app) G="$(find "$G/Contents/MacOS" -type f | head -1)";; esac
+[ -n "$G" ] || { [ -n "$MAC" ] && G="$( (ls -td "$R"/build/out/{mac,dev}/*.app 2>/dev/null || true) | head -1)" || G="$(ls -t "$R"/build/out/{linux,dev}/*.x86_64 2>/dev/null | head -1)"; }; case "$G" in *.app) G="$(find "$G/Contents/MacOS" -type f | head -1)";; esac
 [ -x "$G" ] || { echo "no build for this computer: tools/build.sh dev (or linux, mac), or --game <file>"; exit 2; }; G="$(realpath "$G")"
 [ "${S:0:1}" = @ ] && S="@$(realpath "${S:1}")"; mkdir -p "$O"; rm -f "$O/report.json"; W=${SIZE%x*}; H=${SIZE#*x}; E=()
 if [ $FRESH = 1 ] && [ -n "$MAC" ]; then rm -rf "$O/home"; mkdir -p "$O/home/Library/Application Support" "$O/home/Library/Preferences"; E+=(CFFIXED_USER_HOME="$O/home"); elif [ $FRESH = 1 ]; then mkdir -p "$O/home/config"; E+=(XDG_CONFIG_HOME="$O/home/config"); rm -rf "$O/home/config/unity3d"; fi

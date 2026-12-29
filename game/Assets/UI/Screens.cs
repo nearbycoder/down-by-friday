@@ -83,7 +83,11 @@ namespace DBF.Game
 #else
             float css = dpi > 0 ? dpi / 96f : 1f;
 #endif
-            float big = Mathf.Min(h / 860f, w / 1100f); scale = Mathf.Min(Mathf.Max(css, big), s / 340f); if (LabScale > 0) scale = LabScale; scale = Mathf.Max(.5f, scale);
+            float big = Mathf.Min(h / 860f, w / 1100f);
+#if UNITY_STANDALONE || UNITY_EDITOR
+            css = Mathf.Min(css, big * 1.2f);   // a small window on a very fine screen: the layout comes first
+#endif
+            scale = Mathf.Min(Mathf.Max(css, big), s / 340f); if (LabScale > 0) scale = LabScale; scale = Mathf.Max(.5f, scale);
             settings.scale = scale; W = w / scale; H = h / scale;
         }
         Rect Safe() { if (LabW > 0) return new Rect(0, 0, 0, 0); var a = Screen.safeArea; float w = Screen.width, h = Screen.height; return Rect.MinMaxRect(a.xMin / scale, (h - a.yMax) / scale, (w - a.xMax) / scale, a.yMin / scale); }
