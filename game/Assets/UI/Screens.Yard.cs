@@ -141,6 +141,7 @@ namespace DBF.Game
         void OnCard(StoryCard c)
         {
             if (!built || c == null) return; if (menuOpen) return; lastCard = c.Id; string from = c.From ?? "", f = from.ToLowerInvariant(); bool radio = f.Contains("maureen") || f.Contains("radio"), dad = f.Contains("dad"), kev = f.Contains("kev"), council = f.Contains("pell") || f.Contains("council"); bool swing = game.Phase == Phase.Shift || game.Phase == Phase.Finale; bool soft = swing && (radio || kev);
+            if (soft) { Radio(c, radio); return; }
             var m = OpenModal("story", soft, () => game.DismissCard()); void Done() { UiSound?.Invoke("paper"); game.DismissCard(); if (game.Card == null || game.Card == c) CloseModal(); }
             if (soft) { m.Col(Tall ? Align.Center : Align.FlexStart, Justify.FlexEnd); m.style.paddingBottom = builtSafe.yMax + (Tall ? 128 : Short ? 70 : 84); if (!Tall) m.style.paddingLeft = builtSafe.xMin + 18; } else { m.Col(Align.Center, Justify.Center); }
             float len = c.Text.Length, w = soft ? Mathf.Min(W - 24, Short ? 420 : 460) : Mathf.Min(W - 28, len > 260 ? 560 : 470); Paper p; float maxH = H - builtSafe.yMin - builtSafe.yMax - (soft ? 150 : 24); VisualElement body; float rot; string ok = "Right.";
@@ -162,6 +163,18 @@ namespace DBF.Game
             p.style.maxHeight = maxH; body.style.flexShrink = 1; if (len > 420 && Short) { var sc = Scroller(p); p.Insert(p.IndexOf(body), sc); sc.contentContainer.Add(body); }
             var b = new Btn(soft ? Btn.Look.Paper : Btn.Look.Enamel, soft ? Ink.Buff : Ink.Yellow, ok, soft ? 16 : 22); b.style.alignSelf = Align.FlexEnd; if (radio) b.Mar(0, 12, 12, 0); else b.Mar(14); b.style.minWidth = 96; b.Click = Done; p.Add(b); SlideIn(p, soft && !Tall ? -80 : 0, soft ? 20 : 70, rot);
             if (soft) { m.focusable = false; var id = c; Play(.25f, k => { if (k > 0 && modal == m) p.Op(1 - k); }, () => { if (modal == m && game.Card == id) Done(); }, 5 + len * .055f); }
+        }
+
+        /// <summary>Somebody on the radio while the crane is out: a slip under the calendar, clear of the crane, the ball and the wall. It goes when it is tapped, when it has been read, or soon after the first swing.</summary>
+        void Radio(StoryCard c, bool maureen)
+        {
+            var m = OpenModal("story", true, () => game.DismissCard()); void Done() { if (game.Card == null || game.Card == c) { game.DismissCard(); CloseModal(); } else game.DismissCard(); }
+            m.Col(Align.Center, Justify.FlexStart); m.style.paddingTop = builtSafe.yMin + (Short ? 60 : Tall ? 158 : 122); int len = c.Text.Length; float w = Mathf.Min(UW - 24, Short ? 460 : Tall ? 440 : 600), text = Short ? 14 : 16;
+            var p = new Paper(maureen ? Sheet.Lined : Sheet.Slip, maureen ? Ink.Paper : Ink.Mix(Ink.Paper, Ink.Yellow, .25f), 3) { Lift = 5 }; p.W(w).In(m).Pad(0); var row = Kit.Box(p).Row(Align.Stretch); var tab = Kit.Box(row).Col(Align.Center, Justify.Center).Pad(4, Short ? 7 : 10, 4, Short ? 7 : 10).Bg(maureen ? Ink.Teal : Ink.Red).Fix();
+            if (!Short || len > 60) new Drawn((g, r) => { var q = g.painter2D; Btn.Round(q, r, 4, Ink.Black); Btn.Round(q, new Rect(2, 2, r.width - 4, r.height - 4), 3, Ink.Cream.Mul(.92f)); for (int a = 0; a < 3; a++) Kit.Stroke(q, Ink.Black, 1.6f, new Vector2(6, 7 + a * 4.2f), new Vector2(r.width * .54f, 7 + a * 4.2f)); float ph = Calm ? 0 : Mathf.Sin(time * 9) * 1.2f; var k = new Vector2(r.width * .77f, r.height * .5f); Kit.Disc(q, k, 4.6f, Ink.Red); Kit.Stroke(q, Ink.Cream, 1.3f, k, k + new Vector2(ph, -3.4f)); }).Size(38, 23).Mar(0, 0, 2).In(tab);
+            Kit.Text((c.From ?? "").Split(',')[0].ToUpperInvariant(), Kit.Head, 13, Ink.Cream, TextAnchor.MiddleCenter).In(tab); var body = Kit.Box(row).Col(Align.Stretch, Justify.Center).Pad(Short ? 5 : 9, 14, Short ? 5 : 9, 14); body.style.flexGrow = 1; body.style.flexShrink = 1; body.style.flexBasis = 0; Kit.Text(c.Text, maureen ? Kit.Bold : Kit.Hand, text, Ink.Black, TextAnchor.UpperLeft, true).In(body);
+            p.RegisterCallback<PointerDownEvent>(e => Done()); SlideIn(p, 0, -30, maureen ? -.3f : .5f); m.focusable = false;
+            float age = 0, swung = 0, from = game.ShiftTime, read = 1.6f + len * .028f, most = 5 + len * .055f; bool going = false; p.schedule.Execute(() => { if (going || modal != m) return; age += .1f; if (game.ShiftTime > from) swung += .1f; if (age > most || swung > 1.5f && age > read) { going = true; Play(.3f, k => { if (modal == m) p.Op(1 - k); }, () => { if (modal == m) Done(); }); } }).Every(100);
         }
 
         // ---- postcards from towns you finished with
