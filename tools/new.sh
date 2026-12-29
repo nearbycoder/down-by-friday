@@ -2,6 +2,7 @@
 # A ready project from the kit:   tools/new.sh <folder> <slug> "<Product Name>"
 # Copies the Unity project, tools, models and docs into <folder>, writes kit.json, and makes it a git repository with the right (public) commit identity. The Library is copied too when there is one, so the first start is quick.
 #   tools/new.sh --update <folder>     brings Assets/Kit, the web page's code and tools/ up to date in a project made earlier. Your own changes to those files are overwritten: commit first.
+. "$(dirname "$0")/os.sh"
 set -euo pipefail
 K="$(cd "$(dirname "$0")/.." && pwd)"
 if [ "${1:-}" = --update ]; then
@@ -18,5 +19,5 @@ q=d+'/unity/ProjectSettings/ProjectSettings.asset'; t=open(q).read(); t=re.sub(r
 P
 [ -d "$D/.git" ] || git -C "$D" init -q -b main; git -C "$D" config user.name "Josh Hamilton"; git -C "$D" config user.email "10525357+nearbycoder@users.noreply.github.com"
 # Seed the Library from any warm copy of the template on this machine: saves about a minute of importing.
-if [ ! -d "$D/unity/Library" ]; then for L in "${KIT_LIBRARY:-}" "$HOME/idle8/kit-work/pipeline/unity/Library"; do [ -n "$L" ] && [ -d "$L" ] && [ ! -e "$(dirname "$L")/Temp/UnityLockfile" ] && { cp -a --reflink=auto "$L" "$D/unity/Library"; rm -rf "$D/unity/Library/MSBuild" "$D/unity/Library/Bee"; break; }; done; fi
+if [ ! -d "$D/unity/Library" ]; then for L in "${KIT_LIBRARY:-}" "$HOME/idle8/kit-work/pipeline/unity/Library"; do [ -n "$L" ] && [ -d "$L" ] && [ ! -e "$(dirname "$L")/Temp/UnityLockfile" ] && { clone "$L" "$D/unity/Library"; rm -rf "$D/unity/Library/MSBuild" "$D/unity/Library/Bee"; break; }; done; fi
 echo "made $D ($N, $S). Next:"; echo "  cd $D && tools/unity.sh Kit.EditorTools.Setup.Run && tools/build.sh dev"

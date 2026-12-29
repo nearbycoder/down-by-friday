@@ -7,6 +7,7 @@
 #   radio_big   radio  30  10  512  1  zoom=1.1
 # LENS=6 (degrees; small is flat like a 2D game)   SPP=64   WIDTH=2048 widest sheet   PPU=<pixels per unit> (default: true scale from the first sprite)   MOOD=studio
 # Every run keeps its raw passes in a new folder under build/sprites (about 8 MB per 256 px sprite). Nothing is deleted for you.
+. "$(dirname "$0")/os.sh"
 set -uo pipefail
 R="$(cd "$(dirname "$0")/.." && pwd)"; A="$1"; L="$(realpath "$2")"; [ -f "$L" ] || { echo "no list $L"; exit 2; }; if [ -z "${PROJ:-}" ]; then for d in "$R/unity" "$R/game" "$R"; do [ -d "$d/Assets" ] && { PROJ="$d"; break; }; done; fi
 export BLOODSHOT="${BLOODSHOT:-$R/build/bloodshot}"; N="${NAME:-kitmodels}"; X="$BLOODSHOT/target/$N"; "$R/tools/models.sh" build || exit 1; T0=$(date +%s)

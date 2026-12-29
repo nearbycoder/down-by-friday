@@ -32,7 +32,7 @@ namespace DBF.Game
             var cam = Camera.main; if (!cam) { var g = new GameObject("Camera") { tag = "MainCamera" }; cam = g.AddComponent<Camera>(); g.AddComponent<AudioListener>(); } Gfx.Use(cam); rig = new CameraRig(cam);
             var root = new GameObject("World").transform; view = new GameObject("Building").AddComponent<SiteView>(); view.transform.SetParent(root); var cg = new GameObject("Crane"); cg.transform.SetParent(root); crane = cg.AddComponent<CraneView>(); crane.Build(Surfaces.Model);
             day = gameObject.AddComponent<Daylight>(); place = new GameObject("Place").AddComponent<Place>(); fx = new GameObject("Fx").AddComponent<Fx>(); screens = new GameObject("Screens").AddComponent<Screens>(); sound = new GameObject("Sound").AddComponent<Sound>();
-            LoadSite(); ApplySettings(); screens.Init(this); sound.Init(this); Saves.Leaving += SaveNow; Host.Shown += OnShown; controls.OverUi = p => screens.PointerOverUi(p); ready = true; pilot = Pilot.Attach(this); SetPhase(Phase.Title); Tell("title"); Resources.UnloadUnusedAssets();
+            LoadSite(); ApplySettings(); screens.Init(this); sound.Init(this); screens.UiSound += Sound.Ui; Saves.Leaving += SaveNow; Host.Shown += OnShown; controls.OverUi = p => screens.PointerOverUi(p); ready = true; pilot = Pilot.Attach(this); SetPhase(Phase.Title); Tell("title"); Resources.UnloadUnusedAssets();
         }
         void OnDestroy() { Saves.Leaving -= SaveNow; Host.Shown -= OnShown; }
         void OnShown(bool on) { if (!on && Phase == Phase.Shift && !Pilot.On) paused = true; }

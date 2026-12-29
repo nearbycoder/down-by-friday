@@ -4,9 +4,10 @@
 #   tools/balance.sh --tests          checks of the kit itself
 #   tools/balance.sh --example        the example game in tools/balance/Example.cs
 # With no path it takes <project>/Assets/Game/Rules. Those files must not use UnityEngine: that is the point.
+. "$(dirname "$0")/os.sh"
 set -e
 H="$(cd "$(dirname "$0")" && pwd)"; R="$(dirname "$H")"; P="$R"; [ -d "$R/unity/Assets" ] && P="$R/unity"; [ -d "$R/game/Assets" ] && P="$R/game"; P="${PROJ:-$P}"
-V=$(awk '/m_EditorVersion:/{print $2}' "$P/ProjectSettings/ProjectVersion.txt" 2>/dev/null || true); D="${DOTNET_DIR:-$HOME/Unity/Hub/Editor/${V:-7000.0.0b2}/Editor/Data/DotNetSdk}"
+V=$(awk '/m_EditorVersion:/{print $2}' "$P/ProjectSettings/ProjectVersion.txt" 2>/dev/null || true); D="${DOTNET_DIR:-$(unity_data "${V:-7000.0.0b2}")/DotNetSdk}"
 [ -x "$D/dotnet" ] || { echo "no .NET SDK at $D (set DOTNET_DIR)"; exit 2; }
 SRC=(); ARGS=(); EX=; TEST=; while [ $# -gt 0 ]; do case "$1" in --example) EX=1;; --tests) TEST=1; ARGS+=("$1");; --seeds|--player|--game) ARGS+=("$1" "$2"); shift;; --*) ARGS+=("$1");; *) SRC+=("$1");; esac; shift; done
 if [ -n "$TEST" ]; then SRC=(); elif [ -n "$EX" ]; then SRC=("$H/balance/Example.cs"); elif [ ${#SRC[@]} -eq 0 ] && [ -d "$P/Assets/Game/Rules" ]; then SRC=("$P/Assets/Game/Rules"); fi

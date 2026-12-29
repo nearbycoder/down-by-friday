@@ -9,10 +9,11 @@
 #   tools/models.sh sheet [names]        how they look in Unity with the game's shaders (build/models/unity.jpg)
 #   tools/models.sh build                only compile            tools/models.sh list
 # BLOODSHOT=<checkout> picks the checkout (default build/bloodshot, copied from ~/idle8/bloodshot the first time). PROJ=<unity project>. NAME=<slug> if several games share a checkout.
+. "$(dirname "$0")/os.sh"
 set -uo pipefail
 R="$(cd "$(dirname "$0")/.." && pwd)"; if [ -z "${PROJ:-}" ]; then for d in "$R/unity" "$R/game" "$R"; do [ -d "$d/Assets" ] && { PROJ="$d"; break; }; done; fi; PROJ="${PROJ:-$R/unity}"
 B="${BLOODSHOT:-$R/build/bloodshot}"; W="$R/build/models"; mkdir -p "$W/shots" "$R/build"; N="${NAME:-kitmodels}"
-if [ ! -d "$B" ]; then for s in "$HOME/idle8/bloodshot"; do [ -d "$s" ] && { echo "copying $s to $B"; cp -a --reflink=auto "$s" "$B"; break; }; done; [ -d "$B" ] || { git clone --depth 1 https://github.com/anomalyco/bloodshot "$B" && (cd "$B" && ./scripts/bloodshot setup); }; fi
+if [ ! -d "$B" ]; then for s in "$HOME/idle8/bloodshot"; do [ -d "$s" ] && { echo "copying $s to $B"; clone "$s" "$B"; break; }; done; [ -d "$B" ] || { git clone --depth 1 https://github.com/anomalyco/bloodshot "$B" && (cd "$B" && ./scripts/bloodshot setup); }; fi
 CMD=all; case "${1:-}" in look|export|textures|skies|build|list|sheet) CMD="$1"; shift;; esac; T0=$(date +%s)
 X="$B/target/$N"; D="$B/src/examples/studies/$N"
 build() {
