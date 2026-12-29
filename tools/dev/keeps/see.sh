@@ -1,0 +1,3 @@
+#!/bin/bash
+# see.sh out.png W H az el zoom names...
+o=$(realpath -m "$1"); cd $HOME/Sites/down-by-friday/models/out; shift; a=("$1" "$2" "$3" "$4" "$5"); shift 5; $HOME/Sites/down-by-friday/scratch/keeps/view /tmp/dbfkeeps.$$.ppm "${a[@]}" "${@/%/.bsm}" 2>&1; magick /tmp/dbfkeeps.$$.ppm "$o"; rm /tmp/dbfkeeps.$$.ppm

@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace DBF.Game
 {
     /// <summary>Colour alpha = light that comes through. uv: wind weight, glow at night. uv2: window grid (0 = none).</summary>
-    sealed class Geo
+    public sealed class Geo
     {
         public readonly List<Vector3> P = new List<Vector3>(4096), N = new List<Vector3>(4096); public readonly List<Color> C = new List<Color>(4096); public readonly List<Vector2> U = new List<Vector2>(4096), W = new List<Vector2>(4096); public readonly List<int> T = new List<int>(8192);
         public System.Random R; public Geo(int seed = 1) { R = new System.Random(seed); } public float F() => (float)R.NextDouble(); public float F(float a, float b) => a + (b - a) * F();

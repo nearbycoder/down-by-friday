@@ -1,0 +1,4 @@
+-id tower -tag a
+-id tower -tag close -near 3,3,5.5
+-id tower -tag hit -steps 240
+-id endhouse -hour 17.6

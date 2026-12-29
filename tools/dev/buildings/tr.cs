@@ -1,0 +1,4 @@
+using System; using System.Linq; using DBF.Sim; using DBF.Headless;
+static class T { static void Main(string[] a){ foreach (var id in a){ var bp=Blueprints.Build(id,1); float h = Math.Max(bp.Height, 2.5f), big = Math.Clamp((float)Math.Sqrt(bp.Blocks.Count / 60.0), 1f, 5f);
+ var c = new CraneSpec { TipHeight = Math.Clamp(h * .75f + 4, 7.5f, 60), BallRadius = .5f + .13f * big, BallMass = 1.1f * big * big, Winch = bp.Blocks.Count > 120, WinchSpeed = 4 + big, TipSpeed = 5 + big * .6f, TipAccel = 9 + big }; c.ChainMax = c.TipHeight - c.BallRadius - .9f; c.ChainMin = 2.5f;
+ var s=new Site(bp,c,7); var b=new Bot(s); Console.WriteLine(id+" tipH "+c.TipHeight+" min "+bp.CraneMinX); for(int t=0;t<1200;t++){ var i=b.Next(); s.Step(i); if(t%60==0){ s.BallPose(0,out float x,out float y,out _,out _); Console.Write($" [{t/60} tip {s.TipX:0.0} ball {x:0.0},{y:0.0} L{s.ChainLength:0.0} d{i.Drive:0.0}]"); } } Console.WriteLine(); } } }

@@ -19,7 +19,14 @@ namespace DBF.Game
         IGame g; Transform root; Camera cam; bool live; double dsp0 = -1; float now;
 
         // ---- for the screens: Sound.Ui("button"), "toggle", "paper", "stamp", "purchase", "coin", "radio_click", "radio_blip" ----
-        public static void Ui(string name, float volume = 1, float pitch = 1) { if (I != null && I.g != null) I.Play(name, volume, pitch, 0, 0, Bus.Fx, 40); }
+        /// Also takes the names the screens use: click, tick, no. Wire it with: screens.UiSound += s => Sound.Ui(s);
+        public static void Ui(string name) => Ui(name, 1, 1);
+        public static void Ui(string name, float volume, float pitch = 1)
+        {
+            if (I == null || I.g == null) return;
+            switch (name) { case "click": name = "button"; break; case "tick": name = "rubble_tick"; volume *= .7f; break; case "no": name = "button"; pitch *= .62f; break; case "coin": pitch *= .84f; break; }
+            I.Play(name, volume, pitch, 0, .02f, Bus.Fx, 40);
+        }
         /// The dusk card counting up: call per line or per tick, t = 0..1 through the count.
         public static void CountTick(float t) { if (I != null) I.Play("coin", .5f, .84f + .5f * Mathf.Clamp01(t), 0, .04f, Bus.Fx, 60); }
         /// The finale: something was put up. k = 0..1 through the building.

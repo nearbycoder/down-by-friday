@@ -1,0 +1,239 @@
+work from the design targets, not from the simulation
+59 upgrades, 20 change the verb, 25 jobs, 151 cards
+
+==== careful ====
+   1.6m T0 shed       Monday     down 100% DONE +£149          now £5            P  1.0 ball2 skip winch chain2
+   3.6m T0 greenhouse Monday     down 100% DONE +£243          now £18           P  1.6 spikes spotter sweep1
+   5.4m T0 privy      Monday     down 100% DONE +£337          now £71           P  2.1 kev tracks2 boom2
+   7.0m T0 garage     Monday     down  54%      +£233          now £304          P  2.2 
+   8.0m T0 garage     Tuesday    down 100% DONE +£371          now £676          P  2.2 
+-- leaving town 0 after 8.1 min, 10 things bought, £676 left, 0 still on the benches
+  10.2m T1 endhouse   Monday     down  41%      +£247          now £117          P  3.8 slates
+  12.2m T1 endhouse   Tuesday    down 100% DONE +£1,152        now £49           P  3.8 copper mattress bricks
+  14.1m T1 cornershop Monday     down  31%      +£566          now £156          P  3.8 goose
+  15.9m T1 cornershop Tuesday    down  58%      +£568          now £244          P  3.8 slip
+  17.6m T1 cornershop Wednesday  down 100% DONE +£1,151        now £166          P  4.0 urn second
+  19.7m T1 twodown    Monday     down  35%      +£757          now £23           P  5.4 sweep1 bar
+  21.6m T1 twodown    Tuesday    down  67%      +£586          now £249          P  5.9 winch2
+  23.1m T1 twodown    Wednesday  down 100% DONE +£1,113        now £283          P  5.9 floods tracks3
+  25.3m T1 chapel     Monday     down  39%      +£1,259        now £343          P  6.2 ball4
+  27.4m T1 chapel     Tuesday    down 100% DONE +£2,095        now £318          P  8.3 flywheel saw boom3
+  29.6m T1 row        Monday     down  37%      +£1,468        now £146          P  9.7 photo boom4
+  31.2m T1 row        Tuesday    down 100% DONE +£3,473        now £3,619        P  9.7 
+-- leaving town 1 after 22.8 min, 21 things bought, £3,619 left, 1 still on the benches
+  33.8m T2 kiosk      Monday     down  73%      +£4,216        now £816          P 10.6 auction
+  34.8m T2 kiosk      Tuesday    down 100% DONE +£4,693        now £110          P 10.6 ball4
+  36.9m T2 arcade     Monday     down  44%      +£3,264        now £175          P 13.5 chain3
+  38.7m T2 arcade     Tuesday    down 100% DONE +£8,566        now £2,341        P 13.5 bell
+  40.9m T2 boarding   Monday     down  40%      +£3,756        now £1,197        P 16.2 magyard
+  43.0m T2 boarding   Tuesday    down 100% DONE +£11,051       now £1,248        P 16.2 ball5
+  45.1m T2 lido       Monday     down  53%      +£7,872        now £1,921        P 21.1 thumper
+  46.7m T2 lido       Tuesday    down 100% DONE +£11,815       now £37           P 23.6 sweep2 tracks4 boom4
+  48.9m T2 grand      Monday     down  40%      +£9,016        now £3,554        P 26.1 kev2
+  50.3m T2 grand      Tuesday    down 100% DONE +£25,266       now £28,820       P 26.1 
+-- leaving town 2 after 18.8 min, 13 things bought, £28,820 left, 3 still on the benches
+  52.6m T3 gatehouse  Monday     down  51%      +£16,503       now £26,503       P 21.7 
+  54.3m T3 gatehouse  Tuesday    down 100% DONE +£32,271       now £14,775       P 21.7 ball5
+  56.4m T3 chimney    Monday     down  51%      +£20,198       now £1,973        P 28.3 dyn1
+  58.3m T3 chimney    Tuesday    down 100% DONE +£36,930       now £3,904        P 31.2 sweep3
+  60.2m T3 bunker     Monday     down  54%      +£30,413       now £34,317       P 32.9 
+  62.0m T3 bunker     Tuesday    down 100% DONE +£51,714       now £34,031       P 32.9 magnet
+  64.1m T3 turbine    Monday     down  38%      +£28,545       now £23,576       P 31.5 crusher
+  66.3m T3 turbine    Tuesday    down 100% DONE +£88,804       now £5,380        P 31.5 third belt
+  68.4m T3 cooling    Monday     down  33%      +£66,287       now £30,668       P 39.7 boom5
+  70.2m T3 cooling    Tuesday    down 100% DONE +£165,715      now £196,383      P 39.7 
+-- leaving town 3 after 19.6 min, 10 things bought, £196,383 left, 7 still on the benches
+  72.7m T4 carpark    Monday     down  56%      +£185,974      now £125,974      P 42.7 dyn2
+  74.2m T4 carpark    Tuesday    down 100% DONE +£224,611      now £50,585       P 46.6 ball6
+  76.4m T4 bank       Monday     down  72%      +£326,640      now £17,226       P 56.3 marble
+  77.3m T4 bank       Tuesday    down 100% DONE +£187,524      now £204,750      P 56.3 
+  79.3m T4 office     Monday     down  59%      +£283,025      now £7,776        P 56.3 tracks5 winch3
+  80.8m T4 office     Tuesday    down 100% DONE +£278,280      now £286,056      P 58.5 
+  82.9m T4 signhotel  Monday     down  39%      +£235,688      now £231,745      P 58.5 boom6
+  85.0m T4 signhotel  Tuesday    down 100% DONE +£580,929      now £12,675       P 58.5 film flywheel2
+  87.1m T4 meridian   Monday     down  37%      +£554,979      now £127,654      P 60.5 floods2
+  89.3m T4 meridian   Tuesday    down  67%      +£477,956      now £105,610      P 60.5 dyn3
+  90.3m T4 meridian   Wednesday  down 100% DONE +£683,213      now £788,824      P 68.0 
+-- leaving town 4 after 19.8 min, 11 things bought, £788,824 left, 3 still on the benches
+  92.8m T5 yard       Monday     down  72%      +£987,360      now £1.21 million P 74.8 
+  93.6m T5 yard       Tuesday    down 100% DONE +£661,042      now £1.87 million P 74.8 
+careful: 96 min, 65 bought, 25/25 on time, 25 kept, 21 keepsakes, 110 cards, first upgrade 20 s, longest quiet spell 2.2 min (card at 89 min in town 4)
+
+==== sloppy ====
+   1.7m T0 shed       Monday     down 100% DONE +£146          now £5            P  1.0 spikes ball2 chain2
+   3.3m T0 greenhouse Monday     down  66%      +£71           now £28           P  1.7 winch
+   4.2m T0 greenhouse Tuesday    down 100% DONE +£74           now £28           P  1.9 spotter
+   5.8m T0 privy      Monday     down  68%      +£105          now £8            P  2.0 sweep1 tracks2
+   6.6m T0 privy      Tuesday    down 100% DONE +£118          now £7            P  2.2 kev
+   8.2m T0 garage     Monday     down  41%      +£113          now £20           P  2.2 boom2
+   9.5m T0 garage     Tuesday    down 100% DONE +£299          now £319          P  2.2 
+-- leaving town 0 after 9.6 min, 9 things bought, £319 left, 1 still on the benches
+  11.4m T1 endhouse   Monday     down  29%      +£187          now £217          P  4.6 
+  12.9m T1 endhouse   Tuesday    down  58%      +£176          now £93           P  4.6 sweep1
+  14.6m T1 endhouse   Wednesday  down 100% DONE +£544          now £158          P  4.8 slip
+  16.2m T1 cornershop Monday     down  22%      +£152          now £60           P  5.0 skip
+  17.7m T1 cornershop Tuesday    down  49%      +£218          now £9            P  5.0 urn
+  19.5m T1 cornershop Wednesday  down 100% DONE +£798          now £108          P  5.0 winch2 mattress
+  21.3m T1 twodown    Monday     down  26%      +£300          now £28           P  5.0 copper
+  22.9m T1 twodown    Tuesday    down  47%      +£317          now £346          P  5.0 
+  24.5m T1 twodown    Wednesday  down  71%      +£306          now £52           P  5.0 bungee
+  25.7m T1 twodown    Thursday   down 100% DONE +£758          now £271          P  5.3 photo
+  27.4m T1 chapel     Monday     down  19%      +£485          now £256          P  5.3 bricks
+  29.1m T1 chapel     Tuesday    down  42%      +£554          now £51           P  5.3 flywheel
+  30.7m T1 chapel     Wednesday  down  64%      +£790          now £12           P  5.9 slates boom3
+  32.5m T1 chapel     Thursday   down 100% DONE +£1,418        now £230          P  5.9 ball4
+  34.2m T1 row        Monday     down  17%      +£1,168        now £58           P  7.5 saw goose
+  35.8m T1 row        Tuesday    down  36%      +£943          now £42           P  8.4 second
+  37.5m T1 row        Wednesday  down  67%      +£1,325        now £268          P 11.3 boom4
+  38.6m T1 row        Thursday   down 100% DONE +£2,369        now £2,638        P 11.3 
+-- leaving town 1 after 28.7 min, 20 things bought, £2,638 left, 2 still on the benches
+  40.9m T2 kiosk      Monday     down  42%      +£2,697        now £1,097        P 10.0 winch2
+  42.6m T2 kiosk      Tuesday    down 100% DONE +£4,967        now £1,165        P 10.0 magyard
+  44.3m T2 arcade     Monday     down  21%      +£2,092        now £3,257        P 10.0 
+  46.1m T2 arcade     Tuesday    down  51%      +£2,338        now £995          P 10.0 tracks4
+  47.7m T2 arcade     Wednesday  down  73%      +£1,811        now £2,807        P 10.5 
+  49.0m T2 arcade     Thursday   down 100% DONE +£5,325        now £1,733        P 10.5 piano
+  50.9m T2 boarding   Monday     down  26%      +£2,378        now £711          P 12.0 kiln
+  52.7m T2 boarding   Tuesday    down  48%      +£3,529        now £141          P 12.0 sweep2
+  54.3m T2 boarding   Wednesday  down  70%      +£2,747        now £2,888        P 12.7 
+  55.7m T2 boarding   Thursday   down 100% DONE +£6,625        now £14           P 12.7 auction boom4
+  57.4m T2 lido       Monday     down  25%      +£4,266        now £4,280        P 12.7 
+  59.2m T2 lido       Tuesday    down  47%      +£2,903        now £1,684        P 12.7 kev2
+  60.9m T2 lido       Wednesday  down  69%      +£2,795        now £4,479        P 12.7 
+  62.8m T2 lido       Thursday   down 100% DONE +£8,291        now £170          P 12.7 thumper ball4
+  64.5m T2 grand      Monday     down  23%      +£5,484        now £5,655        P 18.1 
+  66.3m T2 grand      Tuesday    down  43%      +£5,208        now £864          P 18.1 boom5
+  68.0m T2 grand      Wednesday  down  68%      +£8,264        now £9,128        P 18.1 
+  69.2m T2 grand      Thursday   down 100% DONE +£16,738       now £25,867       P 18.1 
+-- leaving town 2 after 30.2 min, 14 things bought, £25,867 left, 3 still on the benches
+  71.3m T3 gatehouse  Monday     down  42%      +£12,343       now £22,343       P 19.6 
+  73.1m T3 gatehouse  Tuesday    down  75%      +£13,637       now £2,980        P 19.6 dyn1
+  74.0m T3 gatehouse  Wednesday  down 100% DONE +£22,241       now £25,222       P 21.6 
+  75.8m T3 chimney    Monday     down  20%      +£10,603       now £825          P 21.6 sweep3
+  77.5m T3 chimney    Tuesday    down  42%      +£11,068       now £11,894       P 22.7 
+  79.1m T3 chimney    Wednesday  down  72%      +£8,264        now £20,158       P 22.7 
+  80.3m T3 chimney    Thursday   down 100% DONE +£32,720       now £11,878       P 22.7 boom5
+  82.1m T3 bunker     Monday     down  22%      +£15,017       now £26,896       P 22.7 
+  83.9m T3 bunker     Tuesday    down  48%      +£23,464       now £6,360        P 22.7 dyn2
+  85.5m T3 bunker     Wednesday  down  68%      +£18,135       now £24,496       P 24.8 
+  87.3m T3 bunker     Thursday   down 100% DONE +£50,083       now £11,579       P 24.8 third
+  89.0m T3 turbine    Monday     down  23%      +£15,719       now £27,299       P 31.2 
+  90.8m T3 turbine    Tuesday    down  42%      +£16,034       now £4,334        P 31.2 crusher
+  92.5m T3 turbine    Wednesday  down  69%      +£24,347       now £28,681       P 31.2 
+  94.1m T3 turbine    Thursday   down 100% DONE +£58,187       now £5,868        P 31.2 boom6
+  95.8m T3 cooling    Monday     down  15%      +£24,531       now £30,400       P 31.2 
+  97.7m T3 cooling    Tuesday    down  32%      +£29,297       now £15,697       P 31.2 ball5
+  99.4m T3 cooling    Wednesday  down  55%      +£34,127       now £5,824        P 40.7 belt
+ 101.0m T3 cooling    Thursday   down 100% DONE +£139,189      now £145,013      P 40.7 
+-- leaving town 3 after 31.5 min, 11 things bought, £145,013 left, 6 still on the benches
+ 103.2m T4 carpark    Monday     down  37%      +£125,644      now £15,644       P 47.8 tracks5
+ 104.9m T4 carpark    Tuesday    down  73%      +£93,410       now £109,054      P 49.6 
+ 106.0m T4 carpark    Wednesday  down 100% DONE +£176,028      now £15,083       P 49.6 winch3
+ 107.8m T4 bank       Monday     down  25%      +£108,503      now £123,586      P 49.6 
+ 109.6m T4 bank       Tuesday    down  53%      +£136,233      now £79,820       P 49.6 furnace
+ 111.5m T4 bank       Wednesday  down 100% DONE +£218,062      now £7,882        P 49.6 boom6
+ 113.2m T4 office     Monday     down  24%      +£128,580      now £136,462      P 49.6 
+ 114.9m T4 office     Tuesday    down  46%      +£103,631      now £240,094      P 49.6 
+ 116.6m T4 office     Wednesday  down  74%      +£154,467      now £34,561       P 49.6 marble
+ 117.7m T4 office     Thursday   down 100% DONE +£193,468      now £228,030      P 49.6 
+ 119.5m T4 signhotel  Monday     down  26%      +£163,243      now £11,273       P 49.6 film
+ 121.2m T4 signhotel  Tuesday    down  51%      +£207,053      now £218,327      P 49.6 
+ 122.9m T4 signhotel  Wednesday  down  76%      +£188,315      now £106,643      P 49.6 ball6
+ 123.9m T4 signhotel  Thursday   down 100% DONE +£224,326      now £330,969      P 60.0 
+ 125.8m T4 meridian   Monday     down  22%      +£303,361      now £134,331      P 60.0 dyn3
+ 127.6m T4 meridian   Tuesday    down  49%      +£431,294      now £145,625      P 67.5 flywheel2
+ 129.2m T4 meridian   Wednesday  down  72%      +£289,544      now £435,169      P 69.8 
+ 130.6m T4 meridian   Thursday   down 100% DONE +£446,185      now £881,355      P 69.8 
+-- leaving town 4 after 29.2 min, 10 things bought, £881,355 left, 4 still on the benches
+ 132.9m T5 yard       Monday     down  44%      +£1.01 million now £791,876      P 74.8 floods2
+ 134.7m T5 yard       Tuesday    down 100% DONE +£1.55 million now £2.34 million P 74.8 
+sloppy: 137 min, 65 bought, 25/25 on time, 17 kept, 21 keepsakes, 111 cards, first upgrade 24 s, longest quiet spell 4.4 min (card at 80 min in town 3)
+  FAIL sloppy: 4.4 minutes with nothing new, before card at 80 min in town 3
+
+==== idle ====
+   1.6m T0 shed       Monday     down  56%      +£51           now £5            P  1.0 ball2 chain2
+   2.7m T0 shed       Tuesday    down 100% DONE +£80           now £26           P  1.4 sweep1
+   4.2m T0 greenhouse Monday     down  33%      +£32           now £8            P  1.4 skip
+   5.7m T0 greenhouse Tuesday    down  73%      +£56           now £16           P  1.4 winch
+   6.5m T0 greenhouse Wednesday  down 100% DONE +£80           now £32           P  1.7 tracks2
+   8.0m T0 privy      Monday     down  39%      +£74           now £31           P  1.8 spotter
+   9.5m T0 privy      Tuesday    down  72%      +£84           now £16           P  1.8 boom2
+  10.3m T0 privy      Wednesday  down 100% DONE +£120          now £41           P  1.8 spikes
+  11.8m T0 garage     Monday     down  24%      +£106          now £28           P  2.2 kev
+  13.2m T0 garage     Tuesday    down  47%      +£91           now £119          P  2.2 
+  14.5m T0 garage     Wednesday  down  76%      +£122          now £242          P  2.2 
+  15.3m T0 garage     Thursday   down 100% DONE +£220          now £462          P  2.2 
+-- leaving town 0 after 15.3 min, 10 things bought, £462 left, 0 still on the benches
+  FAIL first town takes 15.3 minutes
+  17.1m T1 endhouse   Monday     down  19%      +£178          now £178          P  2.4 
+  18.5m T1 endhouse   Tuesday    down  36%      +£123          now £2            P  2.4 sweep1
+  19.9m T1 endhouse   Wednesday  down  59%      +£238          now £240          P  2.5 
+  21.5m T1 endhouse   Thursday   down 100% DONE +£774          now £135          P  2.5 saw
+  23.0m T1 cornershop Monday     down  17%      +£187          now £53           P  2.8 urn
+  24.6m T1 cornershop Tuesday    down  39%      +£226          now £29           P  2.8 skip
+  26.0m T1 cornershop Wednesday  down  63%      +£304          now £334          P  2.8 
+  27.7m T1 cornershop Thursday   down 100% DONE +£840          now £344          P  2.8 boom3 slates
+  29.3m T1 twodown    Monday     down  27%      +£485          now £0            P  3.9 bungee ball3
+  30.9m T1 twodown    Tuesday    down  52%      +£467          now £7            P  5.5 goose
+  32.6m T1 twodown    Wednesday  down 100% DONE +£1,502        now £329          P  5.5 floods photo
+  34.4m T1 chapel     Monday     down  26%      +£664          now £154          P  4.1 winch2 slip
+  36.1m T1 chapel     Tuesday    down  44%      +£356          now £70           P  4.3 tracks3
+  37.8m T1 chapel     Wednesday  down  63%      +£375          now £66           P  4.6 copper
+  39.4m T1 chapel     Thursday   down 100% DONE +£1,765        now £111          P  4.6 second flywheel
+  41.2m T1 row        Monday     down  29%      +£1,451        now £463          P  6.8 boom4
+  42.9m T1 row        Tuesday    down  56%      +£1,462        now £725          P  6.8 ball4
+  44.4m T1 row        Wednesday  down 100% DONE +£3,001        now £3,726        P  9.2 
+-- leaving town 1 after 28.8 min, 21 things bought, £3,726 left, 1 still on the benches
+  46.6m T2 kiosk      Monday     down  39%      +£3,638        now £338          P  7.8 winch2 chain3
+  48.3m T2 kiosk      Tuesday    down 100% DONE +£8,140        now £78           P  7.8 boom4 kiln
+  50.0m T2 arcade     Monday     down  24%      +£2,995        now £3,073        P  7.8 
+  51.7m T2 arcade     Tuesday    down  44%      +£3,190        now £2,164        P  7.8 sweep2
+  53.4m T2 arcade     Wednesday  down  71%      +£4,153        now £817          P  8.3 kev2
+  54.6m T2 arcade     Thursday   down 100% DONE +£6,515        now £1,932        P  8.3 ball4
+  56.4m T2 boarding   Monday     down  34%      +£8,290        now £3,823        P 11.1 bell
+  58.1m T2 boarding   Tuesday    down  74%      +£6,681        now £1,104        P 13.3 magyard auction
+  59.0m T2 boarding   Wednesday  down 100% DONE +£8,677        now £2,582        P 13.3 thumper
+  60.8m T2 lido       Monday     down  40%      +£10,633       now £2,215        P 14.9 ball5
+  62.5m T2 lido       Tuesday    down 100% DONE +£15,345       now £11,361       P 18.9 boom5
+  64.2m T2 grand      Monday     down  25%      +£7,121        now £18,482       P 18.9 
+  65.8m T2 grand      Tuesday    down  53%      +£9,088        now £27,571       P 18.9 
+  67.5m T2 grand      Wednesday  down  77%      +£11,808       now £39,379       P 18.9 
+  68.1m T2 grand      Thursday   down 100% DONE +£21,294       now £60,674       P 18.9 
+-- leaving town 2 after 23.4 min, 14 things bought, £60,674 left, 2 still on the benches
+  70.2m T3 gatehouse  Monday     down  41%      +£22,509       now £32,509       P 20.4 
+  72.0m T3 gatehouse  Tuesday    down 100% DONE +£29,113       now £9,623        P 20.4 furnace
+  73.7m T3 chimney    Monday     down  36%      +£22,223       now £31,846       P 19.6 
+  75.4m T3 chimney    Tuesday    down  66%      +£22,472       now £10,318       P 19.6 belt
+  76.6m T3 chimney    Wednesday  down 100% DONE +£47,512       now £16,831       P 19.6 boom5
+  78.4m T3 bunker     Monday     down  20%      +£32,230       now £14,062       P 19.6 sweep3
+  80.1m T3 bunker     Tuesday    down  40%      +£40,837       now £21,899       P 20.6 dyn1
+  81.9m T3 bunker     Wednesday  down  65%      +£48,725       now £11,625       P 22.7 tracks5
+  83.3m T3 bunker     Thursday   down 100% DONE +£66,156       now £14,782       P 23.7 third
+  85.0m T3 turbine    Monday     down  32%      +£63,129       now £33,912       P 29.9 ball5
+  86.8m T3 turbine    Tuesday    down 100% DONE +£124,252      now £34,164       P 38.9 crusher ball6
+  88.6m T3 cooling    Monday     down  42%      +£122,720      now £31,885       P 47.1 boom6 dyn2
+  90.1m T3 cooling    Tuesday    down 100% DONE +£210,926      now £242,811      P 51.4 
+-- leaving town 3 after 21.6 min, 14 things bought, £242,811 left, 3 still on the benches
+  92.2m T4 carpark    Monday     down  54%      +£243,998      now £133,998      P 43.4 sweep3
+  93.7m T4 carpark    Tuesday    down 100% DONE +£314,110      now £68,109       P 45.8 film
+  95.5m T4 bank       Monday     down  31%      +£286,190      now £116,299      P 45.8 winch3
+  97.2m T4 bank       Tuesday    down  78%      +£418,025      now £114,325      P 45.8 flywheel2
+  97.9m T4 bank       Wednesday  down 100% DONE +£218,879      now £43,204       P 49.5 boom6
+  99.7m T4 office     Monday     down  30%      +£305,766      now £48,971       P 49.5 ball6
+ 101.4m T4 office     Tuesday    down  66%      +£365,528      now £54,499       P 59.8 marble
+ 102.5m T4 office     Wednesday  down 100% DONE +£424,585      now £39,084       P 59.8 floods2
+ 104.4m T4 signhotel  Monday     down  43%      +£485,311      now £24,396       P 59.8 dyn3
+ 106.2m T4 signhotel  Tuesday    down 100% DONE +£809,354      now £833,751      P 67.3 
+ 108.0m T4 meridian   Monday     down  30%      +£732,300      now £1.57 million P 67.3 
+ 109.8m T4 meridian   Tuesday    down  65%      +£838,089      now £2.4 million  P 67.3 
+ 110.8m T4 meridian   Wednesday  down 100% DONE +£900,637      now £3.3 million  P 67.3 
+-- leaving town 4 after 20.4 min, 10 things bought, £3.3 million left, 3 still on the benches
+ 113.0m T5 yard       Monday     down  59%      +£1.32 million now £1.54 million P 72.1 
+ 114.2m T5 yard       Tuesday    down 100% DONE +£1.23 million now £2.77 million P 72.1 
+idle: 116 min, 69 bought, 25/25 on time, 14 kept, 21 keepsakes, 111 cards, first upgrade 37 s, longest quiet spell 3.7 min (card at 15 min in town 0)
+  FAIL careful player takes 96 minutes, wanted 150 to 300
+
+careful      96 min  (1.6 h)
+sloppy      137 min  (2.3 h)
+idle        116 min  (1.9 h)
+3 FAILURES in 2.8 s

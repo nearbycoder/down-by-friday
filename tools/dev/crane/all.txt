@@ -1,0 +1,6 @@
+/// All of it standing together, for a picture.
+pub fn crane_all(extra: bool) -> Model {
+    let m = Model { name: "crane_all" }; m.join(crane_tracks(), here()); m.join(crane_house(), at(0.0, 1.1, 0.0)); if extra { m.join(crane_counterweight(), at(0.0, 1.1, 0.0)); m.join(flywheel(), at(-1.2, 2.2, 1.5)); m.join(thumper(), at(2.6, 0.0, 0.0)) }
+    let h = v(1.2, 2.35, 0.0); let a = 60.0f32; let d = v(cs(a * 0.0174533), sn(a * 0.0174533), 0.0); m.join(boom_base(), turn(Z(), a, h)); m.join(boom_mid(), turn(Z(), a, h.add(d.mul(3.0)))); m.join(boom_tip(), turn(Z(), a, h.add(d.mul(6.0)))); let top = h.add(d.mul(8.92)); let c = mesh(); chain(mut c, v(top.x + 0.25, top.y - 0.1, 0.0), v(top.x + 0.25, 3.3, 0.0), 0.19, 8u64); m.rust("steel_bare#A9A8A6", move c, 0.8); let b = ball_iron(); let k = 0.95f32; m.join(b, bloodshot.Transform3D { x: v(k, 0.0, 0.0), y: v(0.0, k, 0.0), z: v(0.0, 0.0, k), origin: v(top.x + 0.25, 2.25, 0.0) })
+    let w = mesh(); for z in [-0.09f32, 0.15f32] { tube(mut w, v(-1.42, 4.15, z), h.add(d.mul(8.7)).add(v(-0.1, 0.1, z)), 0.014, 5u64) }; m.metal("steel_bare#77716A", move w, 1.0); m
+}

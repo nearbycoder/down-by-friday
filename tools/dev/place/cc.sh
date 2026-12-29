@@ -1,0 +1,2 @@
+cd $HOME/Sites/down-by-friday/scratch/place; A=../../game/Assets
+timeout 110 $HOME/Unity/Hub/Editor/7000.0.0b2/Editor/Data/DotNetSdk/dotnet $HOME/Unity/Hub/Editor/7000.0.0b2/Editor/Data/DotNetSdk/sdk/10.0.303/Roslyn/bincore/csc.dll @cc.rsp $A/Sim/*.cs $A/Rules/*.cs $A/Game/Models.cs $A/Game/GameApi.cs $A/Game/CraneView.cs $A/Gfx/*/*.cs $A/Kit/Runtime/Fx/*.cs $A/Editor/PlaceLab.cs $X > cc.log 2>&1; echo "exit $?"; grep error cc.log | sort -u | sed 's#.*game/Assets/##' | cut -c1-260 | head -${1:-40}

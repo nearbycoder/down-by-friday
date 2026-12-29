@@ -1,0 +1,111 @@
+work from calibration.json
+59 upgrades, 20 change the verb, 25 jobs, 151 cards
+
+==== careful ====
+   1.2m T0 shed       Monday     down 100% DONE +£149          now £5            P  1.0 ball2 skip winch chain2
+   2.9m T0 greenhouse Monday     down 100% DONE +£246          now £21           P  1.6 spikes spotter sweep1
+   4.7m T0 privy      Monday     down 100% DONE +£337          now £74           P  2.1 kev tracks2 boom2
+   5.4m T0 garage     Monday     down 100% DONE +£666          now £741          P  2.2 
+-- leaving town 0 after 5.5 min, 10 things bought, £741 left, 0 still on the benches
+   7.1m T1 endhouse   Monday     down 100% DONE +£1,021        now £171          P  3.8 slates copper mattress
+   8.3m T1 cornershop Monday     down 100% DONE +£1,735        now £197          P  3.8 bricks goose slip urn
+   9.6m T1 twodown    Monday     down 100% DONE +£2,984        now £321          P  4.0 second sweep1 bar floods winch2
+  11.1m T1 chapel     Monday     down 100% DONE +£4,043        now £65           P  5.9 ball4 flywheel tracks3 saw boom3 photo
+  11.8m T1 row        Monday     down 100% DONE +£6,044        now £6,109        P  9.7 
+-- leaving town 1 after 6.0 min, 20 things bought, £6,109 left, 2 still on the benches
+  13.4m T2 kiosk      Monday     down 100% DONE +£10,094       now £1,294        P 10.6 ball4 auction
+  14.5m T2 arcade     Monday     down 100% DONE +£14,498       now £1,293        P 13.5 bell magyard chain3
+  15.7m T2 boarding   Monday     down 100% DONE +£19,868       now £2,961        P 16.2 ball5 thumper
+  17.0m T2 lido       Monday     down 100% DONE +£26,922       now £683          P 23.6 sweep2 tracks4 boom4 kev2 boom5
+  17.6m T2 grand      Monday     down 100% DONE +£32,231       now £32,915       P 26.1 
+-- leaving town 2 after 5.5 min, 14 things bought, £32,915 left, 2 still on the benches
+  19.3m T3 gatehouse  Monday     down 100% DONE +£43,960       now £9,960        P 21.7 ball5
+  20.4m T3 chimney    Monday     down 100% DONE +£83,946       now £2,906        P 28.3 magnet crusher
+  21.5m T3 bunker     Monday     down 100% DONE +£122,388      now £29,294       P 27.1 dyn1 third
+  22.8m T3 turbine    Monday     down 100% DONE +£134,632      now £34,927       P 37.6 belt ball6
+  23.4m T3 cooling    Monday     down 100% DONE +£269,731      now £304,659      P 45.4 
+-- leaving town 3 after 5.4 min, 9 things bought, £304,659 left, 7 still on the benches
+  25.1m T4 carpark    Monday     down 100% DONE +£408,125      now £48,125       P 42.7 ball6 dyn2
+  26.5m T4 bank       Monday     down 100% DONE +£518,162      now £206,287      P 56.3 marble
+  27.7m T4 office     Monday     down 100% DONE +£655,086      now £91,373       P 56.3 tracks5 winch3 boom6
+  28.8m T4 signhotel  Monday     down 100% DONE +£830,150      now £121,524      P 58.5 film flywheel2
+  29.5m T4 meridian   Monday     down 100% DONE +£1.9 million  now £2.02 million P 60.5 
+-- leaving town 4 after 5.8 min, 9 things bought, £2.02 million left, 5 still on the benches
+  30.6m T5 yard       Monday     down 100% DONE +£1.98 million now £2.2 million  P 66.5 
+careful: 33 min, 62 bought, 25/25 on time, 25 kept, 21 keepsakes, 91 cards, first upgrade 12 s, longest quiet spell 1.9 min (card at 33 min in town 5)
+
+==== sloppy ====
+   0.9m T0 shed       Monday     down 100% DONE +£149          now £8            P  1.0 spikes ball2 chain2
+   2.5m T0 greenhouse Monday     down 100% DONE +£161          now £6            P  1.7 winch tracks2 skip
+   4.1m T0 privy      Monday     down  45%      +£108          now £40           P  2.0 spotter
+   5.6m T0 privy      Tuesday    down 100% DONE +£190          now £50           P  2.2 kev sweep1
+   6.1m T0 garage     Monday     down 100% DONE +£636          now £686          P  2.2 
+-- leaving town 0 after 6.1 min, 9 things bought, £686 left, 1 still on the benches
+   7.3m T1 endhouse   Monday     down 100% DONE +£1,053        now £223          P  3.3 second
+   8.2m T1 cornershop Monday     down 100% DONE +£1,475        now £39           P  4.4 tracks3 bungee ball3 skip
+   9.2m T1 twodown    Monday     down 100% DONE +£1,733        now £52           P  6.6 copper photo mattress goose
+  10.5m T1 chapel     Monday     down 100% DONE +£3,027        now £40           P  6.6 ball4 saw slip boom3
+  11.0m T1 row        Monday     down 100% DONE +£4,341        now £4,381        P  9.9 
+-- leaving town 1 after 4.6 min, 15 things bought, £4,381 left, 7 still on the benches
+  12.3m T2 kiosk      Monday     down 100% DONE +£11,656       now £756          P  9.0 flywheel piano winch2
+  13.1m T2 arcade     Monday     down 100% DONE +£13,854       now £11           P 11.5 auction thumper floods
+  14.0m T2 boarding   Monday     down 100% DONE +£18,043       now £1,354        P 12.9 urn kev2 ball4 tracks4
+  15.7m T2 lido       Monday     down 100% DONE +£25,463       now £9,617        P 17.1 magyard sweep2 chain3 boom4
+  16.2m T2 grand      Monday     down 100% DONE +£36,596       now £46,214       P 18.1 
+-- leaving town 2 after 4.8 min, 16 things bought, £46,214 left, 4 still on the benches
+  17.4m T3 gatehouse  Monday     down 100% DONE +£46,774       now £12,774       P 19.6 belt
+  18.2m T3 chimney    Monday     down 100% DONE +£77,722       now £5,496        P 19.6 boom5 ball5
+  19.1m T3 bunker     Monday     down 100% DONE +£131,923      now £420          P 25.5 third crusher sweep3
+  19.9m T3 turbine    Monday     down 100% DONE +£160,088      now £2,508        P 33.9 dyn1 boom6 dyn2
+  20.4m T3 cooling    Monday     down 100% DONE +£260,246      now £262,754      P 40.7 
+-- leaving town 3 after 3.9 min, 11 things bought, £262,754 left, 6 still on the benches
+  22.0m T4 carpark    Monday     down 100% DONE +£426,552      now £76,552       P 45.4 winch3 sweep3
+  23.7m T4 bank       Monday     down 100% DONE +£501,158      now £137,710      P 47.8 floods2
+  24.5m T4 office     Monday     down 100% DONE +£619,532      now £127,243      P 47.8 flywheel2 tracks5
+  25.3m T4 signhotel  Monday     down 100% DONE +£753,642      now £200,886      P 51.3 ball6 film
+  26.0m T4 meridian   Monday     down 100% DONE +£1.56 million now £1.76 million P 62.1 
+-- leaving town 4 after 5.2 min, 8 things bought, £1.76 million left, 6 still on the benches
+  27.0m T5 yard       Monday     down 100% DONE +£2.58 million now £2.8 million  P 66.5 
+sloppy: 29 min, 59 bought, 25/25 on time, 17 kept, 21 keepsakes, 92 cards, first upgrade 9 s, longest quiet spell 1.9 min (card at 29 min in town 5)
+
+==== idle ====
+   0.7m T0 shed       Monday     down 100% DONE +£149          now £8            P  1.0 spikes ball2 chain2
+   2.3m T0 greenhouse Monday     down  59%      +£61           now £21           P  1.7 winch
+   3.2m T0 greenhouse Tuesday    down 100% DONE +£82           now £28           P  1.9 spotter
+   4.7m T0 privy      Monday     down  35%      +£50           now £18           P  2.0 sweep1
+   6.2m T0 privy      Tuesday    down  64%      +£41           now £10           P  2.1 skip
+   7.4m T0 privy      Wednesday  down 100% DONE +£149          now £94           P  2.1 tracks2
+   7.9m T0 garage     Monday     down 100% DONE +£780          now £875          P  2.2 
+-- leaving town 0 after 7.9 min, 8 things bought, £875 left, 2 still on the benches
+   9.0m T1 endhouse   Monday     down 100% DONE +£1,048        now £98           P  2.4 bungee slip
+   9.7m T1 cornershop Monday     down 100% DONE +£1,403        now £2            P  2.7 kev mattress photo
+  10.8m T1 twodown    Monday     down 100% DONE +£1,920        now £273          P  2.7 urn tracks3 floods sweep1
+  12.4m T1 chapel     Monday     down 100% DONE +£2,260        now £13           P  2.9 boom3 slates second winch2 ball3
+  12.9m T1 row        Monday     down 100% DONE +£3,917        now £3,931        P  5.5 
+-- leaving town 1 after 4.6 min, 16 things bought, £3,931 left, 7 still on the benches
+  13.9m T2 kiosk      Monday     down 100% DONE +£11,058       now £1,158        P  6.0 kiln thumper
+  14.6m T2 arcade     Monday     down 100% DONE +£15,602       now £361          P  6.7 ball4 ball5
+  15.4m T2 boarding   Monday     down 100% DONE +£19,156       now £1,117        P 11.4 flywheel boom4 boom5
+  16.6m T2 lido       Monday     down 100% DONE +£35,996       now £6,213        P 12.7 tracks4 copper saw auction magyard kev2 winch2 sweep2
+  17.1m T2 grand      Monday     down 100% DONE +£47,974       now £54,188       P 15.7 
+-- leaving town 2 after 3.9 min, 17 things bought, £54,188 left, 3 still on the benches
+  18.2m T3 gatehouse  Monday     down 100% DONE +£58,854       now £24,854       P 17.0 belt
+  18.9m T3 chimney    Monday     down 100% DONE +£102,784      now £17,638       P 17.0 boom5 ball5 bell
+  19.6m T3 bunker     Monday     down 100% DONE +£190,568      now £38,207       P 26.7 crusher sweep3 third dyn1
+  20.3m T3 turbine    Monday     down 100% DONE +£245,132      now £30,039       P 38.9 ball6 dyn2 furnace boom6
+  20.8m T3 cooling    Monday     down 100% DONE +£405,512      now £435,551      P 49.2 
+-- leaving town 3 after 3.4 min, 14 things bought, £435,551 left, 4 still on the benches
+  22.2m T4 carpark    Monday     down 100% DONE +£790,705      now £110,705      P 43.4 flywheel2 winch3
+  23.4m T4 bank       Monday     down 100% DONE +£786,170      now £106,875      P 46.9 dyn3 boom6
+  24.1m T4 office     Monday     down 100% DONE +£997,917      now £164,792      P 52.8 floods2 film sweep3
+  24.8m T4 signhotel  Monday     down 100% DONE +£1.65 million now £1.15 million P 55.6 ball6 marble
+  25.5m T4 meridian   Monday     down 100% DONE +£2.58 million now £3.74 million P 67.3 
+-- leaving town 4 after 4.3 min, 10 things bought, £3.74 million left, 3 still on the benches
+  26.3m T5 yard       Monday     down 100% DONE +£2.95 million now £3.17 million P 72.1 
+idle: 28 min, 65 bought, 25/25 on time, 8 kept, 21 keepsakes, 92 cards, first upgrade 8 s, longest quiet spell 1.8 min (card at 28 min in town 5)
+  FAIL careful player takes 33 minutes, wanted 150 to 300
+
+careful      33 min  (0.5 h)
+sloppy       29 min  (0.5 h)
+idle         28 min  (0.5 h)
+1 FAILURES in 1.6 s

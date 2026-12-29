@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}</style></head><body><svg id="s" xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+<linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBD75A"/><stop offset=".48" stop-color="#EDB528"/><stop offset=".52" stop-color="#E0A11A"/><stop offset="1" stop-color="#C98512"/></linearGradient>
+<linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9E8"/><stop offset=".5" stop-color="#F3E9D2"/><stop offset="1" stop-color="#DCCBA4"/></linearGradient>
+<linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9482C"/><stop offset=".45" stop-color="#A33B24"/><stop offset="1" stop-color="#7E2917"/></linearGradient>
+<radialGradient id="ball" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#B9C2C0"/><stop offset=".12" stop-color="#7d8886"/><stop offset=".45" stop-color="#3b4442"/><stop offset=".85" stop-color="#151a19"/><stop offset="1" stop-color="#3a3029"/></radialGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4632"/><stop offset="1" stop-color="#2a1d14"/></linearGradient>
+<filter id="shadow" x="-10%" y="-10%" width="125%" height="135%"><feDropShadow dx="6" dy="16" stdDeviation="14" flood-color="#0b0706" flood-opacity=".55"/></filter>
+<filter id="soft" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="5" dy="9" stdDeviation="6" flood-color="#160604" flood-opacity=".6"/></filter>
+<!-- wear: chips of rust where the enamel has gone, more of them near the edges -->
+<filter id="chips" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".035 .04" numOctaves="5" seed="8" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .20  0 0 0 0 .10  0 0 0 0 .055  0 0 0 0 0  0 0 0 0 0" result="c0"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .20  0 0 0 0 .10  0 0 0 0 .055  17 0 0 0 -12.2" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in"/></filter>
+<filter id="edgechips" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="4" seed="21" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .23  0 0 0 0 .115  0 0 0 0 .06  22 0 0 0 -11.6" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in"/></filter>
+<filter id="grime" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".006 .02" numOctaves="4" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .08  0 0 0 0 .04  0 0 0 0 .02  1.5 0 0 0 -.62"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+<filter id="peel" x="0" y="0" width="100%" height="100%" color-interpolation-filters="linearRGB"><feTurbulence type="fractalNoise" baseFrequency=".011 .014" numOctaves="2" seed="5" result="n"/><feSpecularLighting in="n" surfaceScale="2.2" specularConstant=".5" specularExponent="26" lighting-color="#fff3dc" result="l"><feDistantLight azimuth="235" elevation="52"/></feSpecularLighting><feComposite in="l" in2="SourceAlpha" operator="in"/></filter>
+<path id="plate" d="M66 150 H1534 a14 14 0 0 1 14 14 V782 a14 14 0 0 1 -14 14 L1460 799 L1100 796 L66 796 a14 14 0 0 1 -14 -14 V164 a14 14 0 0 1 14 -14 Z"/>
+<clipPath id="cp"><use href="#plate"/></clipPath>
+<g id="link"><rect x="-13" y="-24" width="26" height="48" rx="13" fill="none" stroke="#1b1e1d" stroke-width="12"/><rect x="-13" y="-24" width="26" height="48" rx="13" fill="none" stroke="#6c6f6a" stroke-width="7"/><path d="M-13 -10 V8" stroke="#c3c4b8" stroke-width="2.5"/></g>
+<g id="linkb"><rect x="-4" y="-22" width="8" height="44" rx="4" fill="#565a55" stroke="#1b1e1d" stroke-width="3"/><path d="M-1 -15 V12" stroke="#b5b7ac" stroke-width="2"/></g>
+<g id="screw"><circle r="12" cy="2.5" fill="#1c0a06" opacity=".6"/><circle r="11" fill="#8b7a5c"/><circle r="11" fill="none" stroke="#3a2a1c" stroke-width="2"/><path d="M-7 -5 L7 5" stroke="#33251a" stroke-width="3.4"/><path d="M-6 -8 A10 10 0 0 1 7 -7" stroke="#e0d2ac" stroke-width="2" fill="none"/></g>
+</defs>
+<style>text{font-family:'Fira Sans Condensed';font-weight:900} .c{font-family:'Fira Sans Compressed';font-weight:900}</style>
+<g id="chains"></g>
+<g filter="url(#shadow)"><use href="#plate" y="9" fill="url(#edge)"/><use href="#plate" fill="url(#red)"/></g>
+<g clip-path="url(#cp)">
+<!-- pinstripes and corners, by hand -->
+<g fill="none" stroke-linejoin="round"><path d="M104 188 H1496 Q1496 210 1512 212 V734 Q1496 736 1496 758 H104 Q104 736 88 734 V212 Q104 210 104 188 Z" stroke="#4d160c" stroke-width="11" transform="translate(3,4)"/><path d="M104 188 H1496 Q1496 210 1512 212 V734 Q1496 736 1496 758 H104 Q104 736 88 734 V212 Q104 210 104 188 Z" stroke="#F3E9D2" stroke-width="8"/><path d="M122 206 H1478 Q1480 226 1494 228 V718 Q1480 720 1478 740 H122 Q120 720 106 718 V228 Q120 226 122 206 Z" stroke="#E8B021" stroke-width="3"/></g>
+<rect x="0" y="0" width="1600" height="900" fill="#fff" opacity=".0"/>
+</g>
+<g id="letters"></g>
+<g clip-path="url(#cp)"><g id="small"></g>
+<use href="#plate" filter="url(#grime)" fill="#000" opacity=".55"/>
+<use href="#plate" filter="url(#peel)" fill="#fff" opacity=".35"/>
+<use href="#plate" filter="url(#chips)" fill="#000"/>
+<g filter="url(#edgechips)"><use href="#plate" fill="none" stroke="#000" stroke-width="26"/></g>
+<path d="M52 150 H700 L380 799 H52 Z" fill="#fff" opacity=".055"/><path d="M790 150 H900 L580 799 H470 Z" fill="#fff" opacity=".05"/>
+<use href="#plate" fill="none" stroke="#fff" stroke-width="5" opacity=".28"/>
+</g>
+<use href="#screw" x="84" y="178"/><use href="#screw" x="1516" y="178"/><use href="#screw" x="84" y="770"/><use href="#screw" x="1516" y="770"/>
+<g id="over"></g>
+</svg><script>
+const NS='http://www.w3.org/2000/svg';const $=id=>document.getElementById(id);
+function chain(x,y0,y1){let y=y1,i=0;const g=$('chains');while(y>y0-30){const u=document.createElementNS(NS,'use');u.setAttribute('href',i%2?'#linkb':'#link');u.setAttribute('transform',`translate(${x},${y})`);g.append(u);y-=i%2?33:33;i++;}}
+chain(250,0,140);chain(1350,0,140);
+function T(par,s,x,y,size,cls,fill,o){o=o||{};const g=document.createElementNS(NS,'g');if(o.tf)g.setAttribute('transform',o.tf);const mk=(dx,dy,f,st,sw)=>{const t=document.createElementNS(NS,'text');t.setAttribute('x',x+dx);t.setAttribute('y',y+dy);t.setAttribute('font-size',size);if(cls)t.setAttribute('class',cls);t.setAttribute('fill',f);if(o.anchor)t.setAttribute('text-anchor',o.anchor);if(o.ls)t.setAttribute('letter-spacing',o.ls);if(st){t.setAttribute('stroke',st);t.setAttribute('stroke-width',sw);t.setAttribute('stroke-linejoin','round');t.setAttribute('paint-order','stroke');}t.textContent=s;g.append(t);return t;};
+ const d=o.depth||0;if(d){const f=mk(d*1.0,d*1.0,'#1c0805','#1c0805',10);f.setAttribute('opacity','.35');for(let i=d;i>0;i-=1)mk(i,i,i>d-2?'#2a0a05':'#481308','#481308',o.st||6);}
+ if(o.st)mk(0,0,fill,o.line||'#fff6de',o.st);const m=mk(0,0,fill);if(o.soft)g.setAttribute('filter','url(#soft)');par.append(g);return m;}
+const L=$('letters');
+// DOWN BY: the O is the ball
+let x=150,y=412,sz=246;function adv(s,size,cls){const t=T(L,s,0,-500,size,cls,'#000');const w=t.getComputedTextLength();t.parentNode.remove();return w;}
+const ox={};for(const ch of 'DOWN BY'){const w=ch===' '?46:adv(ch,sz,'')+7;if(ch==='O'){ox.x=x+w/2+6;x+=w+14;continue;}if(ch!==' ')T(L,ch,x,y,sz,'', 'url(#cream)',{depth:15,st:0});x+=w;}
+const row1=x;
+// FRIDAY, big, yellow, the Y has come loose
+x=0;sz=398;y=716;const word='FRIDA';let tot=0;for(const ch of 'FRIDAY')tot+=adv(ch,sz,'c')+16;const sx=1.13;x=(1600/sx-tot)/2-14;const G=document.createElementNS(NS,'g');G.setAttribute('transform',`scale(${sx},1)`);L.append(G);
+for(const ch of word){const w=adv(ch,sz,'c')+16;T(G,ch,x,y,sz,'c','url(#face)',{depth:20,st:12,line:'#1E2322'});x+=w;}
+const Y=document.createElementNS(NS,'g');$('over').append(Y);Y.setAttribute('transform',`translate(${(x+4)*sx},${y-262}) rotate(13) scale(${sx},1)`);Y.setAttribute('filter','url(#soft)');T(Y,'Y',0,262,sz,'c','url(#face)',{depth:20,st:12,line:'#1E2322'});
+const s2=document.createElementNS(NS,'use');s2.setAttribute('href','#screw');s2.setAttribute('transform',`translate(${(x+26)*sx},${y-248})`);$('over').append(s2);
+// the ball in DOWN, on its own chain over the front of the sign
+const by=412-86,br=92;const g=document.createElementNS(NS,'g');g.setAttribute('filter','url(#soft)');$('over').append(g);let cy=by-br-16,i=0;while(cy>-40){const u=document.createElementNS(NS,'use');u.setAttribute('href',i%2?'#linkb':'#link');u.setAttribute('transform',`translate(${ox.x},${cy})`);g.append(u);cy-=33;i++;}
+g.insertAdjacentHTML('beforeend',`<rect x="${ox.x-19}" y="${by-br-14}" width="38" height="26" rx="5" fill="#2b3130" stroke="#0e1110" stroke-width="3"/><circle cx="${ox.x}" cy="${by}" r="${br}" fill="url(#ball)" stroke="#0e1110" stroke-width="3"/><ellipse cx="${ox.x-34}" cy="${by-46}" rx="26" ry="15" fill="#fff" opacity=".42" transform="rotate(-38 ${ox.x-34} ${by-46})"/><path d="M${ox.x-70} ${by+56} A90 90 0 0 0 ${ox.x+72} ${by+54}" stroke="#e08a4a" stroke-width="5" fill="none" opacity=".5"/>`);
+// small print to the right of DOWN BY
+const sm=$('small');const rx=(row1+1480)/2+2;T(sm,'HALLORAN',rx,286,72,'c','#E8B021',{anchor:'middle',depth:4,ls:2});T(sm,'& DAUGHTER',rx,342,55,'c','#F3E9D2',{anchor:'middle',depth:4,ls:2});sm.insertAdjacentHTML('beforeend',`<path d="M${row1+40} 362 H1446" stroke="#E8B021" stroke-width="4"/>`);T(sm,'DEMOLITION',rx,408,42,'c','#F3E9D2',{anchor:'middle',depth:3,ls:5});
+</script></body></html>

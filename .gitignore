@@ -23,5 +23,4 @@ __pycache__/
 /game/global.json
 *.gen.csproj
 *.gen.csproj.meta
-/models/out/*.bsm
 /headless/bin/
