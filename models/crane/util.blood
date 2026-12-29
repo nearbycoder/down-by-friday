@@ -1,0 +1,80 @@
+/// What the machine parts share: old paint, rust, hazard stripes, bolts, hinges and wire rope.
+namespace bloodshot.dbf
+
+pub const YEL: str = "steel_paint#DDA01C"
+pub const CREAM: str = "steel_paint#EFE4C6"
+pub const BLACK: str = "steel_paint#26282B"
+pub const RED: str = "steel_paint#B4352A"
+pub const STEEL: str = "steel_bare#C9CCD0"
+pub const IRON: str = "iron_cast#FFFFFF"
+pub const RUB: str = "rubber#1E1E1F"
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+pub fn sq(x: f32) -> f32 { std.f32.sqrt(x) }
+pub const PI: f32 = 3.1415927
+pub fn X() -> bloodshot.V3 { v(1.0, 0.0, 0.0) }
+pub fn Y() -> bloodshot.V3 { v(0.0, 1.0, 0.0) }
+pub fn Z() -> bloodshot.V3 { v(0.0, 0.0, 1.0) }
+pub fn here() -> bloodshot.Transform3D { at(0.0, 0.0, 0.0) }
+pub fn bx(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32, r: f32) { bar(mut m, v(mn(x0, x1), mn(y0, y1), mn(z0, z1)), v(mx(x0, x1), mx(y0, y1), mx(z0, z1)), r) }
+priv fn chan(a: u32, s: u32) -> f32 { ((a >> s) & 255u32).to_f32() }
+/// One coat of dye over another.
+pub fn over(top: u32, under: u32) -> u32 {
+    let a = chan(top, 24u32) / 255.0; let b = chan(under, 24u32) / 255.0; let o = a + b * (1.0 - a); if o < 0.002 { return 0u32 }
+    let c = 0u32; for s in [16u32, 8u32, 0u32] { let k = (chan(top, s) * a + chan(under, s) * b * (1.0 - a)) / o; c = c | (mn(255.0, k).to_u32() << s) }
+    ink(c, o)
+}
+/// Thirty years of weather on painted steel: dirt low down and underneath, sun on top, rust where the edges have been knocked, runs down the sides.
+pub fn old(q: bloodshot.V3, n: bloodshot.V3, lo: f32, k: f32) -> u32 {
+    let big = mx(ab(n.x), mx(ab(n.y), ab(n.z))); let f = fuzz(q, 2.3) * 0.5 + 0.5; let g = fuzz(v(q.z + 0.3, q.x, q.y), 13.0) * 0.5 + 0.5
+    let sun = ink(0xF6E9C8u32, mx(0.0, n.y) * 0.16 * k)
+    let run = fuzz(v(q.x * 8.0 + q.z * 6.0, q.y * 0.55, q.z * 5.0), 1.0); let side = 1.0 - ab(n.y)
+    let runs = ink(0x7A3C16u32, side * ramp(0.35, 0.95, run) * 0.46 * k)
+    let low = ramp(0.9, 0.0, q.y - lo); let dirt = ink(0x4B3A28u32, (0.05 + 0.44 * low * (0.3 + 0.7 * f) + 0.20 * f * g + (if n.y < -0.5 { 0.38 } else { 0.0 })) * k)
+    let chip = ink(if g > 0.62 { 0x4A2A1Au32 } else { 0x7E4422u32 }, ramp(0.985, 0.82, big) * ramp(0.42, 0.72, g) * 0.85 * k)
+    over(chip, over(dirt, over(runs, sun)))
+}
+/// Bare or greasy iron.
+pub fn greasy(q: bloodshot.V3, n: bloodshot.V3, k: f32) -> u32 { let g = fuzz(q, 7.0) * 0.5 + 0.5; let h = fuzz(v(q.y, q.z + 0.7, q.x), 19.0) * 0.5 + 0.5; over(ink(0x6E3B1Eu32, ramp(0.45, 0.85, g) * 0.6 * k), ink(0x17130Fu32, (0.25 + 0.4 * h) * k)) }
+pub fn rusty(q: bloodshot.V3, n: bloodshot.V3, k: f32) -> u32 { let g = fuzz(q, 5.0) * 0.5 + 0.5; let h = fuzz(v(q.y, q.z + 0.7, q.x), 16.0) * 0.5 + 0.5; over(ink(0xA2562Au32, ramp(0.5, 0.9, h * 0.6 + g * 0.4) * 0.5 * k), ink(0x3A2114u32, ramp(0.6, 0.2, g) * 0.55 * k)) }
+pub fn Model.paint(mut m: Model, mat: str, move mesh: bloodshot.Mesh3D, lo: f32, k: f32) { m.dyed("root", mat, move mesh, |q, n| old(q, n, lo, k)) }
+pub fn Model.metal(mut m: Model, mat: str, move mesh: bloodshot.Mesh3D, k: f32) { m.dyed("root", mat, move mesh, |q, n| greasy(q, n, k)) }
+pub fn Model.rust(mut m: Model, mat: str, move mesh: bloodshot.Mesh3D, k: f32) { m.dyed("root", mat, move mesh, |q, n| rusty(q, n, k)) }
+/// Hexagon bolt head on a face; dir is the way it points.
+pub fn bolt(mut m: bloodshot.Mesh3D, c: bloodshot.V3, dir: bloodshot.V3, r: f32) { cone(mut m, c.sub(dir.mul(0.002)), c.add(dir.mul(r * 0.75)), r, r * 0.88, 6u64) }
+pub fn dot_(mut m: bloodshot.Mesh3D, c: bloodshot.V3, dir: bloodshot.V3, r: f32) { cone(mut m, c.sub(dir.mul(0.002)), c.add(dir.mul(r * 0.55)), r, r * 0.45, 6u64) }
+pub fn tube(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r: f32, n: u64) { m.push_tube(a, b, bloodshot.TubeOptions { r0: r, r1: r, segments: n, cap: true }) }
+/// A lathe piece laid with its axis along +Z at c.
+pub fn wheelz(mut m: bloodshot.Mesh3D, pr: [bloodshot.Profile3D], n: u32, c: bloodshot.V3) { put(mut m, lathe(pr, n), turn(X(), 90.0, c)) }
+pub fn turned(mut m: bloodshot.Mesh3D, pr: [bloodshot.Profile3D], n: u32, c: bloodshot.V3) { put(mut m, lathe(pr, n), at(c.x, c.y, c.z)) }
+pub fn hoop(mut m: bloodshot.Mesh3D, c: bloodshot.V3, axis: bloodshot.V3, big: f32, small: f32, n: u64, k: u64) { let t = bloodshot.mesh_torus(big, small, n, k); put(mut m, t, if ab(axis.y) > 0.5 { at(c.x, c.y, c.z) } else if ab(axis.z) > 0.5 { turn(X(), 90.0, c) } else { turn(Z(), 90.0, c) }) }
+pub fn quad(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) { flat3(mut m, a, b, c); flat3(mut m, a, c, d) }
+/// Slanting bars in a rectangle x0..x1, y0..y1 on a face that looks along +Z: the black half of a hazard stripe.
+pub fn hazard(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, x1: f32, y1: f32, z: f32, w: f32) {
+    let h = y1 - y0; let s = x0 - h; while s < x1 {
+        let pts = [pt(s, y0), pt(s + w, y0), pt(s + w + h, y1), pt(s + h, y1)]; let q: Vec<bloodshot.Point2> = []
+        // clip the slanted bar to x0..x1
+        for i in 0..4 { let a = pts[i]; let b = pts[(i + 1) % 4]; let ia = a.x >= x0 && a.x <= x1; if ia { q.push(a) }; let ts: Vec<f32> = []; for e in [x0, x1] { if (a.x - e) * (b.x - e) < 0.0 { ts.push((e - a.x) / (b.x - a.x)) } }; if ts.len() == 2 && ts[0] > ts[1] { let t = ts[0]; ts[0] = ts[1]; ts[1] = t }; for t in ts { q.push(pt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) } }
+        if q.len() >= 3 { for i in 1..(q.len() - 1) { flat3(mut m, v(q[0].x, q[0].y, z), v(q[i].x, q[i].y, z), v(q[i + 1].x, q[i + 1].y, z)) } }
+        s += w * 2.0
+    }
+}
+/// A chain of links from a to b; every other link is turned a quarter.
+pub fn chain(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, pitch: f32, sides: u64) {
+    let d = b.sub(a); let n = mx(1.0, d.length() / pitch + 0.5).to_u64(); let k = link(pitch * 1.0, pitch * 0.24, sides); let u = d.unit(); let s = if ab(u.y) > 0.9 { X() } else { Y() }; let e = u.cross(s).unit(); let f = e.cross(u)
+    for i in 0..n { let c = a.add(d.mul((i.to_f32() + 0.5) / n.to_f32())); let (p, q) = if i % 2 == 0 { (e, f) } else { (f, e.mul(-1.0)) }; put(mut m, k, bloodshot.Transform3D { x: p, y: u, z: q, origin: c }) }
+}
+/// One link along Y: `pitch` is the hole's length, w the wire's thickness.
+pub fn link(pitch: f32, w: f32, sides: u64) -> bloodshot.Mesh3D {
+    let m = mesh(); let r = pitch * 0.30; let h = pitch * 0.5 + w * 0.5 - r; let q: Vec<bloodshot.V3> = []; let n = 5u64
+    for i in 0..(n + 1) { let a = PI * i.to_f32() / n.to_f32(); q.push(v(r * cs(a), h + r * sn(a), 0.0)) }; for i in 0..(n + 1) { let a = PI + PI * i.to_f32() / n.to_f32(); q.push(v(r * cs(a), -h + r * sn(a), 0.0)) }
+    loop_tube(mut m, q.view_of(), w * 0.5, sides); m
+}
+/// A closed pipe through flat points in the XY plane.
+pub fn loop_tube(mut m: bloodshot.Mesh3D, q: [bloodshot.V3], r: f32, sides: u64) {
+    let n = q.len; for i in 0..n { let ends: Vec<(bloodshot.V3, bloodshot.V3)> = []
+        for j in [i, (i + 1) % n] { let a = q[(j + n - 1) % n]; let c = q[(j + 1) % n]; let t = c.sub(a).unit(); ends.push((q[j], v(t.y, -t.x, 0.0))) }
+        for s in 0..sides { let a0 = 2.0 * PI * s.to_f32() / sides.to_f32(); let a1 = 2.0 * PI * (s + 1).to_f32() / sides.to_f32()
+            let n00 = ends[0].1.mul(cs(a0)).add(v(0.0, 0.0, sn(a0))); let n01 = ends[0].1.mul(cs(a1)).add(v(0.0, 0.0, sn(a1))); let n10 = ends[1].1.mul(cs(a0)).add(v(0.0, 0.0, sn(a0))); let n11 = ends[1].1.mul(cs(a1)).add(v(0.0, 0.0, sn(a1))); let p00 = ends[0].0.add(n00.mul(r)); let p01 = ends[0].0.add(n01.mul(r)); let p10 = ends[1].0.add(n10.mul(r)); let p11 = ends[1].0.add(n11.mul(r))
+            smooth3(mut m, p00, p11, p10, n00, n11, n10); smooth3(mut m, p00, p01, p11, n00, n01, n11) } }
+}
+pub fn letters_at(mut m: bloodshot.Mesh3D, s: str, h: f32, deep: f32, x: f32, y: f32, z: f32) { put(mut m, text(s, h, deep, 0.0), at(x, y, z + deep * 0.5)) }

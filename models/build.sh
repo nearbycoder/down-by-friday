@@ -8,6 +8,6 @@ R="$(cd "$(dirname "$0")/.." && pwd)"; B="${BLOODSHOT:-$HOME/idle8/work-dbf/bloo
 D="$B/src/examples/studies/dbf_$G"; mkdir -p "$D" "$O"; rm -f "$D"/*.blood
 for f in "$R"/models/kit.blood "$R"/models/look.blood "$R"/models/"$G"/*.blood; do [ -f "$f" ] && sed "s/namespace bloodshot\.dbf\b/namespace bloodshot.dbf_$G/" "$f" > "$D/$(basename "$f")"; done
 new=0; [ -x "$B/target/dbf_$G" ] || new=1; for f in "$R"/models/kit.blood "$R"/models/look.blood "$R"/models/"$G"/*.blood; do [ "$f" -nt "$B/target/dbf_$G" ] && new=1; done
-cd "$B"; [ $new = 0 ] || ./scripts/bloodshot build "dbf_$G" || exit 1
-if [ "$1" = look ]; then shift; exec "./target/dbf_$G" look "$@"; fi
-if [ $# -gt 0 ]; then printf "%s\n" "$@"; else "./target/dbf_$G" "$O" list 2>&1; fi | xargs -P 6 -n 1 "./target/dbf_$G" "$O" 2>&1
+cd "$B"; [ $new = 0 ] || nice -n 12 taskset -c 16-31 ./scripts/bloodshot build "dbf_$G" || exit 1
+if [ "$1" = look ]; then shift; exec nice -n 8 taskset -c 16-31 "./target/dbf_$G" look "$@"; fi
+if [ $# -gt 0 ]; then printf "%s\n" "$@"; else "./target/dbf_$G" "$O" list 2>&1; fi | xargs -P 4 -n 1 nice -n 8 "./target/dbf_$G" "$O" 2>&1

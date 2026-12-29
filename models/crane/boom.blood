@@ -1,0 +1,70 @@
+/// The lattice boom: four tubes, lacing, end frames, and at the top two sheaves and a lamp. Everything runs along +X from the origin.
+namespace bloodshot.dbf
+
+/// How far from the middle the corner tubes are, up and across, at x along a section.
+priv fn girth(kind: u32, x: f32) -> (f32, f32) {
+    if kind == 0u32 { let t = mn(1.0, 0.10 + 0.90 * ramp(-0.4, 2.35, x)); (0.05 + 0.31 * t, 0.29 + 0.07 * t) } else if kind == 2u32 { let t = ramp(3.3, 0.7, x); (0.15 + 0.21 * t, 0.17 + 0.19 * t) } else { (0.36, 0.36) }
+}
+priv fn corner(kind: u32, x: f32, i: u64) -> bloodshot.V3 { let (a, b) = girth(kind, x); let j = i % 4; v(x, if j < 2 { a } else { -a }, if j == 0 || j == 3 { b } else { -b }) }
+priv fn boom(name: str, kind: u32) -> Model {
+    let m = Model { name: name.clone() }; let t = mesh(); let lace = mesh(); let x0 = if kind == 0u32 { 0.0f32 } else { 0.04 }; let x1 = if kind == 2u32 { 2.86f32 } else { 2.96 }
+    let steps = 6u64; let red = mesh(); let paint_at = if kind == 2u32 { 1.45f32 } else { 9.0 }
+    for i in 0..4 { let k = 6u64; for s in 0..k { let a = x0 + (x1 - x0) * s.to_f32() / k.to_f32(); let b = x0 + (x1 - x0) * (s + 1).to_f32() / k.to_f32(); if a >= paint_at - 0.01 { tube(mut red, corner(kind, a, i), corner(kind, b, i), 0.046, 10u64) } else { tube(mut t, corner(kind, a, i), corner(kind, b, i), 0.046, 10u64) } } }
+    for i in 0..4 { let j = (i + 1) % 4; for s in 0..steps {
+        let w = (x1 - x0 - 0.16) / steps.to_f32(); let a = x0 + 0.08 + w * s.to_f32(); let b = a + w; let flip = (s + i) % 2 == 0; let p = corner(kind, a, if flip { i } else { j }); let q = corner(kind, b, if flip { j } else { i })
+        if kind == 0u32 && s == 0 && i % 2 == 1 { continue }
+        if a >= paint_at - 0.02 { tube(mut red, p, q, 0.021, 7u64) } else { tube(mut lace, p, q, 0.021, 7u64) }
+        // a little gusset where the lacing meets the tube
+        let g = p.lerp(q, 0.07); let inward = q.sub(p).unit(); let along_ = v(1.0, 0.0, 0.0); let nn = along_.cross(inward).unit(); let gm = mesh(); let c = p.add(inward.mul(0.02)); let e = along_.mul(0.085); let f = inward.mul(0.12); let th = nn.mul(0.006)
+        for sg in [1.0f32, -1.0f32] { let o = th.mul(sg); if sg > 0.0 { flat3(mut gm, c.sub(e).add(o), c.add(e).add(o), c.add(f).add(o)); flat3(mut gm, c.sub(e).add(o).sub(o.mul(2.0)), c.add(f).sub(o), c.add(e).sub(o)) } }
+        if a >= paint_at - 0.02 { put(mut red, gm, here()) } else { put(mut lace, gm, here()) }
+    } }
+    // square frames at the joints, with lugs and pins
+    let fr = mesh(); let pins = mesh()
+    for (x, on) in [(x0, kind != 0u32), (x1, kind != 2u32)] { if !on { continue }; for i in 0..4 { tube(mut fr, corner(kind, x, i), corner(kind, x, i + 1), 0.034, 8u64); let c = corner(kind, x, i); let sg = if x < 1.0 { -1.0f32 } else { 1.0 }; box_c(mut fr, v(x + 0.0 * sg, c.y, c.z), v(0.13, 0.115, 0.115), 0.012); for z in [-0.030f32, 0.030f32] { box_c(mut fr, v(x + sg * 0.03, c.y, c.z + z), v(0.10, 0.10, 0.022), 0.0) }; tube(mut pins, v(x, c.y, c.z - 0.082), v(x, c.y, c.z + 0.082), 0.026, 8u64); hoop(mut pins, v(x, c.y - 0.012, c.z + 0.084), Z(), 0.022, 0.0045, 8u64, 4u64) }; tube(mut fr, corner(kind, x, 0), corner(kind, x, 2), 0.018, 6u64) }
+    if kind == 0u32 {
+        // the feet: forks that take the hinge pin at the origin
+        for z in [-0.30f32, 0.30f32] { let f = slab([pt(-0.10, -0.07), pt(-0.05, -0.105), pt(0.05, -0.105), pt(0.42, -0.10), pt(0.42, 0.10), pt(0.05, 0.105), pt(-0.05, 0.105), pt(-0.10, 0.07)], 0.07, 0.012); put(mut fr, f, at(0.0, 0.0, z)); wheelz(mut fr, [p(0.045, -0.055), p(0.10, -0.055), p(0.10, 0.055), p(0.045, 0.055)], 16u32, v(0.0, 0.0, z)) }
+        tube(mut pins, v(0.0, 0.0, -0.40), v(0.0, 0.0, 0.40), 0.044, 14u64); for z in [-0.40f32, 0.40f32] { box_c(mut pins, v(0.0, 0.0, z), v(0.03, 0.13, 0.02), 0.004) }
+        tube(mut fr, v(0.36, 0.0, -0.30), v(0.36, 0.0, 0.30), 0.04, 10u64)
+        // the maker's plate and a warning on the underside chord
+        let pl = mesh(); bx(mut pl, 2.05, -0.30, 0.402, 2.75, -0.02, 0.41, 0.003); m.paint(CREAM, move pl, -2.0, 0.7); let w = mesh(); letters_at(mut w, "SWL 10 T", 0.095, 0.004, 2.40, -0.13, 0.411); letters_at(mut w, "KEEP CLEAR", 0.062, 0.004, 2.40, -0.245, 0.411); m.add("root", "steel_paint#B4352A", move w)
+    }
+    if kind == 1u32 { let pl = mesh(); bx(mut pl, 1.18, -0.10, 0.400, 1.82, 0.12, 0.409, 0.003); m.paint(CREAM, move pl, -2.0, 0.8); let w = mesh(); letters_at(mut w, "H & D", 0.13, 0.004, 1.5, -0.055, 0.41); m.add("root", "steel_paint#22303C", move w) }
+    if kind == 2u32 {
+        // head: cheek plates, two sheaves, rope guard, lamp, whip aerial
+        let ch = mesh(); for z in [-0.20f32, 0.20f32] { put(mut ch, slab([pt(2.28, 0.02), pt(2.62, -0.27), pt(2.94, -0.27), pt(3.17, -0.06), pt(3.17, 0.12), pt(2.96, 0.27), pt(2.66, 0.25)], 0.030, 0.008), at(0.0, 0.0, z)); for (x, y) in [(2.46f32, 0.03f32), (2.72, -0.20), (3.04, 0.12), (2.78, 0.19)] { bolt(mut pins, v(x, y, z + (if z > 0.0 { 0.015 } else { -0.015 })), v(0.0, 0.0, if z > 0.0 { 1.0 } else { -1.0 }), 0.026) } }
+        for (x, y, r) in [(2.92f32, -0.02f32, 0.255f32)] { for z in [-0.085f32, 0.085f32] { wheelz(mut pins, [p(0.05, -0.06), p(0.075, -0.06), p(0.085, -0.028), p(r - 0.07, -0.022), p(r - 0.05, -0.056), p(r, -0.058), p(r, -0.045), p(r - 0.045, 0.0), p(r, 0.045), p(r, 0.058), p(r - 0.05, 0.056), p(r - 0.07, 0.022), p(0.085, 0.028), p(0.075, 0.06), p(0.05, 0.06)], 28u32, v(x, y, z)) }; tube(mut pins, v(x, y, -0.26), v(x, y, 0.26), 0.045, 12u64) }
+        wheelz(mut pins, [p(0.0, -0.05), p(0.13, -0.05), p(0.10, 0.0), p(0.13, 0.05), p(0.0, 0.05)], 18u32, v(2.52, 0.24, 0.0)); tube(mut fr, v(3.12, -0.10, -0.2), v(3.12, -0.10, 0.2), 0.018, 8u64); tube(mut fr, v(2.70, -0.25, -0.2), v(2.70, -0.25, 0.2), 0.022, 8u64)
+        m.paint(RED, move ch, -2.0, 0.9)
+        let l = mesh(); tube(mut l, v(2.86, 0.27, 0.0), v(2.86, 0.40, 0.0), 0.022, 8u64); turned(mut l, [p(0.0, 0.0), p(0.075, 0.0), p(0.075, 0.03), p(0.0, 0.03)], 14u32, v(2.86, 0.39, 0.0)); turned(mut l, [p(0.066, 0.0), p(0.066, 0.02), p(0.03, 0.036), p(0.0, 0.04)], 14u32, v(2.86, 0.52, 0.0)); for i in 0..4 { let a = i.to_f32() * PI * 0.5 + 0.4; tube(mut l, v(2.86 + 0.068 * cs(a), 0.41, 0.068 * sn(a)), v(2.86 + 0.062 * cs(a), 0.525, 0.062 * sn(a)), 0.006, 5u64) }; m.paint(BLACK, move l, -2.0, 0.6)
+        let g = mesh(); turned(mut g, [p(0.0, 0.0), p(0.052, 0.0), p(0.056, 0.05), p(0.048, 0.10), p(0.0, 0.105)], 14u32, v(2.86, 0.418, 0.0)); m.add("root", "enamel#FF3A22+5", move g)
+        let c = mesh(); pipe(mut c, [v(2.86, 0.40, -0.03), v(2.7, 0.30, -0.06), v(2.3, 0.30, -0.10), v(1.6, 0.33, -0.2), v(0.8, 0.39, -0.33), v(0.05, 0.40, -0.35)], 0.011, 0.011, 5u64, 24u64); m.add("root", RUB, move c); m.paint(RED, move red, -2.0, 0.8)
+    } else { let c = mesh(); pipe(mut c, [v(3.0, if kind == 0u32 { 0.40 } else { 0.40 }, -0.35), v(2.0, 0.385, -0.35), v(1.0, if kind == 0u32 { 0.27 } else { 0.39 }, -0.35), v(0.1, if kind == 0u32 { 0.10 } else { 0.40 }, -0.35)], 0.011, 0.011, 5u64, 16u64); m.add("root", RUB, move c); let _ = red.positions.len() }
+    m.paint(YEL, move t, -2.4, 0.9); m.paint(YEL, move lace, -2.4, 0.9); m.paint(YEL, move fr, -2.4, 1.0); m.metal(STEEL, move pins, 0.9); m
+}
+pub fn boom_base() -> Model { boom("boom_base", 0u32) }
+pub fn boom_mid() -> Model { boom("boom_mid", 1u32) }
+pub fn boom_tip() -> Model { boom("boom_tip", 2u32) }
+
+/// One link, along Y. Hole 0.22 m, wire 52 mm.
+pub fn chain_link() -> Model { let m = Model { name: "chain_link" }; let k = link(0.22, 0.054, 10u64); m.dyed("root", "steel_bare#A9A8A6", move k, |q, n| over(ink(0x6A381Cu32, ramp(0.0, 0.8, fuzz(q, 21.0)) * 0.6 + 0.12), ink(0x1B1613u32, 0.45 * ramp(0.05, 0.10, ab(q.y)) * ramp(0.07, 0.03, ab(q.x))))); m }
+/// The hook: a big plain crane hook on a swivel block. Origin at the pin the chain goes through, hangs down to -1.0.
+pub fn hook() -> Model {
+    let m = Model { name: "hook" }; let h = carve(HookField {}, v(-0.40, -1.05, -0.12), v(0.40, -0.36, 0.12), 0.018, 3400); m.dyed("root", "steel_paint#D8482E", move h, |q, n| over(ink(0x8E8A84u32, ramp(-0.70, -0.86, q.y) * ramp(0.28, 0.12, v(q.x, q.y + 0.66, 0.0).length()) * 0.95), old(q, n, -1.3, 0.9)))
+    let b = mesh(); put(mut b, slab([pt(-0.10, 0.10), pt(-0.17, 0.02), pt(-0.19, -0.18), pt(-0.12, -0.36), pt(0.12, -0.36), pt(0.19, -0.18), pt(0.17, 0.02), pt(0.10, 0.10)], 0.05, 0.012), at(0.0, 0.0, 0.10)); put(mut b, slab([pt(-0.10, 0.10), pt(-0.17, 0.02), pt(-0.19, -0.18), pt(-0.12, -0.36), pt(0.12, -0.36), pt(0.19, -0.18), pt(0.17, 0.02), pt(0.10, 0.10)], 0.05, 0.012), at(0.0, 0.0, -0.10)); m.paint(YEL, move b, -1.0, 1.0)
+    let hz = mesh(); hazard(mut hz, -0.165, -0.20, 0.165, -0.04, 0.1262, 0.05); m.paint(BLACK, move hz, -1.0, 0.5)
+    let s = mesh(); tube(mut s, v(0.0, 0.0, -0.17), v(0.0, 0.0, 0.17), 0.045, 12u64); bolt(mut s, v(0.0, 0.0, 0.165), Z(), 0.07); bolt(mut s, v(0.0, 0.0, -0.165), Z().mul(-1.0), 0.07); wheelz(mut s, [p(0.04, -0.05), p(0.14, -0.05), p(0.11, 0.0), p(0.14, 0.05), p(0.04, 0.05)], 20u32, v(0.0, -0.17, 0.0)); turned(mut s, [p(0.0, -0.46), p(0.075, -0.46), p(0.085, -0.44), p(0.085, -0.34), p(0.0, -0.34)], 16u32, v(0.0, 0.0, 0.0)); box_c(mut s, v(0.0, -0.30, 0.0), v(0.12, 0.10, 0.16), 0.01); m.metal(STEEL, move s, 0.9)
+    let l = mesh(); strut(mut l, v(-0.10, -0.56, 0.0), v(0.21, -0.69, 0.0), 0.02, 0.035); m.metal(STEEL, move l, 0.5); m
+}
+@derive(Copy)
+pub struct HookField { priv z: f32 = 0.0 }
+impl bloodshot.SdfField for HookField { fn dist(f: HookField, q: bloodshot.V3) -> f32 {
+    let p = [v(0.0, -0.40, 0.0), v(0.0, -0.50, 0.0), v(-0.10, -0.58, 0.0), v(-0.205, -0.70, 0.0), v(-0.15, -0.87, 0.0), v(0.02, -0.935, 0.0), v(0.18, -0.86, 0.0), v(0.235, -0.72, 0.0), v(0.30, -0.63, 0.0)]; let r = [0.055f32, 0.052, 0.058, 0.074, 0.088, 0.092, 0.080, 0.056, 0.020]
+    let d = curl(v(q.x, q.y, q.z * 1.25), p, r, 26); mx(d, ab(q.z) - 0.062)
+} }
+/// A bow shackle, pin along Z, the bow downwards. Origin at the pin.
+pub fn shackle() -> Model {
+    let m = Model { name: "shackle" }; let b = mesh(); let q: Vec<bloodshot.V3> = []; q.push(v(0.0, 0.0, 0.085)); q.push(v(0.0, -0.10, 0.10)); for i in 0..9 { let a = PI * i.to_f32() / 8.0; q.push(v(0.0, -0.20 - 0.125 * sn(a), 0.125 * cs(a))) }; q.push(v(0.0, -0.10, -0.10)); q.push(v(0.0, 0.0, -0.085)); pipe(mut b, q.view_of(), 0.034, 0.034, 10u64, 36u64)
+    for z in [-0.085f32, 0.085f32] { wheelz(mut b, [p(0.0, -0.03), p(0.062, -0.03), p(0.066, -0.02), p(0.066, 0.02), p(0.062, 0.03), p(0.0, 0.03)], 14u32, v(0.0, 0.0, z)) }; m.dyed("root", "steel_paint#D8482E", move b, |q, n| old(q, n, -0.6, 1.0)); let s = mesh(); tube(mut s, v(0.0, 0.0, -0.13), v(0.0, 0.0, 0.14), 0.034, 10u64); bolt(mut s, v(0.0, 0.0, 0.125), Z(), 0.056); m.metal(STEEL, move s, 0.8); m
+}

@@ -16,3 +16,12 @@
 *.keystore
 *.jks
 .DS_Store
+/scratch_*
+__pycache__/
+/audio/venv/
+/game/NuGet.config
+/game/global.json
+*.gen.csproj
+*.gen.csproj.meta
+/models/out/*.bsm
+/headless/bin/

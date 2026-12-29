@@ -1,0 +1,23 @@
+/// The keepsakes, the things to leave standing, and the last house:  models/build.sh keeps [names]
+namespace bloodshot.dbf
+
+priv fn make(name: str) -> Option<Model> {
+    if name == "piano" { return .Some(fit(piano(), 1.5, 1.3)) }
+    if name == "safe" { return .Some(fit(safe(), 0.8, 0.9)) }
+    if name == "gnome" { return .Some(fit(gnome(), 0.35, 0.6)) }
+    if name == "rocking_horse" { return .Some(fit(rocking_horse(), 1.1, 1.0)) }
+    if name == "grandfather_clock" { return .Some(fit(grandfather_clock(), 0.55, 2.1)) }
+    if name == "gramophone" { return .Some(fit(gramophone(), 0.6, 0.9)) }
+    if name == "trophy" { return .Some(fit(trophy(), 0.35, 0.55)) }
+    if name == "birdcage" { return .Some(fit(birdcage(), 0.6, 1.5)) }
+    if name == "jukebox" { return .Some(fit(jukebox(), 0.9, 1.5)) }
+    if name == "carousel_horse" { return .Some(fit(carousel_horse(), 1.5, 1.8)) }
+    if name == "ships_wheel" { return .Some(fit(ships_wheel(), 1.0, 1.0)) }
+    if name == "neon_sign" { return .Some(fit(neon_sign(), 2.4, 0.8)) }
+    if name == "chandelier" { return .Some(fit(chandelier(), 1.6, 1.2)) }
+    if name == "time_clock" { return .Some(fit(time_clock(), 0.45, 0.7)) }
+    if name == "teapot" { return .Some(fit(teapot(), 0.35, 0.3)) }
+    .None
+}
+priv const ALL: [str; 15] = ["piano", "safe", "gnome", "rocking_horse", "grandfather_clock", "gramophone", "trophy", "birdcage", "jukebox", "carousel_horse", "ships_wheel", "neon_sign", "chandelier", "time_clock", "teapot"]
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

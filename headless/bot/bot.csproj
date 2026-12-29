@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>latest</LangVersion><Nullable>disable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks><Optimize>true</Optimize><EnableDefaultCompileItems>false</EnableDefaultCompileItems><AssemblyName>DBF.Bot</AssemblyName><NoWarn>CS1591;CS8632</NoWarn><ServerGarbageCollection>false</ServerGarbageCollection><TieredPGO>true</TieredPGO></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../../game/Assets/Rules/**/*.cs" />
+    <Compile Include="../../game/Assets/Sim/Contract.cs" Condition="'$(WithSite)' != 'true'" />
+    <Compile Include="../../game/Assets/Sim/**/*.cs" Condition="'$(WithSite)' == 'true'" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(WithSite)' == 'true'"><DefineConstants>$(DefineConstants);WITH_SITE</DefineConstants><OutputPath>bin/site/</OutputPath><IntermediateOutputPath>obj/site/</IntermediateOutputPath></PropertyGroup>
+</Project>

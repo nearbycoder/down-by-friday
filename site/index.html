@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Down by Friday: a demolition game with one crane and a very heavy ball</title>
+<meta name="description" content="The building has to be down by Friday. You have one crane and a very heavy ball. A free demolition game with real structural collapse. Play in your browser, or on Windows, Mac, Linux and Android.">
+<link rel="canonical" href="https://nearbycoder.github.io/down-by-friday/"><link rel="icon" type="image/svg+xml" href="img/favicon.svg"><meta name="theme-color" content="#1E2322">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Down by Friday"><meta property="og:title" content="Down by Friday"><meta property="og:description" content="The building has to be down by Friday. You have one crane and a very heavy ball. Free, in your browser."><meta property="og:url" content="https://nearbycoder.github.io/down-by-friday/"><meta property="og:image" content="https://nearbycoder.github.io/down-by-friday/media/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A wrecking ball about to meet a brick building in late sun, with the words Down by Friday"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/sign.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="media/hero.jpg" as="image" fetchpriority="high">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#swing">Skip the roof</a>
+<nav aria-label="Main"><a class="firm" href="#roof"><b>Halloran &amp; Daughter</b><i>Demolition</i></a><a href="#telly">Trailer</a><a href="#dockets">Download</a><a class="playlink" href="play/">Play</a></nav>
+
+<main>
+<section id="roof" aria-labelledby="title">
+  <img class="film" src="media/hero.jpg" width="1920" height="1080" alt="The game: a crane swings a wrecking ball into a brick building with its front wall off, and the rooms inside are lit" fetchpriority="high">
+  <video class="film" id="herofilm" muted loop playsinline preload="none" poster="media/hero.jpg" data-src="media/hero.mp4" aria-hidden="true" tabindex="-1"></video>
+  <div class="sign">
+    <h1 id="title"><span>Down by</span> <span>Friday</span></h1>
+    <p class="job">The building has to be down by Friday. You have one crane and a very heavy ball.</p>
+    <p class="acts"><a class="play" href="play/"><b>Play</b><i>Free, in your browser</i></a><a class="alt" href="#dockets" id="mine">Or take a copy home</a></p>
+  </div>
+  <button class="pause" type="button" id="heropause" hidden aria-pressed="false">Pause the film</button>
+  <svg class="stacks" viewBox="0 0 320 150" aria-hidden="true"><g stroke="#14100e" stroke-width="2"><path d="M30 60h110v90H30z" fill="#8a4a37"/><path d="M22 48h126v14H22z" fill="#b9a789"/><path d="M42 14h22l3 34H39zM74 14h22l3 34H71zM106 14h22l3 34h-28z" fill="#c4744c"/><path d="M40 8h26v8H40zM72 8h26v8H72zM104 8h26v8h-26z" fill="#d58a5e"/></g><path d="M236 150V20M206 40h60M212 58h48M220 76h32" stroke="#14100e" stroke-width="4" fill="none"/></svg>
+</section>
+
+<div class="slab"><p class="mark"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 1h18L10 16z" fill="none" stroke="#1E2322" stroke-width="2"/><path d="M10 1v15L1 1z" fill="#1E2322"/></svg>Roof<i>+ 22.40</i></p></div>
+
+<section class="floor" id="swing" data-n="6" aria-labelledby="h-swing"><i class="rwall"></i><i class="skirt"></i>
+  <div class="in two">
+    <div class="board"><h2 id="h-swing">Swing it.</h2>
+      <p>Move left and right. The crane follows, the ball lags behind, and if you keep time with it the swing grows. That is the whole of the first day.</p>
+      <p>Later you are given a winch, a way to let go of the ball, and a piano to use instead of it.</p>
+      <ul class="keys" aria-label="Controls"><li><b>Mouse</b> move</li><li><b>A D</b> or arrows</li><li><b>Pad</b> stick</li><li><b>Phone</b> drag</li></ul>
+    </div>
+    <figure class="drawing"><canvas id="demo" width="1280" height="840" tabindex="0" role="img" aria-label="A small working drawing of the crane. Drag across it, or focus it and press A and D, to swing the ball into a wall. The ball lags behind the crane, and swinging in time with it makes it go further."></canvas><noscript><img src="img/fall-2.svg" width="660" height="495" alt="A wrecking ball beside a house with one wall missing"></noscript>
+      <figcaption><b>Working drawing.</b> <span class="withjs">Drag across it. Or use A and D.</span></figcaption></figure>
+  </div>
+</section>
+
+<div class="slab"><p class="mark"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 1h18L10 16z" fill="none" stroke="#1E2322" stroke-width="2"/><path d="M10 1v15L1 1z" fill="#1E2322"/></svg>Fifth floor<i>+ 19.20</i></p></div>
+
+<section class="floor" id="falls" data-n="5" aria-labelledby="h-falls"><i class="rwall"></i><i class="skirt"></i>
+  <div class="in">
+    <div class="board wide"><h2 id="h-falls">Then leave it alone.</h2><p>No fall in this game is an animation. Every wall is carrying what stands on it, all of the time. So you read the building, take out the right piece, and wait.</p></div>
+    <ol class="falls">
+      <li><img src="img/fall-1.svg" width="660" height="495" loading="lazy" alt="Drawing of a two-storey house cut open. Three arrows run down through three brick walls, past a bath and a piano."><div><h3>Everything holds everything</h3><p>Three walls share the roof, the bath and the piano. They have done it for eighty years and see no reason to stop.</p></div></li>
+      <li><img src="img/fall-2.svg" width="660" height="495" loading="lazy" alt="The same house with the lower right wall knocked out by a ball. Its load now bends across to the middle wall, drawn thick and red."><div><h3>Take out the right wall</h3><p>Its load does not go away. It goes next door. The middle wall now has two jobs, and starts to creak.</p></div></li>
+      <li><img src="img/fall-3.svg" width="660" height="495" loading="lazy" alt="The house as a heap of bricks and joists, with the roof lying on top at an angle and the bath upside down."><div><h3>The rest does itself</h3><p>There is a pause first. It is the best part. Then it comes down, and you are paid by the tonne.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<div class="slab"><p class="mark"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 1h18L10 16z" fill="none" stroke="#1E2322" stroke-width="2"/><path d="M10 1v15L1 1z" fill="#1E2322"/></svg>Fourth floor<i>+ 16.00</i></p></div>
+
+<section class="floor" id="towns" data-n="4" aria-labelledby="h-towns"><i class="rwall"></i><i class="skirt"></i>
+  <div class="in">
+    <div class="board wide"><h2 id="h-towns">Five towns to take down.</h2><p>Each job is one building and one week. A day is about a minute long, and the sun is the clock.</p></div>
+    <ul class="cards">
+      <li><figure><img src="media/town-0.jpg" width="960" height="600" loading="lazy" alt="Nether Wallop Lane: garden sheds and a greenhouse in early gold light"><figcaption><h3>Nether Wallop Lane</h3><p>A shed, a greenhouse and an outside privy. Everybody starts somewhere.</p></figcaption></figure></li>
+      <li><figure><img src="media/town-1.jpg" width="960" height="600" loading="lazy" alt="Tanner's Row: a brick terrace with wet slate roofs and warm windows"><figcaption><h3>Tanner's Row</h3><p>Wet slate, warm windows, and more pianos than you would think.</p></figcaption></figure></li>
+      <li><figure><img src="media/town-2.jpg" width="960" height="600" loading="lazy" alt="Saltby-on-Sea: a cream and turquoise seafront in sea mist"><figcaption><h3>Saltby-on-Sea</h3><p>An ice cream kiosk, a lido, and a Grand Hotel that is no longer either.</p></figcaption></figure></li>
+      <li><figure><img src="media/town-3.jpg" width="960" height="600" loading="lazy" alt="Cold Ash Works: a power station in frost and orange haze"><figcaption><h3>Cold Ash Works</h3><p>A power station in the frost. Read the cooling tower twice before you touch it.</p></figcaption></figure></li>
+      <li><figure><img src="media/town-4.jpg" width="960" height="600" loading="lazy" alt="The City: a glass tower in violet storm light"><figcaption><h3>The City</h3><p>Night shifts, storm light, and Meridian Tower. A hundred storeys. It takes all week.</p></figcaption></figure></li>
+      <li class="note"><p>When you leave a town the old crane is scrapped, all but one part. You choose it, it is melted into the new one, and it changes a rule for good.</p><p>There is one more job after the City. It is not on this page.</p></li>
+    </ul>
+  </div>
+</section>
+
+<div class="slab"><p class="mark"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 1h18L10 16z" fill="none" stroke="#1E2322" stroke-width="2"/><path d="M10 1v15L1 1z" fill="#1E2322"/></svg>Third floor<i>+ 12.80</i></p></div>
+
+<section class="floor" id="yard" data-n="3" aria-labelledby="h-yard"><i class="rwall"></i><i class="skirt"></i>
+  <div class="in">
+    <div class="yardtop"><div class="board"><h2 id="h-yard">Spend it in the yard.</h2><p>Rubble pays the moment it comes loose. At dusk the takings are counted, and you walk round the yard deciding what to bolt on. Whatever you buy is on the crane when you drive out in the morning.</p><p>Miss Friday and nothing is taken away. It only changes Monday.</p></div>
+    <img class="pinned" src="media/yard.jpg" width="1280" height="720" loading="lazy" alt="The yard at dusk: the crane parked under one warm lamp, a rack of wrecking balls and the crew hut with its light on"></div>
+    <ul class="tickets">
+      <li><b>The ball</b><p>Iron, or iron with spikes. A church bell. A furnace. At one point, a piano.</p></li>
+      <li><b>The chain</b><p>Longer, then on a winch, then sharp enough to saw. Or swap it for a bungee and see.</p></li>
+      <li><b>The engine</b><p>A flywheel that remembers your last swing and adds it to this one.</p></li>
+      <li><b>The boom</b><p>Taller. The upper floors had been feeling safe.</p></li>
+      <li><b>The crew hut</b><p>Kev, who is learning. Barbara, who is a goose, and is not.</p></li>
+      <li><b>The sorting shed</b><p>Brick, brass and slate are worth more once somebody has separated them.</p></li>
+    </ul>
+    <p class="shelf"><span>Every building hides one thing somebody left behind. It always turns up. It goes on the shelf, and nobody sells it.</span></p>
+  </div>
+</section>
+
+<div class="slab"><p class="mark"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 1h18L10 16z" fill="none" stroke="#1E2322" stroke-width="2"/><path d="M10 1v15L1 1z" fill="#1E2322"/></svg>Second floor<i>+ 9.60</i></p></div>
+
+<section class="floor" id="fuses" data-n="2" aria-labelledby="h-fuses"><i class="rwall"></i><i class="skirt"></i>
+  <div class="in">
+    <div class="board wide"><h2 id="h-fuses">Twelve fuses.</h2><p>Each one feeds a different part of the picture. Pick a fuse, then drag across to see the same view with it pulled. The game has the same box in its settings.</p></div>
+    <div class="lab"><div class="screen" id="labscreen"></div><fieldset class="box" id="labbox"><legend>Fuse box</legend></fieldset></div>
+    <noscript><p class="board">The switches need JavaScript. The pictures do not: <a href="media/lab-7-off.jpg">reflections off</a>, <a href="media/lab-7-on.jpg">reflections on</a>.</p></noscript>
+  </div>
+</section>
+
+<div class="slab"><p class="mark"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 1h18L10 16z" fill="none" stroke="#1E2322" stroke-width="2"/><path d="M10 1v15L1 1z" fill="#1E2322"/></svg>First floor<i>+ 6.40</i></p></div>
+
+<section class="floor" id="telly" data-n="1" aria-labelledby="h-telly"><i class="rwall"></i><i class="skirt"></i>
+  <div class="in">
+    <h2 id="h-telly" class="onwall">Something on the telly.</h2>
+    <div class="set"><div class="tube"><video id="trailer" controls playsinline preload="none" poster="media/trailer.jpg" src="media/trailer.mp4" aria-label="Trailer for Down by Friday, 35 seconds, filmed in the game, with music and no speech"></video><button type="button" class="play big" id="playtrailer" hidden><b>Watch the trailer</b><i>35 seconds, with sound</i></button></div>
+      <div class="knobs" aria-hidden="true"><i></i><i></i><span></span></div></div>
+  </div>
+</section>
+
+<div class="slab"><p class="mark"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 1h18L10 16z" fill="none" stroke="#1E2322" stroke-width="2"/><path d="M10 1v15L1 1z" fill="#1E2322"/></svg>Ground floor<i>&plusmn; 0.00</i></p></div>
+
+<section class="floor" id="dockets" data-n="G" aria-labelledby="h-dockets"><i class="rwall"></i><i class="skirt"></i>
+  <div class="in">
+    <div class="board wide"><h2 id="h-dockets">Sign for a copy.</h2><p>It is free. No account, no adverts, nothing to buy. The one in your browser is the whole game as well.</p><p><a class="play" href="play/"><b>Play</b><i>Nothing to install</i></a></p></div>
+    <ul class="dockets">
+      <li data-os="windows"><article><p class="head"><b>Halloran &amp; Daughter</b><span>Goods out</span></p><h3>Windows</h3><dl><div><dt>Fits</dt><dd>Windows 10 and 11, 64-bit</dd></div><div><dt>Weighs</dt><dd data-size="windows">about a barrowful</dd></div><div><dt>Form</dt><dd>zip, version <span data-version>1.0.0</span></dd></div></dl><a class="take" data-file="windows" href="https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.0/down-by-friday-1.0.0-windows.zip">Download for Windows</a><details><summary>If Windows objects</summary><p>Right-click the zip, choose Extract All, and start the game from the new folder. The first time, a blue box may say Windows protected your PC, because the game has no paid certificate. Click More info, then Run anyway.</p></details></article></li>
+      <li data-os="mac"><article><p class="head"><b>Halloran &amp; Daughter</b><span>Goods out</span></p><h3>Mac</h3><dl><div><dt>Fits</dt><dd>Apple silicon, M1 or newer</dd></div><div><dt>Weighs</dt><dd data-size="mac">about a barrowful</dd></div><div><dt>Form</dt><dd>zip, version <span data-version>1.0.0</span></dd></div></dl><a class="take" data-file="mac" href="https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.0/down-by-friday-1.0.0-mac.zip">Download for Mac</a><details><summary>If the Mac objects</summary><p>Open the app once. macOS will say it could not verify it, because the game has no paid certificate. Click Done. Then go to System Settings, Privacy &amp; Security, scroll down, and click Open Anyway. You only do this once.</p></details></article></li>
+      <li data-os="linux"><article><p class="head"><b>Halloran &amp; Daughter</b><span>Goods out</span></p><h3>Linux</h3><dl><div><dt>Fits</dt><dd>64-bit x86</dd></div><div><dt>Weighs</dt><dd data-size="linux">about a barrowful</dd></div><div><dt>Form</dt><dd>zip, version <span data-version>1.0.0</span></dd></div></dl><a class="take" data-file="linux" href="https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.0/down-by-friday-1.0.0-linux.zip">Download for Linux</a><details><summary>If nothing happens</summary><p>Unzip it and start the file ending in <code>.x86_64</code>. If it will not start, your unzip tool dropped the permission: run <code>chmod +x *.x86_64</code> in that folder and try again.</p></details></article></li>
+      <li data-os="android"><article><p class="head"><b>Halloran &amp; Daughter</b><span>Goods out</span></p><h3>Android</h3><dl><div><dt>Fits</dt><dd>64-bit phones and tablets</dd></div><div><dt>Weighs</dt><dd data-size="android">about a barrowful</dd></div><div><dt>Form</dt><dd>apk, version <span data-version>1.0.0</span></dd></div></dl><a class="take" data-file="android" href="https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.0/down-by-friday-1.0.0-android.apk">Download for Android</a><details><summary>If the phone objects</summary><p>Open the file once it has downloaded. Android will ask whether your browser is allowed to install apps. Allow it, go back, and tap Install. You can switch the permission off again afterwards.</p></details></article></li>
+    </ul>
+    <p class="sums"><a href="https://github.com/nearbycoder/down-by-friday/releases/latest">All files and their checksums</a>. On an iPhone or iPad, play it in the browser.</p>
+  </div>
+</section>
+
+<div class="slab"><p class="mark"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 1h18L10 16z" fill="none" stroke="#1E2322" stroke-width="2"/><path d="M10 1v15L1 1z" fill="#1E2322"/></svg>Cellar<i>- 2.60</i></p></div>
+</main>
+
+<footer class="floor" id="cellar" data-n="C"><i class="rwall"></i>
+  <div class="in">
+    <div class="board"><h2>Who did this</h2><p>Made by <a href="https://github.com/nearbycoder">Josh Hamilton</a>. The code, the models and the sound were made with Claude and <a href="https://github.com/anomalyco/bloodshot">bloodshot</a>. It runs on Unity 7. The structures are worked out by a solver written for this game.</p><p>It is open source, under the MIT licence: <a href="https://github.com/nearbycoder/down-by-friday">the code</a>, <a href="https://github.com/nearbycoder/down-by-friday/blob/main/CREDITS.md">full credits</a>, <a href="https://github.com/nearbycoder/down-by-friday/issues">report a fault</a>.</p></div>
+    <a class="eight" href="https://nearbycoder.github.io/numbers-go-up/"><b>Numbers Go Up</b><span>This is one of eight games made at the same time. The other seven are mostly still standing.</span><i>See all eight</i></a>
+    <p class="bottom"><span id="bill">That is the ground. It was here when we arrived, and it is staying.</span> <button type="button" id="putback" hidden>Put the bricks back</button></p>
+  </div>
+</footer>
+<script src="main.js" defer></script>
+</body>
+</html>

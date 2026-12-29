@@ -1,0 +1,104 @@
+/// The colour shop: every surface in Down by Friday is painted here, texel by texel, from tileable noise.
+/// One texel answers with its colour (sRGB), its height in millimetres, how rough it is, and one extra number (metal, or how much light gets through).
+/// Normals and dirt in the corners are worked out afterwards from the height, so everything agrees with everything.
+namespace bloodshot.dbf_surfaces
+
+@derive(Copy) pub struct Px { pub c: bloodshot.V3 = bloodshot.V3 { x: 0.8, y: 0.8, z: 0.8 }, pub h: f32 = 0.0, pub ro: f32 = 0.6, pub ao: f32 = 1.0, pub a: f32 = 0.0 }
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+pub fn hx(c: u32) -> bloodshot.V3 { v(((c >> 16u32) & 255u32).to_f32() / 255.0, ((c >> 8u32) & 255u32).to_f32() / 255.0, (c & 255u32).to_f32() / 255.0) }
+pub fn mn(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+pub fn mx(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+pub fn sat(x: f32) -> f32 { mx(0.0, mn(1.0, x)) }
+pub fn ab(x: f32) -> f32 { if x < 0.0 { -x } else { x } }
+pub fn fl(x: f32) -> f32 { std.f32.floor(x) }
+pub fn fr(x: f32) -> f32 { x - std.f32.floor(x) }
+pub fn sn(x: f32) -> f32 { std.f32.sin(x) }
+pub fn cs(x: f32) -> f32 { std.f32.cos(x) }
+pub fn sq(x: f32) -> f32 { std.f32.sqrt(mx(0.0, x)) }
+pub fn hy(x: f32, y: f32) -> f32 { std.f32.sqrt(x * x + y * y) }
+pub fn pw(x: f32, k: f32) -> f32 { std.f32.pow(mx(0.0, x), k) }
+pub fn ex(x: f32) -> f32 { std.f32.exp(x) }
+/// Smooth step from a to b, either way round.
+pub fn ss(a: f32, b: f32, x: f32) -> f32 { let t = sat((x - a) / (b - a)); t * t * (3.0 - 2.0 * t) }
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+pub fn mc(a: bloodshot.V3, b: bloodshot.V3, t: f32) -> bloodshot.V3 { v(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t) }
+pub fn mulc(a: bloodshot.V3, b: bloodshot.V3) -> bloodshot.V3 { v(a.x * b.x, a.y * b.y, a.z * b.z) }
+pub fn gray(x: f32) -> bloodshot.V3 { v(x, x, x) }
+pub const TAU: f32 = 6.2831853
+
+/// Whole numbers in, one big scrambled number out.
+@inline pub fn hh(x: i32, y: i32, s: u32) -> u32 {
+    let h = x.to_u32().wrapping_mul(0x8DA6B343u32) ^ y.to_u32().wrapping_mul(0xD8163841u32) ^ s.wrapping_mul(0xCB1AB31Fu32)
+    h = (h ^ (h >> 15u32)).wrapping_mul(0x85EBCA6Bu32); h = (h ^ (h >> 13u32)).wrapping_mul(0xC2B2AE35u32); h ^ (h >> 16u32)
+}
+@inline pub fn md(i: i32, p: i32) -> i32 { let r = i % p; if r < 0i32 { r + p } else { r } }
+/// A number 0..1 that belongs to a cell.
+@inline pub fn rn(x: i32, y: i32, s: u32) -> f32 { (hh(x, y, s) & 0xFFFFFFu32).to_f32() / 16777216.0 }
+
+@inline priv fn slope(h: u32, dx: f32, dy: f32) -> f32 { ((h & 0xFFFFu32).to_f32() / 32768.0 - 1.0) * dx + ((h >> 16u32).to_f32() / 32768.0 - 1.0) * dy }
+/// Who a brick or a board is: ask it for any number of 0..1 traits.
+@derive(Copy) pub struct Who { pub x: i32, pub y: i32, pub s: u32 }
+@inline pub fn Who.n(w: Who, k: u32) -> f32 { rn(w.x, w.y, w.s + k) }
+
+/// Tileable gradient noise, about -1..1. u and w are 0..1 over the tile, px and py say how many bumps fit.
+@inline pub fn pn(u: f32, w: f32, px: i32, py: i32, s: u32) -> f32 {
+    let x = u * px.to_f32(); let y = w * py.to_f32(); let xf = fl(x); let yf = fl(y); let fx = x - xf; let fy = y - yf
+    let x0 = md(xf.to_i32(), px); let y0 = md(yf.to_i32(), py); let x1 = if x0 + 1i32 == px { 0i32 } else { x0 + 1i32 }; let y1 = if y0 + 1i32 == py { 0i32 } else { y0 + 1i32 }
+    let a = hh(x0, y0, s); let b = hh(x1, y0, s); let c = hh(x0, y1, s); let d = hh(x1, y1, s)
+    let q = fx * fx * fx * (fx * (fx * 6.0 - 15.0) + 10.0); let r = fy * fy * fy * (fy * (fy * 6.0 - 15.0) + 10.0)
+    let t = mix(slope(a, fx, fy), slope(b, fx - 1.0, fy), q); let m = mix(slope(c, fx, fy - 1.0), slope(d, fx - 1.0, fy - 1.0), q)
+    mix(t, m, r) * 1.7
+}
+/// Several sizes of it at once.
+pub fn fb(u: f32, w: f32, px: i32, py: i32, oct: u32, s: u32) -> f32 {
+    let k = 1.0f32; let o = 0.0f32; let x = px; let y = py
+    for i in 0u32..oct { o += k * pn(u, w, x, y, s + i * 101u32); k *= 0.5; x *= 2i32; y *= 2i32 }
+    o * 0.82
+}
+/// Sharp crests, 0..1.
+pub fn rg(u: f32, w: f32, px: i32, py: i32, oct: u32, s: u32) -> f32 {
+    let k = 1.0f32; let o = 0.0f32; let t = 0.0f32; let x = px; let y = py
+    for i in 0u32..oct { let n = 1.0 - ab(pn(u, w, x, y, s + i * 101u32)) * 1.6; let m = sat(n); o += k * m * m; t += k; k *= 0.5; x *= 2i32; y *= 2i32 }
+    o / t
+}
+
+/// The nearest of the scattered points: how far, how far from the border with the next one (cell units), whose it is, and where it lies from here.
+@derive(Copy) pub struct Cell { pub d: f32, pub e: f32, pub id: f32, pub id2: f32, pub dx: f32, pub dy: f32 }
+pub fn wo(u: f32, w: f32, px: i32, py: i32, s: u32) -> Cell {
+    let x = u * px.to_f32(); let y = w * py.to_f32(); let xf = fl(x); let yf = fl(y); let fx = x - xf; let fy = y - yf; let ix = xf.to_i32(); let iy = yf.to_i32()
+    let b1 = 9.0f32; let bx = 0.0f32; let by = 0.0f32; let who = 0u32
+    for j in 0i32..5i32 { for i in 0i32..5i32 {
+        let h = hh(md(ix + i - 2i32, px), md(iy + j - 2i32, py), s)
+        let dx = (i - 2i32).to_f32() + (h & 0xFFFFu32).to_f32() / 65536.0 - fx; let dy = (j - 2i32).to_f32() + (h >> 16u32).to_f32() / 65536.0 - fy
+        let r = dx * dx + dy * dy; if r < b1 { b1 = r; bx = dx; by = dy; who = h }
+    } }
+    let e = 9.0f32
+    for j in 0i32..5i32 { for i in 0i32..5i32 {
+        let h = hh(md(ix + i - 2i32, px), md(iy + j - 2i32, py), s)
+        let dx = (i - 2i32).to_f32() + (h & 0xFFFFu32).to_f32() / 65536.0 - fx; let dy = (j - 2i32).to_f32() + (h >> 16u32).to_f32() / 65536.0 - fy
+        let qx = dx - bx; let qy = dy - by; let l = qx * qx + qy * qy
+        if l > 0.0001 { let m = ((dx + bx) * qx + (dy + by) * qy) * 0.5 / std.f32.sqrt(l); if m < e { e = m } }
+    } }
+    let q = hh((who & 0x7FFFFFu32).to_i32(), 7i32, s + 5u32)
+    Cell { d: std.f32.sqrt(b1), e, id: (q & 0xFFFFu32).to_f32() / 65536.0, id2: (q >> 16u32).to_f32() / 65536.0, dx: bx, dy: by }
+}
+/// Random short strokes: 1 on the stroke, 0 off it. `keep` is the share of cells that have one, len is in cells, wide too. ang < 0 means any way.
+pub fn strokes(u: f32, w: f32, p: i32, s: u32, keep: f32, len: f32, wide: f32, ang: f32) -> f32 {
+    let x = u * p.to_f32(); let y = w * p.to_f32(); let ix = fl(x).to_i32(); let iy = fl(y).to_i32(); let o = 0.0f32
+    for j in 0i32..3i32 { for i in 0i32..3i32 {
+        let cx = ix + i - 1i32; let cy = iy + j - 1i32; let mxx = md(cx, p); let my = md(cy, p)
+        if rn(mxx, my, s) < keep {
+            let a = if ang < 0.0 { rn(mxx, my, s + 1u32) * TAU } else { ang + (rn(mxx, my, s + 1u32) - 0.5) * 0.35 }
+            let qx = x - cx.to_f32() - rn(mxx, my, s + 2u32); let qy = y - cy.to_f32() - rn(mxx, my, s + 3u32)
+            let l = len * (0.35 + 0.65 * rn(mxx, my, s + 4u32)); let c = cs(a); let d = sn(a); let along = qx * c + qy * d; let side = qy * c - qx * d + 0.12 * along * along * (rn(mxx, my, s + 5u32) - 0.5)
+            let k = sat(1.0 - ab(along) / l); if k > 0.0 { o = mx(o, (1.0 - ss(0.3, 1.0, ab(side) / (wide * (0.3 + 0.7 * k)))) * sat(k * 4.0) * (0.4 + 0.6 * rn(mxx, my, s + 6u32))) }
+        }
+    } }
+    o
+}
+/// Wandering cracks: distance to the nearest one in cells, broken up by a second noise so that they start and stop. Bigger = further away.
+pub fn crack(u: f32, w: f32, p: i32, s: u32, wander: f32, gone: f32) -> f32 {
+    let k = wander / p.to_f32(); let a = u + k * fb(u, w, p * 2i32, p * 2i32, 4u32, s + 31u32); let b = w + k * fb(u, w, p * 2i32, p * 2i32, 4u32, s + 57u32)
+    wo(a, b, p, p, s).e + mx(0.0, pn(u, w, p, p, s + 77u32) + gone) * 0.35
+}

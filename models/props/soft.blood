@@ -1,0 +1,108 @@
+/// Things you can sit, lie or wash in: sculpted.
+namespace bloodshot.dbf
+
+@derive(Copy)
+pub enum Kind { Chair, Seat, Pillow, Teddy, Scatter, Loo, Basin }
+@derive(Copy)
+pub struct Lump { pub k: Kind, pub w: f32 = 0.45, pub h: f32 = 0.475, pub n: f32 = 1.0 }
+priv fn dimple(x: f32, y: f32, r: f32) -> f32 { ramp(r, 0.0, v(x, y, 0.0).length()) }
+impl bloodshot.SdfField for Lump {
+    fn dist(f: Lump, q: bloodshot.V3) -> f32 {
+        let m = v(ab(q.x), q.y, q.z); let w = f.w; let h = f.h
+        match f.k {
+            .Chair => {
+                let base = rbox(q, v(0.0, -h + 0.215, 0.0), v(w - 0.05, 0.105, 0.37), 0.025)
+                let qb = v(q.x, q.y - 0.018 * cs(q.x * 1.5 / w), q.z + 0.235 + 0.20 * (q.y + h - 0.40)); let hh = (2.0 * h - 0.24) * 0.5; let back = rbox(qb, v(0.0, h - 0.018 - hh, 0.0), v(w - 0.10, hh, 0.092), 0.075)
+                let step = 0.170f32; let gx = q.x / step + 0.5; let cx = (gx - std.f32.floor(gx) - 0.5) * step; let inb = ramp(w - 0.13, w - 0.19, m.x)
+                back = back + 0.020 * inb * ramp(0.0, 0.05, qb.z) * (dimple(cx, q.y - h + 0.16, 0.060) + dimple(cx, q.y - h + 0.31, 0.060))
+                let ay = -h + 0.545; let arm = rbox(m, v(w - 0.095, -h + 0.32, 0.03), v(0.072, 0.215, 0.365), 0.025); let roll = cut(cap(m, v(w - 0.092, ay, -0.30), v(w - 0.092, ay - 0.012, 0.50), 0.092, 0.092), q.z - 0.405, 0.022); roll = cut(roll, -q.z - 0.34, 0.03)
+                arm = un(arm, roll, 0.014); let d = un(base, back, 0.02); un(d, arm, 0.012)
+            },
+            .Seat => {
+                let cw = (w - 0.172) / f.n; let mxx = if f.n > 1.5 { m.x - cw } else { q.x }; let sag = 0.030 * dimple(mxx - 0.03, (q.z - 0.06) * 0.9, 0.24)
+                let c = rbox(v(mxx, q.y + 0.10 * mxx * mxx - 0.014, q.z), v(0.0, -h + 0.392, 0.065), v(cw - 0.004, 0.082, 0.345), 0.050); c + sag
+            },
+            .Pillow => { let c = 1.0 - 0.55 * mx(ab(q.x) / 0.21, ab(q.z) / 0.33); ell(q, v(0.0, 0.0, 0.0), v(0.235, 0.085, 0.36)) * 0.5 + 0.5 * rbox(q, v(0.0, 0.0, 0.0), v(0.205, 0.02 + 0.055 * mx(0.0, c), 0.33), 0.02) + 0.018 * dimple(q.x - 0.02, q.z, 0.16) + 0.004 * sn(q.x * 34.0 + q.z * 21.0) },
+            .Scatter => { let e = mx(ab(q.x), ab(q.y)); let t = 0.075 * ramp(0.23, 0.02, e) + 0.006; let r = rbox(q, v(0.0, 0.0, 0.0), v(0.20 + 0.10 * q.y * q.y, 0.20 + 0.10 * q.x * q.x, t), 0.006); r * 0.7 },
+            .Teddy => {
+                let d = ell(q, v(0.0, 0.0, 0.0), v(0.075, 0.088, 0.066)); d = un(d, q.sub(v(0.0, 0.128, 0.012)).length() - 0.066, 0.012); d = un(d, ell(m, v(0.052, 0.184, 0.004), v(0.026, 0.026, 0.014)), 0.008); d = un(d, ell(q, v(0.0, 0.112, 0.072), v(0.027, 0.022, 0.024)), 0.010)
+                d = un(d, cap(m, v(0.066, 0.045, 0.012), v(0.110, -0.030, 0.050), 0.027, 0.025), 0.012); un(d, cap(m, v(0.045, -0.062, 0.03), v(0.082, -0.070, 0.125), 0.033, 0.034), 0.012)
+            },
+            .Loo => {
+                // a pan like an egg on a waisted foot
+                let z = q.z - 0.10; let y = q.y + 0.425; let t = mx(0.0, mn(1.0, y / 0.40)); let wide = 0.105 + 0.085 * ramp(0.30, 1.0, t) + 0.03 * ramp(0.12, 0.0, t); let long = 0.150 + 0.110 * ramp(0.25, 1.0, t) + 0.04 * ramp(0.12, 0.0, t); let zz = z - 0.03 * t
+                let r = v(q.x / wide, 0.0, zz / long).length(); let d = mx((r - 1.0) * wide * 0.85, mx(y - 0.395, -y)); d = un(d, rbox(q, v(0.0, -0.235, -0.10), v(0.10, 0.19, 0.16), 0.05), 0.05)
+                let rim = v((v(q.x / 0.178, 0.0, (z - 0.03) / 0.250).length() - 1.0) * 0.178, (y - 0.385), 0.0).length() - 0.022; d = un(d, rim, 0.02)
+                let hole = mx((v(q.x / 0.140, 0.0, (z - 0.035) / 0.205).length() - 1.0) * 0.14, 0.20 - y); cut(d, -hole, 0.02)
+            },
+            .Basin => {
+                let y = q.y - 0.45; let top = rbox(q, v(0.0, 0.330, 0.0), v(0.298, 0.075, 0.225), 0.055); top = un(top, ell(q, v(0.0, 0.26, 0.0), v(0.22, 0.15, 0.17)), 0.05); top = cut(top, q.y - 0.395 + 0.02 * ramp(-0.08, -0.12, q.z) * 0.0, 0.012)
+                let bowl = ell(q, v(0.0, 0.400, 0.035), v(0.225, 0.125, 0.145)); top = cut(top, -bowl, 0.018); let back = rbox(q, v(0.0, 0.405, -0.205), v(0.292, 0.045, 0.020), 0.015); top = un(top, back, 0.012)
+                let r = v(q.x, 0.0, (q.z + 0.03) * 1.05).length(); let t = q.y + 0.45; let ped = r - (0.085 + 0.055 * ramp(0.12, 0.0, t) + 0.045 * ramp(0.50, 0.75, t)); ped = ped + 0.004 * cs(std.f32.atan2(q.x, q.z) * 8.0); ped = mx(ped * 0.9, mx(-t, t - 0.75)); un(top, ped, 0.03) + y * 0.0
+            },
+        }
+    }
+}
+priv fn castor(mut w: bloodshot.Mesh3D, mut b: bloodshot.Mesh3D, x: f32, y: f32, z: f32) { turned(mut w, [p(0.0, 0.115), p(0.032, 0.115), p(0.034, 0.090), p(0.022, 0.078), p(0.027, 0.060), p(0.018, 0.030), p(0.0, 0.030)], 10u32, v(x, y, z)); cone(mut b, v(x - 0.012, y + 0.016, z), v(x + 0.012, y + 0.016, z), 0.016, 0.016, 10u64); bx(mut b, x - 0.016, y + 0.014, z - 0.006, x + 0.016, y + 0.036, z + 0.006, 0.0) }
+priv fn cloth(q: bloodshot.V3, n: bloodshot.V3, w: f32, h: f32, shade: u32, sun: u32) -> u32 {
+    let m = ab(q.x); let f = fuzz(q, 8.0) * 0.5 + 0.5; let g = fuzz(q, 31.0) * 0.5 + 0.5; let y = q.y + h
+    let deep = 0.55 * ramp(0.05, 0.0, ab(m - (w - 0.172))) * ramp(0.34, 0.42, y) * ramp(0.54, 0.48, y) + 0.45 * ramp(0.05, 0.0, ab(y - 0.315)) * ramp(w - 0.14, w - 0.20, m) + 0.60 * ramp(0.24, 0.10, y) + (if n.y < -0.4 { 0.5 } else { 0.0 })
+    let grease = 0.45 * f * ramp(0.10, 0.0, ab(m - w + 0.092)) * ramp(0.62, 0.66, y) * ramp(0.10, 0.36, q.z) + 0.30 * f * ramp(0.20, 0.0, v(m * 0.8, q.y - h + 0.12, 0.0).length()) * ramp(-0.1, -0.2, q.z)
+    let pale = ramp(0.25, 1.0, n.y) * 0.34 * (0.5 + 0.5 * f); let a = deep + grease + 0.12 * g
+    if a > pale { ink(shade, a) } else { ink(sun, pale) }
+}
+/// Armchair (1 seat) or sofa (2 seats): the same frame, stretched.
+priv fn seating(name: str, w: f32, h: f32, n: f32, tint: str, shade: u32, sun: u32, keep: u64) -> Model {
+    let m = Model { name: name.clone() }; let f = Lump { k: .Chair, w, h, n }; let s = Lump { k: .Seat, w, h, n }
+    m.dyed("root", "fabric#$tint", carve(f, v(-w - 0.04, -h, -0.52), v(w + 0.04, h + 0.05, 0.46), 0.022, keep), |q, n| cloth(q, n, w, h, shade, sun)); m.dyed("root", "fabric#$tint", carve(s, v(-w, -h + 0.27, -0.33), v(w, -h + 0.53, 0.46), 0.022, 300u64 * n.to_u64()), |q, n| cloth(q, n, w, h, shade, sun))
+    let wood = mesh(); let br = mesh(); for x in [-w + 0.10, w - 0.10] { for z in [-0.30f32, 0.33f32] { castor(mut wood, mut br, x, -h, z) } }; m.old("timber_varnish#D8B49A", move wood, -h, 0u32, 0.8); m.add("root", "brass#FFFFFF", move br)
+    // piping round the front of each arm and along the cushions
+    let cord = mesh(); for x in [-w + 0.092, w - 0.092] { let c: Vec<bloodshot.V3> = []; for i in 0..9 { let a = -0.75 + i.to_f32() / 8.0 * (3.14159 + 1.5); c.push(v(x + cs(a) * 0.080, -h + 0.533 + sn(a) * 0.080, 0.402)) }; let q: Vec<bloodshot.V3> = []; q.push(v(x + 0.062, -h + 0.13, 0.392)); for a in c { q.push(a) }; q.push(v(x - 0.062, -h + 0.13, 0.392)); hose(mut cord, q.view_of(), 0.0065, 0.0065, 5u64, 26u64) }
+    let cw = (w - 0.172) / n; for i in 0..n.to_u64() { let c = if n > 1.5 { (i.to_f32() * 2.0 - 1.0) * cw } else { 0.0 }; for yy in [0.340f32, 0.442f32] { let q: Vec<bloodshot.V3> = []; for k in 0..9 { let x = c + (cw - 0.022) * (k.to_f32() / 4.0 - 1.0); q.push(meet(s, v(x, -h + yy - 0.10 * (x - c) * (x - c), 0.7), v(0.0, 0.0, -1.0), 0.001)) }; hose(mut cord, q.view_of(), 0.0060, 0.0060, 5u64, 8u64) } }
+    m.dyed("root", "fabric#E8D9B4", move cord, |q, n| ink(shade, 0.35 + 0.25 * fuzz(q, 12.0)))
+    let pegs = mesh(); let step = 0.170f32; for i in 0..(w * 2.0 / step).to_u64() + 1 { let x = (i.to_f32() - std.f32.floor(w / step)) * step; if ab(x) < w - 0.17 { for dy in [0.16f32, 0.31f32] { let c = meet(f, v(x, h - dy, 0.5), v(0.0, 0.0, -1.0), 0.0); cone(mut pegs, c.sub(v(0.0, 0.0, 0.010)), c.add(v(0.0, 0.0, 0.008)), 0.015, 0.008, 6u64) } } }; m.dyed("root", "leather#7A4A2E", move pegs, |q, n| ink(GRIME, 0.3))
+    m
+}
+priv fn drape(f: Lump, x0: f32, x: f32, a: f32, up: f32) -> bloodshot.V3 { let cy = f.h - 0.22; let skew = 0.10 * (x - x0) + 0.012 * sn(x * 40.0); let r = v(0.0, cs(a + skew), sn(a + skew)); let c = v(x + 0.02 * sn(a * 3.0), cy, -0.25 - 0.20 * (cy + f.h - 0.40)); meet(f, c.add(r.mul(0.60)), r.mul(-1.0), 0.010 + up + 0.004 * sn(x * 55.0 + a * 4.0)) }
+/// A crocheted throw of coloured squares, laid over a chair back: found by feeling for the chair all the way round it.
+priv fn throw_over(mut m: Model, f: Lump, x0: f32, x1: f32, a0: f32, a1: f32, nx: u64, na: u64) {
+    let hue = ["C8482E", "E0A53A", "3E7C74", "D98A94", "5A6FA0", "E8DCC0"]; let under = mesh(); let cs_: Vec<bloodshot.Mesh3D> = []; for i in 0..6 { cs_.push(mesh()) }; let mid = mesh()
+    put(mut under, sheet(nx * 2, na * 2, true, 80.0, |u, t| drape(f, x0, x0 + (x1 - x0) * u, a0 + (a1 - a0) * t, 0.0)), here())
+    for i in 0..nx { for j in 0..na {
+        let pick = (i * 2 + j * 5 + i * i * j) % 5; let g = 0.09f32; for (k, up) in [(0u64, 0.005f32), (1, 0.009)] { let e = if k == 0 { g } else { 0.32 }; let s = sheet(1u64, 1u64, false, 80.0, |u, t| drape(f, x0, x0 + (x1 - x0) * (i.to_f32() + e + (1.0 - 2.0 * e) * u) / nx.to_f32(), a0 + (a1 - a0) * (j.to_f32() + e + (1.0 - 2.0 * e) * t) / na.to_f32(), up)); if k == 0 { put(mut cs_[pick], s, here()) } else { put(mut cs_[(if (i + j) % 2 == 0 { 5u64 } else { (pick + 2) % 5 })], s, here()) } }
+    } }
+    put(mut mid, under, here()); m.dyed("root", "fabric#EDE3CB", move mid, |q, n| ink(GRIME, 0.12 + 0.10 * fuzz(q, 14.0))); for i in 0..6 { let c = mesh(); put(mut c, cs_[i], here()); m.dyed("root", "fabric#${hue[i]}", move c, |q, n| ink(0xF0E6D0u32, 0.10 + 0.12 * fuzz(q, 11.0))) }
+    let fr = mesh(); for i in 0..14 { let x = x0 + (x1 - x0) * (i.to_f32() + 0.5) / 14.0; let a = drape(f, x0, x, a0, 0.004); strut(mut fr, a, a.add(v(0.006 * sn(i.to_f32() * 2.0), -0.045, 0.006)), 0.009, 0.004) }; m.dyed("root", "fabric#EDE3CB", move fr, |q, n| ink(GRIME, 0.18))
+}
+pub fn armchair() -> Model {
+    let m = seating("armchair", 0.45, 0.475, 1.0, "C0653A", 0x3A1A14u32, 0xEBC08Cu32, 1150u64); throw_over(mut m, Lump { k: .Chair, w: 0.45, h: 0.475 }, -0.27, 0.16, 1.45, -1.15, 4u64, 5u64); m
+}
+pub fn sofa() -> Model {
+    let m = seating("sofa", 0.95, 0.425, 2.0, "5E8577", 0x16282Au32, 0xC9D6B8u32, 1050u64)
+    let c = carve(Lump { k: .Scatter }, v(-0.25, -0.25, -0.12), v(0.25, 0.25, 0.12), 0.026, 190u64); let a = mesh(); put(mut a, c, turn(v(0.42, 0.25, 0.9), -32.0, v(-0.56, 0.175, 0.040))); m.dyed("root", "fabric#E3A93C", move a, |q, n| ink(0x7A3A18u32, 0.15 + 0.40 * ramp(0.4, -0.6, n.y) + 0.45 * ramp(0.25, 0.75, sn((q.x + q.y) * 60.0)))); let b = mesh(); put(mut b, c, turn(v(0.5, -0.1, -0.7), 26.0, v(0.60, 0.165, 0.035))); m.dyed("root", "fabric#C9553F", move b, |q, n| ink(0x3A1414u32, 0.12 + 0.40 * ramp(0.4, -0.6, n.y)))
+    // yesterday's paper, left open on the seat
+    let np = mesh(); put(mut np, sheet(6u64, 2u64, true, 60.0, |u, t| v((u - 0.5) * 0.40, 0.020 * ab(cs(u * 3.14159 * 2.0)) + 0.012 * sn(t * 3.0), (0.5 - t) * 0.27)), turn(Y(), 22.0, v(0.05, 0.062, 0.13))); m.dyed("root", "paper#F0E9D6", move np, |q, n| ink(0x4A4640u32, 0.18 + 0.30 * ramp(0.2, 0.9, sn(q.z * 190.0))))
+    m
+}
+priv fn quilt(path: [bloodshot.V3], u: f32, t: f32, up: f32) -> bloodshot.V3 { let x0 = -0.44f32; let x1 = 0.940f32; let q = along(path, t); let hang = ramp(0.0, -0.33, q.y); let wv = sn(u * 47.0 + 0.8 * sn(u * 13.0)) * hang; let out = if q.z > 0.0 { 1.0f32 } else { -1.0f32 }; let lump = 0.045 * ramp(0.20, 0.0, v((u - 0.42) * 0.55, q.z * 0.8 - 0.02, 0.0).length()) + 0.055 * ramp(0.10, 0.0, v((u - 0.90) * 1.38, q.z * 0.55, 0.0).length()); v(x0 + (x1 - x0) * u, q.y + 0.018 * hang * sn(u * 21.0) + (up + lump) * ramp(-0.05, 0.02, q.y), q.z + out * (0.018 * wv + up * ramp(0.02, -0.05, q.y))) }
+pub fn bed() -> Model {
+    let m = Model { name: "bed" }; let i_ = mesh(); let br = mesh(); let b = -0.5f32; let zz = 0.42f32
+    for (x, top) in [(-0.965f32, 0.40f32), (0.965, 0.10)] {
+        for z in [-zz, zz] { stick(mut i_, v(x, b + 0.03, z), v(x, top, z), 0.021); turned(mut br, [p(0.0, 0.0), p(0.030, 0.0), p(0.030, 0.012), p(0.014, 0.020), p(0.014, 0.030), p(0.034, 0.052), p(0.034, 0.068), p(0.018, 0.088), p(0.0, 0.096)], 10u32, v(x, top, z)); turned(mut br, [p(0.021, -0.012), p(0.030, -0.008), p(0.030, 0.008), p(0.021, 0.012)], 10u32, v(x, top - 0.10, z)); turned(mut i_, [p(0.0, 0.0), p(0.026, 0.0), p(0.030, 0.02), p(0.020, 0.045), p(0.0, 0.045)], 10u32, v(x, b, z)) }
+        for y in [top - 0.07, -0.16f32] { stick(mut i_, v(x, y, -zz), v(x, y, zz), 0.012) }; for k in 0..5 { let z = -0.28 + 0.14 * k.to_f32(); if k % 2 == 0 { cone(mut br, v(x, -0.16, z), v(x, top - 0.07, z), 0.008, 0.008, 6u64) } else { cone(mut i_, v(x, -0.16, z), v(x, top - 0.07, z), 0.008, 0.008, 6u64) } }
+        if top > 0.3 { hose(mut i_, [v(x, top - 0.07, -zz), v(x, top + 0.05, -0.22), v(x, top + 0.085, 0.0), v(x, top + 0.05, 0.22), v(x, top - 0.07, zz)], 0.012, 0.012, 6u64, 12u64) }
+    }
+    for z in [-zz, zz] { bx(mut i_, -0.955, -0.235, z - 0.012, 0.955, -0.185, z + 0.012, 0.0) }; m.dyed("root", "iron_cast#C8D0D6", move i_, |q, n| used(q, n, b, 0x6A3A20u32, 0u32, 1.1)); m.add("root", "brass#FFFFFF", move br)
+    let mt = mesh(); puffy(mut mt, v(0.0, -0.105, 0.0), v(1.88, 0.18, 0.86), 0.045, 2u64); m.dyed("root", "fabric#EADFC6", move mt, |q, n| ink(0x5A6A86u32, 0.10 + 0.55 * ramp(0.4, 0.9, sn(q.x * 52.0)) * ramp(0.9, 0.5, ab(n.y))))
+    // the quilt: a path over the bed from hem to hem, cut into puffed patches
+    let path = [v(0.0, -0.335, 0.492), v(0.0, -0.200, 0.468), v(0.0, -0.055, 0.462), v(0.0, 0.006, 0.415), v(0.0, 0.020, 0.250), v(0.0, 0.022, 0.0), v(0.0, 0.020, -0.250), v(0.0, 0.006, -0.415), v(0.0, -0.055, -0.462), v(0.0, -0.200, -0.468), v(0.0, -0.320, -0.490)]
+    let nu = 9u64; let nt = 9u64; let pal = ["C4573E", "E7D3A6", "4E7F86", "E0A347", "D7959A"]; let ps: Vec<bloodshot.Mesh3D> = []; for i in 0..5 { ps.push(mesh()) }
+    let base = sheet(18u64, 18u64, true, 80.0, |u, t| quilt(path, u, t, 0.0)); m.dyed("root", "fabric#7A3B34", move base, |q, n| ink(0x201410u32, 0.35))
+    for i in 0..nu { for j in 0..nt { let k = (i * 2 + j * 3 + (i * j) / 2) % 5; let g = 0.035f32; put(mut ps[k], sheet(2u64, 2u64, false, 80.0, |u, t| { let uu = (i.to_f32() + g + (1.0 - 2.0 * g) * u) / nu.to_f32(); let tt = (j.to_f32() + g + (1.0 - 2.0 * g) * t) / nt.to_f32(); quilt(path, uu, tt, 0.005 + 0.011 * sn(u * 3.14159) * sn(t * 3.14159)) }), here()) } }
+    for i in 0..5 { let c = mesh(); put(mut c, ps[i], here()); m.dyed("root", "fabric#${pal[i]}", move c, |q, n| { let g = fuzz(q, 40.0) * 0.5 + 0.5; let dots = ramp(0.55, 0.8, sn(q.x * 110.0) * sn((q.y + q.z) * 110.0)); ink(if i % 2 == 0 { 0xF4E8CCu32 } else { 0x6A3428u32 }, 0.08 + 0.12 * g + 0.45 * dots) }) }
+    // turned-down sheet and the pillow with somebody's bear on it
+    let sh = sheet(3u64, 14u64, true, 80.0, |u, t| { let q = along(path, 0.10 + 0.80 * t); let s = quilt(path, 0.0, 0.10 + 0.80 * t, 0.012 + 0.010 * sn(u * 3.14)); v(-0.50 + 0.14 * u + 0.010 * sn(t * 20.0), s.y + 0.006 * sn(u * 9.0 + t * 12.0) + q.y * 0.0, s.z) }); m.dyed("root", "fabric#F4EFE4", move sh, |q, n| ink(0x8A94A8u32, 0.10 + 0.18 * fuzz(q, 12.0)))
+    let pl = mesh(); put(mut pl, carve(Lump { k: .Pillow }, v(-0.27, -0.13, -0.40), v(0.27, 0.13, 0.40), 0.030, 260u64), turn(Z(), -14.0, v(-0.70, 0.055, 0.0))); m.dyed("root", "fabric#F2EBDD", move pl, |q, n| ink(0x7F8FB0u32, 0.10 + 0.30 * ramp(0.5, 0.9, sn(q.z * 90.0))))
+    let td = mesh(); put(mut td, carve(Lump { k: .Teddy }, v(-0.16, -0.13, -0.10), v(0.16, 0.23, 0.18), 0.020, 330u64), turn(Y(), 28.0, v(-0.60, 0.215, 0.16))); m.dyed("root", "fabric#B98548", move td, |q, n| ink(0x5A3416u32, 0.12 + 0.25 * fuzz(q, 40.0) + 0.3 * ramp(0.2, -0.8, n.y))); let ey = mesh(); for x in [-0.024f32, 0.024] { let t = turn(Y(), 28.0, v(-0.60, 0.215, 0.16)); ball(mut ey, t.point(v(x, 0.142, 0.072)), 0.008, 6u32) }; let t = turn(Y(), 28.0, v(-0.60, 0.215, 0.16)); ball(mut ey, t.point(v(0.0, 0.118, 0.096)), 0.010, 6u32); m.add("root", "rubber#201A18", move ey)
+    m
+}

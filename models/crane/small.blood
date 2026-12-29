@@ -1,0 +1,21 @@
+/// Small things: the mug, the radio, Maureen's tea urn.
+namespace bloodshot.dbf
+
+/// A white enamel mug with a blue rim and tea in it. Origin at the bottom centre.
+pub fn mug() -> Model {
+    let m = Model { name: "mug" }
+    let c = lathe([p(0.0, 0.004), p(0.036, 0.004), p(0.04, 0.0), p(0.044, 0.004), p(0.045, 0.012), p(0.045, 0.088), p(0.047, 0.092), p(0.0455, 0.0955), p(0.042, 0.092), p(0.041, 0.02), p(0.036, 0.012), p(0.0, 0.012)], 32u32)
+    m.dyed("body", "enamel#F2EFE4", move c, |q, n| if q.y > 0.089 { ink(0x1E3A6Bu32, 0.95) } else { ink(0x6A5236u32, 0.35 * ramp(0.05, 0.0, q.y) + 0.18 * mx(0.0, fuzz(q, 60.0))) })
+    let h = mesh(); pipe(mut h, [v(0.043, 0.078, 0.0), v(0.066, 0.08, 0.0), v(0.077, 0.06, 0.0), v(0.072, 0.036, 0.0), v(0.043, 0.026, 0.0)], 0.0058, 0.0052, 8, 24)
+    m.dyed("body", "enamel#F2EFE4", move h, |q, n| ink(0x1E3A6Bu32, 0.95 * ramp(0.068, 0.074, q.x)))
+    let t = mesh(); cone(mut t, v(0.0, 0.074, 0.0), v(0.0, 0.0775, 0.0), 0.0408, 0.0408, 24); m.add("body", "enamel#8A4B22", move t)
+    m
+}
+/// Maureen's voice: a green leatherette portable with a brass dial, a handle and an aerial. Origin at the bottom centre, 0.30 wide.
+pub fn radio() -> Model {
+    let m = Model { name: "radio" }; let c = mesh(); put(mut c, bloodshot.Mesh3D.slab_segs(v(0.30, 0.19, 0.085), 0.022, 3u32), at(0.0, 0.103, 0.0)); m.dyed("root", "leather#2F6B58", move c, |q, n| over(ink(0xB9A27Au32, ramp(0.9, 0.7, mx(ab(n.x), mx(ab(n.y), ab(n.z)))) * 0.5 * ramp(-0.2, 0.7, fuzz(q, 40.0))), ink(0x15241Eu32, 0.35 * ramp(0.05, 0.0, q.y))))
+    let f = mesh(); bx(mut f, -0.135, 0.028, 0.040, 0.135, 0.178, 0.047, 0.004); m.dyed("root", "enamel#EFE3C4", move f, |q, n| ink(0x8A6A3Cu32, 0.2 + 0.2 * fuzz(q, 30.0))); let g = mesh(); for i in 0..11 { let y = 0.040 + 0.0125 * i.to_f32(); bx(mut g, -0.125, y, 0.046, 0.022, y + 0.0055, 0.0505, 0.0) }; m.metal("brass#E8D2A0", move g, 0.4)
+    let b = mesh(); bx(mut b, -0.127, 0.036, 0.0455, 0.024, 0.176, 0.0475, 0.0); m.add("root", "fabric#3A2A1C", move b); let d = mesh(); wheelz(mut d, [p(0.0, 0.0), p(0.041, 0.0), p(0.041, 0.006), p(0.037, 0.008), p(0.0, 0.008)], 28u32, v(0.080, 0.128, 0.046)); m.add("root", "paper#FFE2A6+0.9", move d); let k = mesh(); hoop(mut k, v(0.080, 0.128, 0.053), Z(), 0.041, 0.004, 28u64, 6u64); for (x, r) in [(0.050f32, 0.013f32), (0.082, 0.013), (0.112, 0.013)] { wheelz(mut k, [p(0.0, 0.0), p(r, 0.0), p(r * 1.05, 0.004), p(r * 0.9, 0.015), p(0.0, 0.017)], 16u32, v(x, 0.056, 0.047)) }; strut(mut k, v(0.080, 0.128, 0.056), v(0.103, 0.146, 0.056), 0.003, 0.002)
+    pipe(mut k, [v(-0.125, 0.19, 0.0), v(-0.123, 0.222, 0.0), v(-0.09, 0.236, 0.0), v(0.09, 0.236, 0.0), v(0.123, 0.222, 0.0), v(0.125, 0.19, 0.0)], 0.0065, 0.0065, 7u64, 30u64); tube(mut k, v(0.132, 0.19, -0.03), v(0.215, 0.47, -0.05), 0.0028, 6u64); tube(mut k, v(0.132, 0.19, -0.03), v(0.170, 0.318, -0.039), 0.0042, 6u64); turned(mut k, [p(0.0, -0.006), p(0.006, 0.0), p(0.0, 0.006)], 8u32, v(0.215, 0.472, -0.05)); m.metal("brass#F0E0B8", move k, 0.35)
+    let t = mesh(); bx(mut t, -0.115, 0.183, 0.0432, -0.045, 0.193, 0.0436, 0.0); m.add("root", "paper#F2E9D2", move t); m
+}

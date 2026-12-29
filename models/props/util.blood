@@ -1,0 +1,52 @@
+/// Tools the furniture shares: dirt and wear, small hardware, and a few ways of laying cloth.
+namespace bloodshot.dbf
+
+pub const GRIME: u32 = 0x3E3022u32
+pub const BRASSY: str = "brass#FFFFFF"
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+pub fn here() -> bloodshot.Transform3D { at(0.0, 0.0, 0.0) }
+pub fn X() -> bloodshot.V3 { v(1.0, 0.0, 0.0) }
+pub fn Y() -> bloodshot.V3 { v(0.0, 1.0, 0.0) }
+pub fn Z() -> bloodshot.V3 { v(0.0, 0.0, 1.0) }
+/// A box from its corners.
+pub fn bx(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32, r: f32) { bar(mut m, v(x0, y0, z0), v(x1, y1, z1), r) }
+/// Years of use. Dirt gathers low down, underneath and in patches; edges (bevelled ones) are rubbed to the colour underneath. `lo` is where the floor is. edge = 0 for turned and soft things.
+pub fn used(q: bloodshot.V3, n: bloodshot.V3, lo: f32, dirt: u32, edge: u32, k: f32) -> u32 {
+    let big = mx(ab(n.x), mx(ab(n.y), ab(n.z))); let f = fuzz(q, 6.3) * 0.5 + 0.5; let g = fuzz(v(q.z + 0.3, q.x, q.y), 21.0) * 0.5 + 0.5
+    let low = ramp(0.42, 0.0, q.y - lo); let a = 0.05 + 0.46 * low * (0.35 + 0.65 * f) + 0.26 * f * g + (if n.y < -0.5 { 0.34 } else { 0.0 }) + (if n.z < -0.5 { 0.10 } else { 0.0 })
+    let w = ramp(0.985, 0.80, big) * (0.18 + 0.72 * g * g)
+    if edge != 0u32 && w > a * 0.6 { return ink(edge, w * k) }
+    ink(dirt, a * k)
+}
+pub fn Model.old(mut m: Model, mat: str, move mesh: bloodshot.Mesh3D, lo: f32, edge: u32, k: f32) { m.dyed("root", mat, move mesh, |q, n| used(q, n, lo, GRIME, edge, k)) }
+/// Turned on the lathe and set down at a place.
+pub fn turned(mut m: bloodshot.Mesh3D, pr: [bloodshot.Profile3D], n: u32, c: bloodshot.V3) { put(mut m, lathe(pr, n), at(c.x, c.y, c.z)) }
+/// Turned, then laid over so that its axis points along +Z (towards the player).
+pub fn knob(mut m: bloodshot.Mesh3D, pr: [bloodshot.Profile3D], n: u32, c: bloodshot.V3) { put(mut m, lathe(pr, n), turn(X(), 90.0, c)) }
+/// A smooth pipe through a row of points, `about` this many rings in all.
+pub fn hose(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r0: f32, r1: f32, sides: u64, about: u64) { let k = (about + pts.len / 2) / (pts.len - 1); pipe(mut m, pts, r0, r1, sides, if k < 1 { 1u64 } else { k }) }
+/// A thin round bar.
+pub fn stick(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r: f32) { cone(mut m, a, b, r, r, if r > 0.018 { 9u64 } else if r > 0.005 { 7u64 } else { 4u64 }) }
+/// A round door or drawer knob on a face looking along +Z.
+pub fn pull(mut m: bloodshot.Mesh3D, x: f32, y: f32, z: f32, r: f32) { knob(mut m, [p(0.0, 0.0), p(r * 0.9, 0.0), p(r * 0.45, r * 0.35), p(r * 0.45, r * 0.8), p(r, r * 1.3), p(r * 0.8, r * 1.9), p(0.0, r * 2.05)], 10u32, v(x, y, z)) }
+/// A bail handle: a bar that hangs from two studs.
+pub fn bail(mut m: bloodshot.Mesh3D, x: f32, y: f32, z: f32, w: f32, r: f32) { hose(mut m, [v(x - w * 0.5, y, z), v(x - w * 0.5, y - 0.004, z + r * 4.0), v(x - w * 0.36, y - r * 3.0, z + r * 5.0), v(x + w * 0.36, y - r * 3.0, z + r * 5.0), v(x + w * 0.5, y - 0.004, z + r * 4.0), v(x + w * 0.5, y, z)], r, r, 5u64, 12u64); box_c(mut m, v(x, y, z + 0.001), v(w * 1.25, r * 6.0, 0.004), 0.0) }
+pub fn hoop(mut m: bloodshot.Mesh3D, c: bloodshot.V3, axis: bloodshot.V3, big: f32, small: f32, n: u64, k: u64) { let t = bloodshot.mesh_torus(big, small, n, k); let q = if ab(axis.y) > 0.5 { at(c.x, c.y, c.z) } else if ab(axis.z) > 0.5 { turn(X(), 90.0, c) } else { turn(Z(), 90.0, c) }; put(mut m, t, q) }
+pub fn screw(mut m: bloodshot.Mesh3D, x: f32, y: f32, z: f32, r: f32) { cone(mut m, v(x, y, z - 0.001), v(x, y, z + r * 0.6), r, r * 0.8, 6u64) }
+pub fn quad(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) { flat3(mut m, a, b, c); flat3(mut m, a, c, d) }
+/// A flat sheet facing +Z.
+pub fn card(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, x1: f32, y1: f32, z: f32) { quad(mut m, v(x0, y0, z), v(x1, y0, z), v(x1, y1, z), v(x0, y1, z)) }
+/// A frame of four bars round an opening, facing +Z.
+pub fn frame(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, x1: f32, y1: f32, w: f32, z0: f32, z1: f32, r: f32) { bx(mut m, x0, y0, z0, x0 + w, y1, z1, r); bx(mut m, x1 - w, y0, z0, x1, y1, z1, r); bx(mut m, x0 + w, y0, z0, x1 - w, y0 + w, z1, r); bx(mut m, x0 + w, y1 - w, z0, x1 - w, y1, z1, r) }
+/// A raised panel with sloping sides, facing +Z.
+pub fn field(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, x1: f32, y1: f32, s: f32, z0: f32, z1: f32) {
+    let a = v(x0, y0, z0); let b = v(x1, y0, z0); let c = v(x1, y1, z0); let d = v(x0, y1, z0); let e = v(x0 + s, y0 + s, z1); let f = v(x1 - s, y0 + s, z1); let g = v(x1 - s, y1 - s, z1); let h = v(x0 + s, y1 - s, z1)
+    quad(mut m, e, f, g, h); quad(mut m, a, b, f, e); quad(mut m, b, c, g, f); quad(mut m, c, d, h, g); quad(mut m, d, a, e, h)
+}
+/// Rounded box that is soft all over.
+pub fn puffy(mut m: bloodshot.Mesh3D, c: bloodshot.V3, s: bloodshot.V3, r: f32, n: u64) { put(mut m, bloodshot.Mesh3D.slab_segs(s, r, n), at(c.x, c.y, c.z)) }
+pub fn ball(mut m: bloodshot.Mesh3D, c: bloodshot.V3, r: f32, n: u32) { let q: Vec<bloodshot.Profile3D> = []; let e = if n < 7u32 { 4u64 } else { 6u64 }; for i in 0..(e + 1) { let a = i.to_f32() / e.to_f32() * 3.14159 - 1.5708; q.push(p(if i == 0 || i == e { 0.0 } else { r * cs(a) }, r * sn(a))) }; put(mut m, lathe_raw(q.view_of(), n), at(c.x, c.y, c.z)) }
+/// Where a straight line first meets a field.
+pub fn meet<F: bloodshot.SdfField>(f: F, a: bloodshot.V3, dir: bloodshot.V3, proud: f32) -> bloodshot.V3 { let t = 0.0f32; for i in 0..60 { let e = f.dist(a.add(dir.mul(t))) - proud; if e < 0.0004 { break }; t += e * 0.8; if t > 3.0 { break } }; a.add(dir.mul(t)) }
+/// Words standing on a wall that faces +Z, centred on x with their feet at y.
+pub fn words(mut m: bloodshot.Mesh3D, s: str, h: f32, deep: f32, x: f32, y: f32, z: f32) { put(mut m, text(s, h, deep, 0.0), at(x, y, z + deep * 0.5)) }

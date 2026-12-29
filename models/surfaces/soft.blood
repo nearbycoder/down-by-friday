@@ -1,0 +1,88 @@
+/// Cloth, leather, rubber, paper, and what lies on the ground.
+namespace bloodshot.dbf_surfaces
+
+/// A heavy twill, 128 ends to the tile, with a few soft folds in it.
+pub fn cloth(u: f32, w: f32) -> Px {
+    let s = 4600u32; let g0 = fb(u, w, 3i32, 3i32, 4u32, s); let g1 = fb(u, w, 20i32, 20i32, 4u32, s + 1u32); let g2 = fb(u, w, 200i32, 200i32, 2u32, s + 2u32)
+    let x = u * 128.0 + 0.35 * fb(u, w, 9i32, 9i32, 2u32, s + 3u32); let y = w * 128.0 + 0.35 * fb(u, w, 9i32, 9i32, 2u32, s + 4u32); let i = md(fl(x).to_i32(), 128i32); let j = md(fl(y).to_i32(), 128i32); let fx = fr(x) - 0.5; let fy = fr(y) - 0.5
+    let k = md(i + j, 4i32); let warp = k < 2i32; let run = if warp { (k.to_f32() + (fy + 0.5) - 1.0) } else { ((k - 2i32).to_f32() + (fx + 0.5) - 1.0) }
+    let across = if warp { fx } else { fy }; let slub = 1.0 + 0.35 * pn(u, w, if warp { 128i32 } else { 9i32 }, if warp { 9i32 } else { 128i32 }, s + 5u32); let dome = sq(1.0 - sat(3.4 * across * across / slub)) * (1.0 - 0.45 * run * run); let yarn = if warp { rn(i, 1i32, s + 6u32) } else { rn(j, 2i32, s + 6u32) }
+    let ply = 0.5 + 0.5 * sn((if warp { y } else { x }) * TAU * 1.5 + across * 9.0); let fold = rg(u + 0.05 * g0, w + 0.05 * g0, 4i32, 2i32, 2u32, s + 7u32); let wear = ss(0.1, 0.8, fb(u, w, 5i32, 5i32, 5u32, s + 8u32)); let o = Px {}
+    o.h = 1.5 * dome + 0.18 * ply * dome + 3.0 * (fold - 0.5) + 1.0 * g0 + 0.12 * g2 + 0.4 * (yarn - 0.5) - 0.4 * wear * dome
+    let t = 0.86 * (0.62 + 0.38 * dome) * (1.0 + 0.13 * (yarn - 0.5) + 0.05 * g2 + (if warp { 0.035 } else { -0.035 })) + 0.05 * wear; o.c = mulc(gray(t), v(1.0, 0.99, 0.965)); o.c = mc(o.c, v(0.62, 0.56, 0.46), 0.35 * ss(0.35, 0.85, fb(u, w, 6i32, 6i32, 5u32, s + 9u32)))
+    o.ro = 0.90 - 0.16 * dome * (if warp { 1.0 } else { 0.4 }) - 0.18 * wear + 0.05 * g1; o.a = 0.28 + 0.20 * (1.0 - dome) + 0.1 * wear; o
+}
+
+pub fn hide(u: f32, w: f32) -> Px {
+    let s = 4800u32; let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 22i32, 22i32, 4u32, s + 1u32); let g2 = fb(u, w, 170i32, 170i32, 2u32, s + 2u32)
+    let a = u + 0.0035 * fb(u, w, 60i32, 60i32, 2u32, s + 3u32); let b = w + 0.0035 * fb(u, w, 60i32, 60i32, 2u32, s + 4u32); let c1 = wo(a, b, 74i32, 74i32, s + 5u32); let pebble = ss(0.0, 0.30, c1.e); let fine = wo(a, b, 150i32, 150i32, s + 6u32)
+    // Creases gather where it bends: long valleys, thin and close together there, none elsewhere.
+    let bend = ss(-0.05, 0.6, pn(u, w, 3i32, 3i32, s + 7u32)); let q = u + 0.06 * g0; let z = w + 0.05 * fb(u, w, 5i32, 5i32, 3u32, s + 8u32); let r1 = 1.0 - ss(0.0, 0.16, ab(pn(q, z, 4i32, 15i32, s + 9u32))); let r2 = 1.0 - ss(0.0, 0.14, ab(pn(q, z, 7i32, 34i32, s + 10u32))); let cr = mx(r1 * (0.35 + 0.65 * bend), 0.6 * r2 * bend)
+    let scuff = ss(0.25, 0.8, fb(u, w, 6i32, 6i32, 5u32, s + 11u32) + 0.15 * g2); let scr = strokes(u, w, 10i32, s + 12u32, 0.4, 0.8, 0.014, -1.0); let o = Px {}
+    o.h = 0.42 * pebble * (1.0 - 0.5 * scuff) + 0.10 * ss(0.0, 0.3, fine.e) + 1.0 * g0 + 0.25 * g1 - 1.5 * cr - 0.25 * scr; let t = 0.80 + 0.05 * g0 + 0.04 * g1 + 0.05 * (c1.id - 0.5) - 0.22 * (1.0 - pebble) * (1.0 - 0.4 * scuff) - 0.24 * cr + 0.10 * scuff + 0.1 * scr; o.c = mulc(gray(t), v(1.0, 0.97, 0.93))
+    o.ro = 0.34 + 0.20 * (1.0 - pebble) + 0.30 * scuff + 0.10 * g1 + 0.18 * cr + 0.2 * scr - 0.06 * g0; o.a = 0.0; o
+}
+
+pub fn rubber(u: f32, w: f32) -> Px {
+    let s = 5200u32; let g0 = fb(u, w, 4i32, 4i32, 5u32, s); let g1 = fb(u, w, 26i32, 26i32, 4u32, s + 1u32); let g2 = fb(u, w, 180i32, 180i32, 2u32, s + 2u32); let spark = wo(u, w, 130i32, 130i32, s + 3u32); let c = crack(u, w, 26i32, s + 4u32, 0.35, 0.12); let perish = (1.0 - ss(0.0, 0.06, c)) * ss(0.0, 0.5, g0)
+    let scuff = mx(strokes(u, w, 7i32, s + 5u32, 0.6, 0.9, 0.05, 0.3), 0.7 * strokes(u, w, 22i32, s + 6u32, 0.35, 0.9, 0.05, 0.2)) * sat(0.6 + g2); let bloom = ss(0.0, 0.8, fb(u, w, 6i32, 6i32, 5u32, s + 7u32)); let nub = wo(u, w, 75i32, 75i32, s + 8u32); let nb = 1.0 - ss(0.1, 0.45, nub.d); let o = Px {}
+    let t = 0.74 + 0.04 * g0 + 0.03 * g1 + 0.03 * g2 + 0.10 * bloom + 0.14 * scuff - 0.36 * perish; o.c = mulc(gray(t), v(1.0, 0.99, 0.97)); if spark.id < 0.05 { o.c = mc(o.c, gray(0.95), 0.4 * (1.0 - ss(0.1, 0.4, spark.d))) }
+    o.h = 0.32 * nb + 0.4 * g0 + 0.16 * g1 + 0.12 * g2 - 0.8 * perish - 0.15 * scuff; o.ro = 0.58 + 0.20 * bloom + 0.14 * scuff - 0.10 * nb + 0.10 * g1 + 0.10 * g2 + 0.15 * perish; o
+}
+
+/// Crumpled once and flattened again.
+pub fn paper(u: f32, w: f32) -> Px {
+    let s = 5400u32; let g0 = fb(u, w, 3i32, 3i32, 4u32, s); let g1 = fb(u, w, 24i32, 24i32, 4u32, s + 1u32); let g2 = fb(u, w, 190i32, 190i32, 2u32, s + 2u32); let h = 0.0f32; let line = 0.0f32
+    let a = u + 0.012 * g1; let b = w + 0.012 * fb(u, w, 24i32, 24i32, 3u32, s + 3u32)
+    for (p, k, t) in [(4i32, 5.0f32, 11u32), (9i32, 2.4f32, 23u32), (19i32, 1.0f32, 37u32)] { let c = wo(a, b, p, p, s + t); h += k * (c.dx * (c.id - 0.5) + c.dy * (c.id2 - 0.5)); line = mx(line, (1.0 - ss(0.0, 0.035, c.e)) * (0.35 + 0.65 * ab(c.id - 0.5) * 2.0) * (if p == 19i32 { 0.5 } else { 1.0 })) }
+    let hair = strokes(u, w, 40i32, s + 4u32, 0.5, 0.9, 0.035, -1.0); let fox = wo(u + 0.01 * g1, w + 0.01 * g1, 15i32, 15i32, s + 5u32); let fo = if fox.id < 0.22 { ss(0.08 + 0.26 * fox.id2, 0.02, fox.d + 0.05 * g2) } else { 0.0 }; let age = ss(-0.1, 0.8, fb(u, w, 4i32, 4i32, 5u32, s + 6u32)); let o = Px {}
+    o.h = h * 0.55 + 0.35 * line + 0.05 * g2 + 0.05 * hair + 0.3 * g0; o.c = mc(v(0.93, 0.915, 0.875), v(0.85, 0.79, 0.68), 0.75 * age).mul(1.0 + 0.02 * g2 + 0.03 * g1); o.c = mc(o.c, v(0.63, 0.44, 0.27), 0.42 * fo); o.c = mc(o.c, v(0.68, 0.62, 0.54), 0.35 * line); o.c = mc(o.c, v(0.80, 0.76, 0.68), 0.3 * hair)
+    o.ro = 0.80 + 0.07 * g2 + 0.08 * g1 - 0.14 * age + 0.08 * line; o.a = 0.52 - 0.15 * age - 0.15 * line; o
+}
+
+/// Wet road: stones in tar, poured seams, water lying in the low places.
+pub fn asphalt(u: f32, w: f32) -> Px {
+    let s = 5600u32; let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 22i32, 22i32, 4u32, s + 1u32); let g2 = fb(u, w, 200i32, 200i32, 2u32, s + 2u32); let a = u + 0.0012 * g2; let c1 = wo(a, w, 118i32, 118i32, s + 3u32); let c2 = wo(a, w, 200i32, 200i32, s + 4u32)
+    let big = c1.id < 0.62; let dome = if big { ss(0.0, 0.22, c1.e) * (1.0 - 0.35 * c1.d * c1.d) } else { 0.55 * ss(0.0, 0.25, c2.e) }; let who = if big { c1.id2 } else { c2.id2 }; let lost = ss(0.2, 0.7, fb(u, w, 9i32, 9i32, 5u32, s + 5u32))
+    let sm = crack(u, w, 2i32, s + 6u32, 0.45, -0.3); let seam = 1.0 - ss(0.012, 0.020, sm + 0.004 * g1); let cr = crack(u, w, 7i32, s + 7u32, 0.4, 0.10); let fis = (1.0 - ss(0.004, 0.022, cr)) * (1.0 - seam); let o = Px {}
+    o.h = 2.6 * dome * (1.0 - 0.5 * lost) - 1.6 * lost + 2.0 * g0 + 0.5 * g1 + 0.35 * g2; o.h = mix(o.h, 2.2 + 2.0 * g0 + 0.25 * g1, seam); o.h -= 4.0 * fis
+    let st = mc(mc(hx(0x4A4A4Cu32), hx(0x77756Fu32), who), hx(0x8D8171u32), if who > 0.86 { 0.8 } else { 0.0 }); let tar = hx(0x232325u32); let wore = sat(0.55 + 0.5 * g0 + 0.3 * g1); o.c = mc(tar, st, dome * (0.45 + 0.5 * wore)).mul(1.0 + 0.10 * g2); o.c = mc(o.c, hx(0x6E675Bu32), 0.28 * ss(0.1, 0.8, g1 - g0) * (1.0 - dome)); o.c = mc(o.c, hx(0x141416u32), 0.92 * seam); o.c = mc(o.c, hx(0x101010u32), 0.8 * fis)
+    let film = ss(0.5, -0.9, o.h * 0.22 + 0.9 * fb(u, w, 4i32, 4i32, 4u32, s + 8u32)) * (1.0 - 0.6 * seam); let damp = sat(0.35 + 0.8 * film); o.c = o.c.mul(1.0 - 0.38 * damp); o.ro = mix(0.80 + 0.10 * g2 - 0.10 * dome, 0.34, seam); o.ro = mix(o.ro, 0.055, film); o.h = mix(o.h, -0.6 + 0.3 * o.h, 0.75 * film); o
+}
+
+pub fn earth(u: f32, w: f32) -> Px {
+    let s = 5800u32; let g0 = fb(u, w, 4i32, 4i32, 5u32, s); let g1 = fb(u, w, 18i32, 18i32, 5u32, s + 1u32); let g2 = fb(u, w, 120i32, 120i32, 3u32, s + 2u32); let a = u + 0.008 * g1; let b = w + 0.008 * fb(u, w, 18i32, 18i32, 4u32, s + 3u32)
+    let c1 = wo(a, b, 26i32, 26i32, s + 4u32); let c2 = wo(a, b, 62i32, 62i32, s + 5u32); let clod = mx(0.0, 0.55 - c1.d) * 13.0 * (0.4 + c1.id) + mx(0.0, 0.5 - c2.d) * 5.0 * c2.id2; let o = Px {}; o.h = 3.6 * g0 + 2.4 * g1 + 1.1 * g2 + clod - 3.0
+    let t = sat(0.42 + 0.28 * g0 + 0.26 * g1 + 0.18 * g2 + 0.025 * clod); o.c = mc(mc(hx(0x38281Bu32), hx(0x6E5338u32), ss(0.0, 0.6, t)), hx(0x9A7B55u32), ss(0.55, 1.0, t)); o.ro = 0.90 + 0.06 * g2 - 0.32 * ss(0.1, 0.7, -g0 + 0.2 * g1)
+    let p = wo(u, w, 15i32, 15i32, s + 6u32); let q = wo(u + 0.003 * g1, w, 40i32, 40i32, s + 7u32)
+    for (c, keep, big, hi) in [(q, 0.24f32, 0.40f32, 5.0f32), (p, 0.22f32, 0.36f32, 13.0f32)] { if c.id < keep {
+        let r = big * (0.45 + 0.55 * c.id2); let an = c.id2 * 40.0; let ax = c.dx * cs(an) + c.dy * sn(an); let ay = c.dy * cs(an) - c.dx * sn(an); let d = mx(hy(ax * 0.78, ay * 1.15), mx(ab(ax * 0.6 + ay * 0.75), ab(ax * 0.7 - ay * 0.6)) * 1.12) / r + 0.10 * g1; let m = 1.0 - ss(0.90, 1.0, d)
+        if m > 0.0 { let col = mc(hx(0x8C857Au32), hx(0xB3A48Cu32), fr(c.id2 * 7.3)); if fr(c.id2 * 13.7) < 0.25 { col = hx(0x9C5A40u32) }; o.c = mc(o.c, col.mul(1.0 + 0.14 * g2 + 0.10 * g1), m); o.h = mix(o.h, o.h * 0.35 + hi * r * 2.0 * sq(1.0 - sat(d * d * 0.9)), m); o.ro = mix(o.ro, 0.66 + 0.12 * g2, m) }
+    } }
+    let clump = ss(-0.05, 0.45, fb(u, w, 5i32, 5i32, 4u32, s + 8u32)); if clump > 0.0 { for (n, k) in [(34i32, 20u32), (46i32, 40u32), (58i32, 60u32)] { let g = strokes(u + 0.004 * g1, w, n, s + k, 0.75 * clump, 1.5, 0.085, -1.0); if g > 0.12 { let m = ss(0.12, 0.3, g); let hue = pn(u, w, 30i32, 30i32, s + k + 9u32); o.c = mc(o.c, mc(hx(0x5E6B2Eu32), hx(0xA39A55u32), sat(0.4 + hue)).mul(0.65 + 0.5 * g), m); o.h += 5.0 * g; o.ro = mix(o.ro, 0.62, m) } } }
+    o
+}
+
+/// One layer of leaves. Every cell throws one down; where two overlap, the later one lies on top.
+@derive(Copy) pub struct Leaf { pub on: f32, pub h: f32, pub rib: f32, pub id: f32, pub id2: f32, pub t: f32 }
+pub fn leaf_layer(u: f32, w: f32, p: i32, s: u32, size: f32, keep: f32) -> Leaf {
+    let x = u * p.to_f32(); let y = w * p.to_f32(); let ix = fl(x).to_i32(); let iy = fl(y).to_i32(); let top = -1.0f32; let o = Leaf { on: 0.0, h: 0.0, rib: 0.0, id: 0.0, id2: 0.0, t: 0.0 }
+    for j in 0i32..5i32 { for i in 0i32..5i32 {
+        let cx = ix + i - 2i32; let cy = iy + j - 2i32; let a = md(cx, p); let b = md(cy, p); let ord = rn(a, b, s + 1u32); if ord > top && rn(a, b, s) < keep {
+            let ang = rn(a, b, s + 2u32) * TAU; let qx = x - cx.to_f32() - rn(a, b, s + 3u32); let qy = y - cy.to_f32() - rn(a, b, s + 4u32); let len = size * (0.65 + 0.35 * rn(a, b, s + 5u32)); let c = cs(ang); let d = sn(ang); let al = (qx * c + qy * d) / len; let si = (qy * c - qx * d) / len + 0.18 * al * al * (rn(a, b, s + 6u32) - 0.5) * 2.0; let t = al + 0.5
+            if t > 0.0 && t < 1.0 { let half = 0.30 * pw(sn(3.14159 * pw(t, 0.78)), 0.85) * (0.75 + 0.4 * rn(a, b, s + 7u32)) * (1.0 + 0.07 * sn(t * 70.0)); let e = half - ab(si)
+                if e > 0.0 { top = ord; let vein = 1.0 - ss(0.0, 0.022, ab(fr((t * 7.0) + ab(si) * -9.0) - 0.5) * 0.12); o = Leaf { on: ss(0.0, 0.025, e), h: 0.5 * ab(si) / 0.3 + 0.35 * sat(e * 9.0) + (al * (rn(a, b, s + 8u32) - 0.5) + ord * 0.6), rib: mx(1.0 - ss(0.006, 0.022, ab(si)), 0.45 * vein), id: rn(a, b, s + 9u32), id2: rn(a, b, s + 10u32), t } } }
+        }
+    } }
+    o
+}
+pub fn leaves(u: f32, w: f32) -> Px {
+    let s = 5900u32; let g0 = fb(u, w, 4i32, 4i32, 4u32, s); let g1 = fb(u, w, 40i32, 40i32, 3u32, s + 1u32); let o = Px { c: hx(0x1C2712u32).mul(1.0 + 0.3 * g1), h: -26.0 + 4.0 * g1, ro: 0.9, ao: 0.45, a: 0.1 }
+    for (p, size, keep, lift, k) in [(20i32, 1.5f32, 0.9f32, -17.0f32, 11u32), (18i32, 1.5f32, 0.80f32, -8.0f32, 31u32), (17i32, 1.45f32, 0.55f32, 2.0f32, 51u32)] {
+        let f = leaf_layer(u, w, p, s + k * 10u32, size, keep); if f.on > 0.0 {
+            let deep = 1.0 + lift * 0.022; let c = mc(hx(0x4C6B2Au32), hx(0x7F9A3Eu32), f.id); if f.id2 < 0.16 { c = mc(c, hx(0xA9A048u32), 0.7) }; if f.id2 > 0.95 { c = hx(0x8C6A38u32) }; c = c.mul(1.0 + 0.10 * g1 + 0.12 * g0 + 0.10 * (f.t - 0.5)); c = mc(c, hx(0xB4C07Au32), 0.45 * f.rib)
+            let h = lift + 6.5 * f.h - 0.8 * f.rib + 0.6 * g1; o.c = mc(o.c, c.mul(deep), f.on); o.h = mix(o.h, h, f.on); o.ro = mix(o.ro, 0.40 + 0.25 * f.id2 + 0.10 * g1 + 0.1 * f.rib, f.on); o.ao = mix(o.ao, sat(0.62 + 0.38 * (lift + 17.0) / 19.0), f.on); o.a = mix(o.a, 0.62 - 0.25 * f.rib, f.on)
+        }
+    }
+    o
+}

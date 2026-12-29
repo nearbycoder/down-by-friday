@@ -1,0 +1,82 @@
+/// dbf_surfaces bake <out> <previews> [layer ...]     paints layers, and a picture of each one repeated 2x2 with the sun low on the left
+/// dbf_surfaces extra <out> <previews> [name ...]     noise, dust, smoke, spark, caustics, ripples, clouds, broken edges, skies
+namespace bloodshot.dbf_surfaces
+
+/// name, metres to a tile, lowest and highest millimetre stored in the height map, how much the relief is exaggerated in the normal map
+pub struct Layer { pub name: str, pub size: f32, pub lo: f32, pub hi: f32, pub gain: f32 }
+priv fn ly(name: str, size: f32, lo: f32, hi: f32, gain: f32) -> Layer { Layer { name: name.clone(), size, lo, hi, gain } }
+pub fn layers() -> Vec<Layer> { [
+    ly("brick_red", 1.5, -9.0, 4.0, 0.9), ly("brick_stock", 1.5, -9.0, 4.0, 0.9), ly("brick_white", 1.5, -8.0, 4.0, 0.8), ly("plaster", 1.5, -3.0, 3.0, 1.5),
+    ly("timber_raw", 1.5, -7.0, 3.0, 1.0), ly("timber_varnish", 1.5, -1.0, 1.0, 1.3), ly("timber_paint", 1.5, -1.6, 1.2, 1.6), ly("concrete", 1.5, -8.0, 3.5, 1.0), ly("concrete_wet", 1.5, -8.0, 3.5, 0.9),
+    ly("steel_paint", 1.5, -1.0, 1.0, 2.2), ly("steel_rust", 1.5, -3.5, 3.5, 1.2), ly("steel_bare", 1.5, -0.6, 0.6, 1.8), ly("iron_cast", 1.5, -3.0, 2.5, 1.2), ly("brass", 1.5, -1.0, 1.0, 1.4),
+    ly("slate", 1.5, -7.0, 6.5, 0.8), ly("tile_clay", 1.5, -20.0, 28.0, 0.75), ly("stone", 1.5, -7.0, 4.0, 0.9), ly("marble", 1.5, -0.4, 0.3, 1.0), ly("enamel", 1.5, -1.4, 0.8, 1.5), ly("glass", 1.5, -0.8, 0.8, 1.0),
+    ly("fabric", 1.5, -4.0, 5.0, 0.8), ly("leather", 1.5, -3.0, 2.5, 1.0), ly("rubber", 1.5, -1.5, 1.5, 1.3), ly("paper", 1.5, -2.5, 2.5, 1.0),
+    ly("wall_floral", 1.2, -2.0, 1.5, 1.5), ly("wall_stripe", 1.2, -2.0, 1.5, 1.5), ly("wall_damask", 1.2, -2.0, 1.5, 1.5), ly("wall_nursery", 1.2, -2.0, 1.5, 1.5), ly("wall_tile", 1.2, -5.0, 2.5, 0.9),
+    ly("asphalt", 2.0, -7.0, 5.0, 0.9), ly("earth", 2.0, -14.0, 18.0, 0.8), ly("foliage", 2.0, -30.0, 14.0, 0.55),
+] }
+priv fn paint(n: str, u: f32, w: f32) -> Px {
+    if n == "brick_red" { return brick(u, w, 0u32) }; if n == "brick_stock" { return brick(u, w, 1u32) }; if n == "brick_white" { return brick(u, w, 2u32) }; if n == "plaster" { return plaster(u, w) }
+    if n == "concrete" { return concrete(u, w, false) }; if n == "concrete_wet" { return concrete(u, w, true) }
+    if n == "slate" { return slate(u, w) }; if n == "tile_clay" { return pantile(u, w) }; if n == "stone" { return ashlar(u, w) }; if n == "marble" { return marble(u, w) }; if n == "wall_tile" { return tiles(u, w) }
+    more(n, u, w)
+}
+
+pub fn u8of(x: f32) -> u8 { (sat(x) * 255.0 + 0.5).to_u8() }
+pub fn save(path: str, w: u64, h: u64, bpp: u64, b: Vec<u8>) needs { std.sys.Fs, std.sys.Stdio } {
+    let png = if bpp == 4 { bloodshot.measure.encode_png_rgba(w.to_u32(), h.to_u32(), b.view_of()) } else { bloodshot.measure.encode_png_rgb(w.to_u32(), h.to_u32(), b.view_of()) }
+    try { std.sys.Fs.write(path, png)? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") }
+}
+/// Dark where a point sits below its surroundings, looked at in four sizes.
+priv fn hollow(h: Vec<f32>, n: u64, mm: f32) -> Vec<f32> {
+    let o = Vec.filled<f32>(n * n, 1.0f32); let f = bloodshot.Field2D { w: n.to_u32(), h: n.to_u32(), data: h.clone() }
+    for (s, k) in [(1.2f32, 0.55f32), (3.0f32, 0.6f32), (8.0f32, 0.6f32), (22.0f32, 0.5f32)] { let b = f.blur_gaussian(s, .Repeat); let g = 1.0 / (mm * s * 1.1); for i in 0..o.len() { let q = (b.data[i] - h[i]) * g; o[i] = o[i] * (1.0 - k * sat(q)) * (1.0 + 0.10 * sat(-q)) } }
+    o
+}
+priv fn bake(l: Layer, out: str, prev: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let n = 512u64; let b = n * 2; let big = Vec.with_capacity<Px>(b * b); let bf = b.to_f32()
+    for y in 0..b { for x in 0..b { big.push(paint(l.name, (x.to_f32() + 0.5) / bf, (y.to_f32() + 0.5) / bf)) } }
+    let mm = l.size * 1000.0 / bf; let k = l.gain / (2.0 * mm)
+    let al: Vec<u8> = []; let no: Vec<u8> = []; let ma: Vec<u8> = []; let hs: Vec<f32> = []; let cs2: Vec<bloodshot.V3> = []; let ns: Vec<bloodshot.V3> = []; let rs: Vec<(f32, f32, f32)> = []
+    let lo = 1.0e9f32; let hi = -1.0e9f32
+    for y in 0..n { for x in 0..n {
+        let c = v(0.0, 0.0, 0.0); let h = 0.0f32; let r = 0.0f32; let a = 0.0f32; let ao = 0.0f32; let nn = v(0.0, 0.0, 0.0)
+        for j in 0..2 { for i in 0..2 {
+            let px = x * 2 + i; let py = y * 2 + j; let p = big[py * b + px]; c = c.add(p.c); h += p.h; r += sat(p.ro); a += p.a; ao += p.ao
+            let dx = (big[py * b + (px + 1) % b].h - big[py * b + (px + b - 1) % b].h) * k; let dy = (big[((py + 1) % b) * b + px].h - big[((py + b - 1) % b) * b + px].h) * k
+            let q = 1.0 / sq(1.0 + dx * dx + dy * dy); nn = nn.add(v(-dx * q, dy * q, q))
+        } }
+        let q = 1.0 / sq(nn.x * nn.x + nn.y * nn.y + nn.z * nn.z); nn = nn.mul(q); ns.push(nn); hs.push(h * 0.25); cs2.push(c.mul(0.25)); rs.push((r * 0.25, a * 0.25, ao * 0.25)); lo = mn(lo, h * 0.25); hi = mx(hi, h * 0.25)
+    } }
+    let oc = hollow(hs, n, mm * 2.0); let mean = v(0.0, 0.0, 0.0); let rl = 1.0f32; let rh = 0.0f32
+    for i in 0..n * n {
+        let c = cs2[i]; let m = ns[i]; let (r, a, ao) = rs[i]; mean = mean.add(c); rl = mn(rl, r); rh = mx(rh, r); oc[i] = sat(oc[i] * ao)
+        al.push(u8of(c.x)); al.push(u8of(c.y)); al.push(u8of(c.z)); no.push(u8of(m.x * 0.5 + 0.5)); no.push(u8of(m.y * 0.5 + 0.5)); no.push(u8of(m.z * 0.5 + 0.5))
+        ma.push(u8of(mx(0.03, r))); ma.push(u8of(oc[i])); ma.push(u8of((hs[i] - l.lo) / (l.hi - l.lo))); ma.push(u8of(a))
+    }
+    save("${out}/${l.name}_albedo.png", n, n, 3, al); save("${out}/${l.name}_normal.png", n, n, 3, no); save("${out}/${l.name}_mask.png", n, n, 4, ma)
+    let e = 1.0 / (n * n).to_f32(); std.sys.Stdio.eprintln("${l.name} size_m=${l.size} height_mm=$lo..$hi (kept ${l.lo}..${l.hi}) mean=${mean.x * e},${mean.y * e},${mean.z * e} rough=$rl..$rh")
+    if prev == "-" { return }
+    // The picture: a camera straight on, sun low from the upper left, a sky above and a street below for the shine.
+    let q = n * 2; let pv: Vec<u8> = []; let sun = norm(v(-0.66, 0.50, 0.56)); let metal = l.name == "steel_bare" || l.name == "brass" || l.name == "iron_cast" || l.name == "steel_rust" || l.name == "steel_paint"
+    for y in 0..q { for x in 0..q {
+        let i = (y % n) * n + x % n; let m = ns[i]; let c = lin(cs2[i]); let (r0, a0, _) = rs[i]; let r = mx(0.05, r0); let a = if metal { a0 } else { 0.0 }
+        let see = norm(v(-(x.to_f32() / q.to_f32() - 0.5) * 0.7, (y.to_f32() / q.to_f32() - 0.5) * 0.7, 1.0)); let nv = mx(0.05, dot(m, see)); let nl = sat(dot(m, sun)); let hf = norm(sun.add(see)); let nh = sat(dot(m, hf)); let vh = sat(dot(see, hf))
+        let f0 = mc(v(0.04, 0.04, 0.04), c, a); let al2 = pw(r, 4.0); let dd = nh * nh * (al2 - 1.0) + 1.0; let dgg = al2 / (3.14159 * dd * dd); let kk = (r + 1.0) * (r + 1.0) / 8.0; let vis = 0.25 / ((nv * (1.0 - kk) + kk) * (nl * (1.0 - kk) + kk)); let fre = pw(1.0 - vh, 5.0); let spec = mn(60.0, dgg * vis)
+        let ref = m.mul(2.0 * dot(m, see)).sub(see); let up = ref.y; let fe = pw(1.0 - nv, 5.0) * (1.0 - r * 0.7); let blur = 0.08 + r * 0.9
+        let win = ss(0.12 + blur * 0.4, -blur * 0.3, ab(ref.x - 0.25) - 0.10) * ss(0.12 + blur * 0.4, -blur * 0.3, ab(up - 0.18) - 0.14) * (1.0 - 0.75 * r); let env = mc(v(0.10, 0.085, 0.07), v(0.42, 0.52, 0.68), ss(-blur, blur, up)).add(gray(2.2 * win)).mul(oc[i])
+        let amb = mc(v(0.16, 0.14, 0.12), v(0.34, 0.42, 0.54), m.y * 0.5 + 0.5).mul(oc[i]); let sc = v(3.1, 2.65, 2.05)
+        let dif = mulc(c.mul(1.0 - a), amb.add(sc.mul(nl))); let sp = v(f0.x + (1.0 - f0.x) * fre, f0.y + (1.0 - f0.y) * fre, f0.z + (1.0 - f0.z) * fre).mul(spec * nl); let se = v(f0.x + (1.0 - f0.x) * fe, f0.y + (1.0 - f0.y) * fe, f0.z + (1.0 - f0.z) * fe).mul(1.0 - 0.5 * r)
+        let o = dif.add(mulc(sp, sc)).add(mulc(se, env)).mul(0.52); for t in [o.x, o.y, o.z] { pv.push(u8of(pw(sat((t * (2.51 * t + 0.03)) / (t * (2.43 * t + 0.59) + 0.14)), 1.0 / 2.2))) }
+    } }
+    save("${prev}/${l.name}.png", q, q, 3, pv)
+}
+pub fn dot(a: bloodshot.V3, b: bloodshot.V3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn norm(a: bloodshot.V3) -> bloodshot.V3 { a.mul(1.0 / sq(mx(1.0e-12, dot(a, a)))) }
+pub fn lin(c: bloodshot.V3) -> bloodshot.V3 { v(pw(c.x, 2.2), pw(c.y, 2.2), pw(c.z, 2.2)) }
+
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio, std.tasks.PoolTasks } {
+    let args = std.os.args(); if args.len() < 1 || args[0] == "list" { for l in layers() { std.sys.Stdio.eprintln(l.name.clone()) }; return 0u8 }
+    if args.len() < 4 { std.sys.Stdio.eprintln("dbf_surfaces bake|extra <out> <previews or -> <name ...>"); return 1u8 }
+    for i in 3..args.len() { if args[0] == "bake" { for l in layers() { if l.name == args[i] { bake(l, args[1].clone(), args[2].clone()) } } } else { extra(args[i].clone(), args[1].clone(), args[2].clone()) } }
+    0u8
+} }

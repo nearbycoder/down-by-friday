@@ -1,0 +1,72 @@
+/// Timber three ways, and the picker for everything that is not masonry. The grain runs across the tile (along U).
+namespace bloodshot.dbf_surfaces
+
+pub fn more(n: str, u: f32, w: f32) -> Px {
+    if n == "timber_raw" { return boards(u, w) }; if n == "timber_varnish" { return varnish(u, w) }; if n == "timber_paint" { return painted(u, w) }
+    if n == "steel_paint" { return coat(u, w) }; if n == "steel_rust" { return rust(u, w) }; if n == "steel_bare" { return bare(u, w) }; if n == "iron_cast" { return cast(u, w) }; if n == "brass" { return brass(u, w) }
+    if n == "enamel" { return enamel(u, w) }; if n == "glass" { return pane(u, w) }; if n == "fabric" { return cloth(u, w) }; if n == "leather" { return hide(u, w) }; if n == "rubber" { return rubber(u, w) }; if n == "paper" { return paper(u, w) }
+    if n == "asphalt" { return asphalt(u, w) }; if n == "earth" { return earth(u, w) }; if n == "foliage" { return leaves(u, w) }
+    wallpaper(n, u, w)
+}
+
+/// The figure of a sawn board: contour lines of a tilted sheet with a bump at every knot, which is what growth rings do.
+@derive(Copy) pub struct Wood { pub ring: f32, pub late: f32, pub knot: f32, pub heart: f32, pub fibre: f32, pub pore: f32, pub check: f32 }
+/// y: millimetres across the board, `rings` lines per tile across the grain, k: number of knot cells along the tile (0 = clear)
+pub fn figure(u: f32, w: f32, y: f32, rings: f32, wild: f32, kx: i32, ky: i32, keep: f32, s: u32) -> Wood {
+    let g = fb(u, w, 2i32, 7i32, 3u32, s); let r = y * rings + wild * g + 0.10 * pn(u, w, 9i32, 90i32, s + 1u32); let near = 9.0f32; let heart = 0.0f32
+    if kx > 0i32 {
+        let x = u * kx.to_f32(); let q = w * ky.to_f32(); let ix = fl(x).to_i32(); let iy = fl(q).to_i32(); let mmx = 1500.0 / kx.to_f32(); let mmy = 1500.0 / ky.to_f32()
+        for j in 0i32..3i32 { for i in 0i32..3i32 {
+            let cx = ix + i - 1i32; let cy = iy + j - 1i32; let a = md(cx, kx); let b = md(cy, ky)
+            if rn(a, b, s + 9u32) < keep {
+                let big = 5.0 + 9.0 * rn(a, b, s + 12u32) * rn(a, b, s + 13u32); let dx = (x - cx.to_f32() - 0.2 - 0.6 * rn(a, b, s + 10u32)) * mmx; let dy = (q - cy.to_f32() - 0.3 - 0.4 * rn(a, b, s + 11u32)) * mmy
+                let d2 = dx * dx / (big * big * 30.0) + dy * dy / (big * big * 5.0); r += (if rn(a, b, s + 14u32) < 0.5 { 1.0 } else { -1.0 }) * big * 0.42 * ex(-d2) ; let d = hy(dx * 0.72, dy) / big; if d < near { near = d; heart = rn(a, b, s + 15u32) }
+            }
+        } }
+    }
+    let t = fr(r); let late = ss(0.35, 0.90, t) * (1.0 - ss(0.93, 1.0, t))
+    let fib = fb(u, w, 10i32, 210i32, 3u32, s + 2u32); let po = sat(pn(u, w, 46i32, 330i32, s + 3u32) * 2.2 - 0.55)
+    let ck = ab(pn(u + 0.01 * g, w, 4i32, 52i32, s + 4u32)); let where1 = ss(0.12, 0.6, pn(u, w, 5i32, 16i32, s + 5u32)); let check = (1.0 - ss(0.0, 0.055, ck)) * where1
+    Wood { ring: t, late, knot: 1.0 - ss(0.85, 1.1, near), heart: mx(0.0, 1.0 - near), fibre: fib, pore: po, check }
+}
+
+/// Weathered boards, eight to a tile, nailed twice in each metre and a half.
+pub fn boards(u: f32, w: f32) -> Px {
+    let s = 2000u32; let y0 = w * 8.0 + 0.004 * fb(u, w, 6i32, 8i32, 2u32, s); let row = fl(y0); let ri = md(row.to_i32(), 8i32); let id = Who { x: ri, y: 1i32, s: s + 20u32 }; let fy = y0 - row; let y = (fy - 0.5) * 187.5
+    let e = mn(fy, 1.0 - fy) * 187.5; let joint = ab(fr(u - id.n(0u32) + 0.5) - 0.5) * 1500.0; let end = if ri % 2i32 == 0i32 { joint } else { 999.0 }
+    let f = figure(fr(u + id.n(1u32)), w, y + (id.n(2u32) - 0.5) * 900.0, 0.055 + 0.05 * id.n(3u32), 2.6, 3i32, 8i32, 0.42, s + 1u32); let g0 = fb(u, w, 4i32, 4i32, 4u32, s + 60u32); let g1 = fb(u, w, 28i32, 40i32, 4u32, s + 61u32)
+    let gap = 1.0 - ss(1.4, 3.4, mn(e, end) + 0.5 * g1); let round = ss(1.0, 8.0, mn(e, end))
+    let nx = ab(fr(u * 2.0 + 0.25) - 0.5) * 750.0; let ny = ab(ab(y) - 62.0); let nd = hy(nx + (id.n(4u32) - 0.5) * 9.0, ny); let nail = 1.0 - ss(2.9, 3.9, nd); let bleed = ss(17.0, 3.0, hy(nx * 0.55 + (id.n(4u32) - 0.5) * 5.0, ny) + 4.0 * g1)
+    let o = Px {}
+    o.h = 1.6 * round - 0.0002 * y * y + (id.n(5u32) - 0.5) * 2.2 + (fy - 0.5) * (id.n(6u32) - 0.5) * 3.0 + 0.55 * f.late + 0.42 * f.fibre - 2.6 * f.check - 0.5 * f.pore + 0.9 * f.knot + 0.25 * g1; o.h = mix(o.h, -6.0, gap); o.h = mix(o.h, 0.4, nail)
+    let sun = sat(0.55 + 0.55 * g0 + 0.5 * (id.n(7u32) - 0.5)); let warm = mc(hx(0xA98256u32), hx(0xC29B69u32), id.n(8u32)); let base = mc(warm, hx(0xA79C8Bu32), 0.80 * sun)
+    o.c = base.mul(0.95 + 0.15 * (id.n(9u32) - 0.5)); o.c = mc(o.c, mc(hx(0x6A4527u32), hx(0x665C50u32), sun), 0.55 * f.late); o.c = o.c.mul(1.0 + 0.13 * f.fibre + 0.08 * g1); o.c = mc(o.c, hx(0x3A2A1Du32), 0.42 * f.pore)
+    o.c = mc(o.c, mc(hx(0x5A3820u32), hx(0x2B1A10u32), sat(f.heart * 1.3 + 0.25 * sn(f.heart * 40.0))), 0.88 * f.knot); o.c = mc(o.c, hx(0x231A14u32), mx(0.85 * f.check, gap)); o.c = mc(o.c, hx(0x4A3A2Eu32), 0.35 * ss(0.15, 0.8, fb(u, w, 5i32, 9i32, 5u32, s + 62u32)))
+    o.c = mc(o.c, hx(0x6B4630u32), 0.5 * bleed); o.c = mc(o.c, hx(0x4E4742u32), nail)
+    o.ro = 0.74 + 0.10 * f.fibre + 0.10 * g1 - 0.17 * f.late + 0.12 * sun - 0.22 * f.knot; o.ro = mix(o.ro, 0.5, nail); o
+}
+
+pub fn varnish(u: f32, w: f32) -> Px {
+    let s = 2300u32; let f = figure(u, w, w * 1500.0, 26.0 / 1500.0, 3.2, 2i32, 3i32, 0.34, s); let g0 = fb(u, w, 3i32, 3i32, 5u32, s + 60u32); let g1 = fb(u, w, 26i32, 26i32, 4u32, s + 61u32)
+    let flame = pn(u, w, 24i32, 5i32, s + 62u32) * ss(-0.1, 0.6, pn(u, w, 3i32, 4i32, s + 63u32)); let o = Px {}
+    let base = mc(hx(0x8E5328u32), hx(0x6E3A1Bu32), sat(0.5 + 0.8 * g0)); o.c = mc(base, hx(0x43200Fu32), 0.62 * f.late); o.c = mc(o.c, hx(0xB5763Bu32), 0.32 * sat(flame + 0.3) * (1.0 - f.late)); o.c = o.c.mul(1.0 + 0.10 * f.fibre); o.c = mc(o.c, hx(0x2A130Au32), 0.55 * f.pore + 0.75 * f.knot * sat(0.45 + f.heart))
+    let worn = ss(0.25, 0.75, fb(u, w, 5i32, 5i32, 5u32, s + 64u32)); let scr = mx(strokes(u, w, 9i32, s + 65u32, 0.55, 0.9, 0.012, -1.0), 0.8 * strokes(u, w, 26i32, s + 66u32, 0.3, 0.7, 0.03, 0.2)); let alli = crack(u, w, 22i32, s + 67u32, 0.4, 0.05); let al = 1.0 - ss(0.0, 0.05, alli)
+    let ring = mx(ringmark(u, w, 2i32, s + 68u32, 0.4), 0.0)
+    o.c = mc(o.c, hx(0xB98550u32), 0.22 * worn + 0.5 * scr); o.c = mc(o.c, hx(0x2B150Bu32), 0.30 * al); o.c = mc(o.c, hx(0xC9A57Cu32), 0.25 * ring)
+    o.h = 0.10 * f.late - 0.20 * f.pore + 0.06 * f.fibre + 0.10 * g0 - 0.35 * scr - 0.14 * al + 0.03 * g1; o.ro = 0.15 + 0.34 * worn * sat(0.6 + 0.8 * g1) + 0.10 * f.pore + 0.35 * scr + 0.12 * al + 0.05 * f.late + 0.2 * ring; o
+}
+/// Where a wet cup stood. Few and faint.
+pub fn ringmark(u: f32, w: f32, p: i32, s: u32, keep: f32) -> f32 {
+    let q = wo(u, w, p, p, s); if q.id > keep { return 0.0 }; let mm = q.d * 1500.0 / p.to_f32(); let r = 38.0 + 12.0 * q.id2; ex(-(mm - r) * (mm - r) / 5.0) * ss(-0.3, 0.4, pn(u, w, 14i32, 14i32, s + 1u32))
+}
+
+/// Gloss paint on wood: the brush, the grain telegraphing through, cracks along it, and places where it has let go.
+pub fn painted(u: f32, w: f32) -> Px {
+    let s = 2600u32; let f = figure(u, w, w * 1500.0, 40.0 / 1500.0, 3.0, 3i32, 5i32, 0.3, s); let g0 = fb(u, w, 4i32, 4i32, 4u32, s + 60u32); let g1 = fb(u, w, 30i32, 30i32, 4u32, s + 61u32); let brush = fb(u + 0.004 * g0, w, 3i32, 120i32, 3u32, s + 62u32)
+    let lift = fb(u, w, 9i32, 26i32, 5u32, s + 63u32) + 0.45 * f.check + 0.10 * f.fibre; let bare = ss(0.72, 0.76, lift); let edge = ss(0.60, 0.72, lift) * (1.0 - bare); let under = ss(0.66, 0.72, lift) * (1.0 - bare)
+    let line = f.check * (1.0 - bare); let o = Px {}
+    let coat2 = mc(v(0.90, 0.892, 0.872), v(0.835, 0.825, 0.80), sat(0.45 + 0.7 * g0)).mul(1.0 + 0.028 * brush + 0.02 * g1); let wood = mc(hx(0x9B7F5Cu32), hx(0x6E5438u32), f.late).mul(0.95 + 0.16 * f.fibre)
+    let drip = ss(0.1, 0.9, fb(u, w, 30i32, 3i32, 4u32, s + 64u32)); let dirt = sat(0.35 * drip + 0.5 * mx(0.0, -brush) + 0.2 * g0)
+    o.c = mc(coat2, v(0.55, 0.50, 0.43), 0.42 * dirt); o.c = mc(o.c, v(0.96, 0.95, 0.93), 0.35 * edge); o.c = mc(o.c, v(0.68, 0.66, 0.62), 0.8 * under); o.c = mc(o.c, v(0.28, 0.24, 0.20), 0.75 * line); o.c = mc(o.c, wood, bare)
+    o.h = mix(0.16 * brush + 0.10 * f.late + 0.12 * g0 + 0.05 * g1 + 0.28 * edge - 0.9 * line, -0.75 + 0.25 * f.late + 0.2 * f.fibre - 0.5 * f.check, bare); o.ro = mix(0.27 + 0.10 * brush + 0.20 * sat(0.4 + g0) + 0.25 * dirt + 0.05 * g1 + 0.3 * line, 0.86 + 0.08 * f.fibre, bare); o
+}

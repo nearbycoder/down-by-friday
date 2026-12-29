@@ -1,0 +1,12 @@
+{
+  "product": "Down by Friday",
+  "slug": "down-by-friday",
+  "id": "com.nearbycoder.downbyfriday",
+  "version": "1.0.0",
+  "company": "Nearbycoder",
+  "description": "The building has to be down by Friday. You have one crane and a very heavy ball.",
+  "orientation": "any",
+  "scenes": [],
+  "alwaysInclude": ["Assets/Gfx"],
+  "web": { "accent": "#E8B021", "background": "#1E2322", "text": "#F3E9D2", "tagline": "The building has to be down by Friday.", "lines": ["Greasing the slew ring", "Warming the diesel", "Finding Kev", "Asking the goose to move"], "memory": 256 }
+}

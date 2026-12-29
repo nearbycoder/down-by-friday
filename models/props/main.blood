@@ -1,0 +1,29 @@
+/// Builds the furniture and fittings:  models/build.sh props   (or models/build.sh props armchair sofa)
+namespace bloodshot.dbf
+
+priv fn make(name: str) -> Option<Model> {
+    if name == "armchair" { return .Some(armchair()) }
+    if name == "sofa" { return .Some(sofa()) }
+    if name == "bed" { return .Some(bed()) }
+    if name == "wardrobe" { return .Some(wardrobe()) }
+    if name == "table" { return .Some(table()) }
+    if name == "chair" { return .Some(chair()) }
+    if name == "bookcase" { return .Some(bookcase()) }
+    if name == "desk" { return .Some(desk()) }
+    if name == "crate" { return .Some(crate()) }
+    if name == "barrel" { return .Some(barrel()) }
+    if name == "cooker" { return .Some(cooker()) }
+    if name == "bathtub" { return .Some(bathtub()) }
+    if name == "toilet" { return .Some(toilet()) }
+    if name == "sink" { return .Some(sink()) }
+    if name == "telly" { return .Some(telly()) }
+    if name == "floor_lamp" { return .Some(floor_lamp()) }
+    if name == "boiler" { return .Some(boiler()) }
+    if name == "filing_cabinet" { return .Some(filing_cabinet()) }
+    if name == "reception_desk" { return .Some(reception_desk()) }
+    if name == "vending" { return .Some(vending()) }
+    if name == "lawnmower" { return .Some(lawnmower()) }
+    .None
+}
+priv const ALL: [str; 21] = ["armchair", "sofa", "bed", "wardrobe", "table", "chair", "bookcase", "desk", "crate", "barrel", "cooker", "bathtub", "toilet", "sink", "telly", "floor_lamp", "boiler", "filing_cabinet", "reception_desk", "vending", "lawnmower"]
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

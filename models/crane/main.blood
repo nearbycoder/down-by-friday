@@ -1,0 +1,15 @@
+/// The crane and everything that hangs off it. Copy this file into your group to start: change `make` and `ALL`, leave main() alone.
+namespace bloodshot.dbf
+
+priv fn make(name: str) -> Option<Model> {
+    if name == "mug" { return .Some(mug()) }
+    if name == "boom_base" { return .Some(boom_base()) }
+    if name == "boom_mid" { return .Some(boom_mid()) }
+    if name == "boom_tip" { return .Some(boom_tip()) }
+    if name == "chain_link" { return .Some(chain_link()) }
+    if name == "hook" { return .Some(hook()) }
+    if name == "shackle" { return .Some(shackle()) }
+    .None
+}
+priv const ALL: [str; 7] = ["mug", "boom_base", "boom_mid", "boom_tip", "chain_link", "hook", "shackle"]
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

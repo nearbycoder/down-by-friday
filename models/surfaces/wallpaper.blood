@@ -1,0 +1,99 @@
+/// Four papers off the roll, printed a little out of true, and then a hundred years.
+namespace bloodshot.dbf_surfaces
+
+/// A flat shape in a print: how much of the texel it covers and how light it is there.
+@derive(Copy) pub struct Ink { pub on: f32, pub t: f32 }
+/// A cabbage rose of radius 1, petals drawn from the outside in.
+pub fn rose(x: f32, y: f32, turn: f32, soft: f32) -> Ink {
+    let r = hy(x, y); if r > 1.2 { return Ink { on: 0.0, t: 0.0 } }; let a = std.f32.atan2(y, x) + turn; let o = Ink { on: 0.0, t: 0.0 }
+    let rad: [f32; 6] = [1.0, 0.80, 0.61, 0.43, 0.27, 0.13]; let num: [f32; 6] = [5.0, 5.0, 4.0, 3.0, 3.0, 1.0]
+    for k in 0..6 { let kf = k.to_f32(); let q = fr((a + kf * 1.9 + 0.35 * r) / TAU * num[k]); let bump = sq(1.0 - pw(ab(q * 2.0 - 1.0), 2.6)); let edge = rad[k] * (0.80 + 0.20 * bump) + 0.02 * sn(a * 9.0 + kf); let in1 = ss(0.0, soft, edge - r)
+        if in1 > 0.0 { let next = if k < 5 { rad[k + 1] * 0.86 } else { 0.0 }; let g = sat((r - next) / (edge - next)); let t = 0.30 + 0.62 * g * g + 0.10 * bump - 0.06 * kf - 0.38 * ss(0.10, 0.0, ab(q - 0.5) - 0.40) * (1.0 - g); t = mix(t, 1.05, ss(0.80, 0.95, g) * 0.5); o = Ink { on: mx(o.on, in1), t: mix(o.t, t, in1) } } }
+    o
+}
+/// A leaf from (0,0) along the angle.
+pub fn leaf(x: f32, y: f32, ang: f32, len: f32, wide: f32, soft: f32) -> Ink {
+    let c = cs(ang); let d = sn(ang); let t = (x * c + y * d) / len; let q = (y * c - x * d) / len; if t <= 0.0 || t >= 1.0 { return Ink { on: 0.0, t: 0.0 } }
+    let bend = 0.10 * sn(3.14159 * t); let si = q - bend; let half = wide * pw(sn(3.14159 * pw(t, 0.72)), 0.9) * (1.0 + 0.10 * sn(t * 44.0)); let on = ss(0.0, soft / len, half - ab(si)); let rib = 1.0 - ss(0.008, 0.028, ab(si)); let vein = 1.0 - ss(0.05, 0.16, ab(fr(t * 6.0 - ab(si) * 8.0) - 0.5)); Ink { on, t: (if si > 0.0 { 0.70 } else { 0.42 }) + 0.30 * rib + 0.16 * vein }
+}
+priv fn lay(c: bloodshot.V3, i: Ink, dark: bloodshot.V3, light: bloodshot.V3) -> bloodshot.V3 { mc(c, mc(dark, light, sat(i.t)), i.on) }
+priv fn near(x: f32) -> f32 { x - fl(x + 0.5) }
+
+/// The hundred years: pasted seams, damp with a tide line, sun, bubbles, nibbled places down to the plaster.
+priv fn aged(u: f32, w: f32, s: u32, c0: bloodshot.V3, h0: f32, r0: f32, sheen: f32) -> Px {
+    let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 20i32, 20i32, 4u32, s + 1u32); let g2 = fb(u, w, 170i32, 170i32, 2u32, s + 2u32); let o = Px { c: c0, h: h0, ro: r0 }
+    o.c = mc(o.c, v(0.86, 0.80, 0.67), 0.14 + 0.16 * sat(0.5 + g0)); o.c = o.c.mul(1.0 + 0.025 * g2 + 0.03 * g1 - 0.05 * sat(-g0))
+    // Damp: a stain is a level of a slow noise; its edge dried last and is the brownest.
+    let d = fb(u + 0.01 * g1, w + 0.01 * g1, 4i32, 3i32, 5u32, s + 3u32) - 0.42; let wet = ss(0.0, 0.03, d); let tide = ss(0.055, 0.0, ab(d - 0.012)) ; let d2 = d - 0.16; let tide2 = ss(0.04, 0.0, ab(d2)) * 0.6; o.c = mc(o.c, mulc(o.c, v(0.88, 0.79, 0.62)), 0.75 * wet); o.c = mc(o.c, v(0.50, 0.36, 0.20), 0.38 * mx(tide, tide2) * sat(0.7 + g1))
+    let sx = near(u * 2.0 + 0.0011 * g1) * 600.0; let seam = ex(-ab(sx) * 0.9); let curl = ss(0.0, 9.0, sx) * ss(22.0, 9.0, sx) * ss(-0.1, 0.5, pn(u, w, 2i32, 9i32, s + 4u32)); o.c = mc(o.c, v(0.36, 0.30, 0.23), 0.55 * seam); o.h += 0.45 * curl - 0.35 * seam
+    let b = wo(u + 0.02 * g1, w + 0.02 * g1, 9i32, 9i32, s + 5u32); let bub = if b.id < 0.22 { ss(0.42, 0.0, b.d) } else { 0.0 }; let wr = 1.0 - ss(0.0, 0.10, ab(pn(u + 0.02 * g0, w, 9i32, 4i32, s + 6u32))); let wrm = wr * ss(0.2, 0.7, pn(u, w, 4i32, 4i32, s + 7u32)); o.h += 0.65 * bub + 0.35 * wrm + 0.30 * g0 + 0.05 * g2 + 0.07 * g1
+    let t = wo(u + 0.016 * g1, w + 0.016 * g1, 7i32, 7i32, s + 8u32); let sz = 0.04 + 0.13 * t.id2; let hit = if t.id < 0.13 { t.d + 0.10 * g1 - sz } else { 9.0 }; let torn = 1.0 - ss(0.0, 0.012, hit); let back = (1.0 - ss(0.012, 0.045, hit + 0.02 * g2)) * (1.0 - torn); o.c = mc(o.c, v(0.86, 0.82, 0.73), 0.9 * back); o.c = mc(o.c, v(0.66, 0.60, 0.52).mul(1.0 + 0.12 * g1 + 0.08 * g2), torn); o.h = o.h - 0.55 * torn - 0.2 * back; let scr = strokes(u, w, 9i32, s + 9u32, 0.35, 0.7, 0.012, -1.0); o.c = mc(o.c, v(0.85, 0.81, 0.73), 0.45 * scr)
+    o.ro = mix(r0 + 0.06 * g1 + 0.05 * g2 + 0.10 * g0 - 0.18 * wet * sheen + 0.10 * mx(tide, tide2) + 0.1 * scr, 0.92, mx(torn, back)); o.a = 0.12 * (1.0 - torn); o
+}
+
+pub fn wallpaper(n: str, u0: f32, w0: f32) -> Px {
+    // The block never lands quite true.
+    let u = u0 + 0.0009 * fb(u0, w0, 6i32, 6i32, 3u32, 71u32); let w = w0 + 0.0009 * fb(u0, w0, 6i32, 6i32, 3u32, 72u32); let ink = 0.86 + 0.14 * ss(-0.5, 0.2, fb(u0, w0, 60i32, 60i32, 3u32, 73u32))
+    if n == "wall_floral" { return floral(u0, w0, u, w, ink) }; if n == "wall_stripe" { return stripe(u0, w0, u, w, ink) }; if n == "wall_damask" { return damask(u0, w0, u, w, ink) }; if n == "wall_nursery" { return nursery(u0, w0, u, w, ink) }
+    Px {}
+}
+
+priv fn floral(u0: f32, w0: f32, u: f32, w: f32, ink: f32) -> Px {
+    let ground = v(0.905, 0.868, 0.770); let c = ground; let x = u * 3.0; let y = w * 3.0
+    let pin = hy(near(x * 14.0), near(y * 14.0 + (if md(fl(x * 14.0 + 0.5).to_i32(), 2i32) == 0i32 { 0.0 } else { 0.5 }))); c = mc(c, v(0.80, 0.765, 0.65), 0.55 * (1.0 - ss(0.12, 0.22, pin)))
+    // Trellis: two wavy vines crossing, with a leaf every so often.
+    let k = 0.020 * sn((x - y) * TAU * 2.0); let m = 0.020 * sn((x + y) * TAU * 2.0); let a = near(x + y + k); let b = near(x - y + m); let high = 0.0f32
+    for (d, along) in [(a, (x - y) * 0.5), (b, (x + y) * 0.5)] { let v1 = 1.0 - ss(0.013, 0.022, ab(d)); let v2 = 1.0 - ss(0.007, 0.014, ab(d - 0.040 * sn(along * TAU * 4.0))); c = mc(c, v(0.545, 0.60, 0.455), 0.85 * v1 * ink); c = mc(c, v(0.66, 0.70, 0.55), 0.85 * v2 * ink); high = mx(high, v1)
+        let q = near(along * 8.0) / 8.0; let side = if md(fl(along * 8.0 + 0.5).to_i32(), 2i32) == 0i32 { 1.0 } else { -1.0 }; let l = leaf(q * 1.414 + 0.02, d * 0.707 * side, 0.75, 0.105, 0.24, 0.006); if ab(near(along)) > 0.09 { c = lay(c, Ink { on: l.on * ink, t: l.t }, v(0.42, 0.51, 0.38), v(0.68, 0.73, 0.56)); high = mx(high, l.on) } }
+    // Two bouquets a cell: at the corner and at the middle of every diamond, each the other's mirror image.
+    for i in 0i32..2i32 { let off = i.to_f32() * 0.5; let px = near(x - 0.5 - off); let py = near(y - off); if i == 1i32 { px = -px }; if hy(px, py) < 0.34 {
+        for (ang, len, wd, ox, oy) in [(0.5f32, 0.20f32, 0.24f32, 0.03f32, 0.02f32), (2.5f32, 0.21f32, 0.24f32, -0.03f32, 0.02f32), (-0.55f32, 0.19f32, 0.23f32, 0.03f32, -0.02f32), (-2.4f32, 0.20f32, 0.23f32, -0.03f32, -0.02f32), (1.35f32, 0.215f32, 0.20f32, 0.0f32, 0.03f32), (-1.75f32, 0.17f32, 0.22f32, 0.0f32, -0.03f32), (3.05f32, 0.19f32, 0.17f32, -0.05f32, 0.0f32)] { let l = leaf(px - ox, py - oy, ang, len, wd, 0.005); c = lay(c, Ink { on: l.on * ink, t: l.t }, v(0.36, 0.46, 0.34), v(0.67, 0.73, 0.54)); high = mx(high, l.on) }
+        for (cx, cy, r, tn, hue) in [(0.150f32, -0.085f32, 0.050f32, 1.0f32, 1.0f32), (-0.145f32, 0.095f32, 0.055f32, 2.2f32, 1.0f32), (-0.095f32, -0.120f32, 0.036f32, 0.3f32, 0.0f32), (0.105f32, 0.120f32, 0.038f32, 4.0f32, 0.0f32), (0.0f32, 0.0f32, 0.128f32, 0.4f32, 0.4f32)] { let f = rose((px - cx) / r, (py - cy) / r, tn, 0.006 / r); let da = mc(v(0.60, 0.31, 0.32), v(0.80, 0.56, 0.33), 1.0 - hue); let li = mc(v(0.935, 0.745, 0.70), v(0.95, 0.86, 0.66), 1.0 - hue); if hue == 0.4 { da = v(0.62, 0.28, 0.30); li = v(0.95, 0.74, 0.70) }; c = lay(c, Ink { on: f.on * ink, t: f.t }, da, li); high = mx(high, f.on) }
+    } }
+    aged(u0, w0, 7100u32, c, 0.10 * high, 0.74 - 0.10 * high, 0.5)
+}
+
+priv fn stripe(u0: f32, w0: f32, u: f32, w: f32, ink: f32) -> Px {
+    let x = u * 6.0; let f = fr(x); let wide = ss(0.0, 0.008, f - 0.02) * ss(0.0, 0.008, 0.50 - f); let cream = v(0.885, 0.850, 0.745); let sage = v(0.500, 0.585, 0.500); let gold = v(0.690, 0.565, 0.330)
+    let moire = pn(u, w, 40i32, 14i32, 81u32); let c = mc(cream, sage.mul(1.0 + 0.05 * moire), wide * ink); let line = mx(1.0 - ss(0.008, 0.014, ab(near(x - 0.565))), 1.0 - ss(0.008, 0.014, ab(near(x - 0.955)))); let fine = mx(1.0 - ss(0.004, 0.009, ab(near(x - 0.055))), 1.0 - ss(0.004, 0.009, ab(near(x - 0.465)))); c = mc(c, gold, 0.9 * line * ink); c = mc(c, v(0.72, 0.75, 0.62), 0.8 * fine * ink)
+    // A sprig in every plain stripe, a small wreath in every green one, half a drop apart.
+    let high = mx(0.6 * wide, line); let px = near(x - 0.76) / 6.0; let py = near(w * 6.0 + (if md(fl(x - 0.26).to_i32(), 2i32) == 0i32 { 0.0 } else { 0.5 })) / 6.0
+    for (ang, len, oy) in [(-0.5f32, 0.030f32, 0.012f32), (-2.64f32, 0.030f32, 0.012f32), (-0.75f32, 0.026f32, -0.006f32), (-2.39f32, 0.026f32, -0.006f32), (-1.57f32, 0.036f32, -0.012f32)] { let l = leaf(px, py - oy, ang, len, 0.22, 0.0012); c = lay(c, Ink { on: 0.92 * l.on * ink, t: l.t }, v(0.40, 0.48, 0.39), v(0.62, 0.68, 0.55)); high = mx(high, l.on) }
+    let stem = (1.0 - ss(0.0008, 0.0018, ab(px))) * ss(0.030, 0.027, py) * ss(-0.014, -0.012, py); c = mc(c, v(0.42, 0.50, 0.40), stem * ink); for (cx, cy) in [(0.0f32, -0.048f32), (0.020f32, -0.030f32), (-0.020f32, -0.030f32)] { let r = rose((px - cx) / 0.0090, (py - cy) / 0.0090, 0.6, 0.15); c = lay(c, Ink { on: r.on * ink, t: r.t }, v(0.62, 0.40, 0.30), v(0.88, 0.70, 0.55)) }
+    let qx = near(x - 0.26) / 6.0; let qy = near(w * 6.0 + 0.5) / 6.0; let r = hy(qx, qy); let th = std.f32.atan2(qy, qx); let wr = (1.0 - ss(0.0016, 0.0028, ab(r - 0.021 - 0.0022 * ab(sn(th * 8.0))))) ; let dot1 = 1.0 - ss(0.0035, 0.0048, r); c = mc(c, v(0.78, 0.76, 0.60), 0.85 * mx(wr, dot1) * ink); high = mx(high, wr)
+    aged(u0, w0, 7200u32, c, 0.09 * high, mix(0.76, 0.40, wide) - 0.15 * line, 0.3)
+}
+
+priv fn damask(u0: f32, w0: f32, u: f32, w: f32, ink: f32) -> Px {
+    // An ogee: 3 columns, 2 rows, half drop. Everything is drawn once and mirrored.
+    let ground = v(0.475, 0.150, 0.150); let fig = v(0.735, 0.430, 0.285); let on = 0.0f32; let t = 0.0f32
+    for i in 0i32..2i32 { let off = i.to_f32() * 0.5; let x = ab(near(u * 3.0 - off)); let y = near(w * 2.0 - off) * 1.5
+        // The frame: two stems that swell and close, with leaves growing off them.
+        let e = 0.25 * (1.0 + cs(y / 1.5 * TAU)); let d = x - e; let sl = 0.25 * TAU / 1.5 * sn(y / 1.5 * TAU); let dn = d / sq(1.0 + sl * sl); let fr1 = 1.0 - ss(0.011, 0.018, ab(dn)); let fr2 = 1.0 - ss(0.004, 0.009, ab(ab(dn) - 0.030)); on = mx(on, mx(fr1, 0.8 * fr2)); t = mx(t, 0.8 * fr1)
+        for (ly2, ang, len) in [(0.60f32, -2.2f32, 0.17f32), (0.42f32, -2.55f32, 0.17f32), (-0.60f32, 2.2f32, 0.15f32), (-0.42f32, 2.55f32, 0.15f32)] { let ex1 = 0.25 * (1.0 + cs(ly2 / 1.5 * TAU)); let l = leaf(x - ex1, y - ly2, ang, len, 0.25, 0.008); on = mx(on, l.on); t = mix(t, l.t, l.on) }
+        // The palmette in the middle.
+        for (oy, ang, len, wd) in [(0.02f32, -1.5708f32, 0.40f32, 0.19f32), (0.04f32, -1.05f32, 0.33f32, 0.20f32), (0.08f32, -0.55f32, 0.27f32, 0.22f32), (0.12f32, -0.02f32, 0.21f32, 0.24f32), (0.16f32, 0.55f32, 0.20f32, 0.24f32), (0.20f32, 1.10f32, 0.21f32, 0.22f32), (0.22f32, 1.5708f32, 0.22f32, 0.15f32)] { let l = leaf(if ang < -1.5 || ang > 1.5 { x } else { x - 0.008 }, y - oy, ang, len, wd, 0.008); let m = if ang < -1.5 || ang > 1.5 { let l2 = leaf(-x, y - oy, ang, len, wd, 0.008); mx(l.on, l2.on) } else { l.on }; let cut = m; on = mx(on * (1.0 - ss(0.0, 0.5, cut)) + cut, 0.0); t = mix(t, l.t, l.on) }
+        let r = hy(x, y - 0.08); let ros = rose(near(x) / 0.075, (y - 0.09) / 0.075, 0.3, 0.09); on = mix(on, 1.0, ros.on); t = mix(t, ros.t, ros.on); let bead = 1.0 - ss(0.010, 0.016, hy(x - 0.105 - 0.05 * cs(y * 9.0), near(y * 9.0) / 9.0)); if ab(y) < 0.42 && ab(y) > 0.30 { on = mx(on, bead) }
+        let crown = 1.0 - ss(0.0, 0.008, hy(x, y + 0.46) - 0.028); on = mx(on, crown); for (ang, len) in [(-0.6f32, 0.10f32), (0.35f32, 0.09f32)] { let l = leaf(x, y + 0.46, ang, len, 0.26, 0.008); on = mx(on, l.on); t = mix(t, l.t, l.on) }; let _ = r
+    }
+    let rib = 0.5 + 0.5 * sn(w * TAU * 170.0); let f = sat(on) * ink; let g = ground.mul(1.0 + 0.10 * (rib - 0.5)); let c = mc(g, fig.mul(0.70 + 0.42 * sat(t)), 0.92 * f)
+    aged(u0, w0, 7300u32, c, 0.16 * f + 0.05 * rib * (1.0 - f), mix(0.72, 0.34 + 0.12 * (1.0 - sat(t)), f), 0.3)
+}
+
+priv fn tri(x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32, cx: f32, cy: f32) -> f32 {
+    let s1 = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / hy(bx - ax, by - ay); let s2 = ((cx - bx) * (y - by) - (cy - by) * (x - bx)) / hy(cx - bx, cy - by); let s3 = ((ax - cx) * (y - cy) - (ay - cy) * (x - cx)) / hy(ax - cx, ay - cy); mx(mn(s1, mn(s2, s3)), mn(-s1, mn(-s2, -s3)))
+}
+priv fn star(x: f32, y: f32, r: f32, turn: f32) -> f32 { let a = fr((std.f32.atan2(x, -y) + turn) / TAU * 5.0 + 0.5) - 0.5; let l = hy(x, y); let th = ab(a) * TAU / 5.0; let px = l * cs(th); let py = l * sn(th); let ix = 0.45 * r * cs(TAU / 10.0); let iy = 0.45 * r * sn(TAU / 10.0); let ex1 = ix - r; let ey = iy; -((ex1 * py - ey * (px - r)) / hy(ex1, ey)) }
+priv fn nursery(u0: f32, w0: f32, u: f32, w: f32, ink: f32) -> Px {
+    // Boats on the even places, stars on the odd ones, and between them a moon now and then.
+    let ground = v(0.745, 0.815, 0.830); let navy = v(0.270, 0.360, 0.470); let red = v(0.745, 0.380, 0.330); let yel = v(0.900, 0.770, 0.450); let whi = v(0.930, 0.915, 0.860); let c = ground; let on = 0.0f32
+    let x = u * 4.0; let y = w * 4.0; let i = md(fl(x).to_i32(), 4i32); let j = md(fl(y).to_i32(), 4i32); let e = 0.012f32; let px = fr(x) - 0.5; let py = fr(y) - 0.46; let flip = if md(i + j, 2i32) == 0i32 { 1.0 } else { -1.0 }; px = px * flip; let tip = (rn(i, j, 5u32) - 0.5) * 0.22; let qx = px * cs(tip) - py * sn(tip); let qy = py * cs(tip) + px * sn(tip)
+    let kind = md(i + 2i32 * j, 3i32); let sail = if kind == 0i32 { red } else if kind == 1i32 { yel } else { whi }
+    let hull = mn(mn(0.205 - ab(qx) - (qy - 0.10) * 1.1, qy - 0.095), 0.185 - qy); let band = ss(0.0, e, hull) * ss(0.0, e, 0.012 - ab(qy - 0.120)); c = mc(c, navy, ss(0.0, e, hull) * ink); c = mc(c, whi, band * ink)
+    let mast = mn(0.008 - ab(qx + 0.005), mn(0.10 - qy, qy + 0.265)); c = mc(c, v(0.50, 0.37, 0.27), ss(0.0, e, mast) * ink); let s1 = tri(qx, qy, 0.018, -0.250, 0.018, 0.070, 0.185, 0.070); let s2 = tri(qx, qy, -0.022, -0.200, -0.022, 0.070, -0.140, 0.070); let bar1 = 0.86 + 0.14 * ss(0.10, 0.16, ab(near(qy * 11.0))); c = mc(c, sail.mul(bar1), ss(0.0, e, s1) * ink); c = mc(c, mc(sail, whi, 0.65), ss(0.0, e, s2) * ink); let line = mx(ss(0.012, 0.004, ab(s1 - 0.004)), ss(0.012, 0.004, ab(s2 - 0.004))); c = mc(c, navy, 0.55 * line * ink); let pen = tri(qx, qy, 0.0, -0.265, 0.0, -0.225, -0.075, -0.245); c = mc(c, red, ss(0.0, e, pen) * ink)
+    for k in 0i32..2i32 { let kf = k.to_f32(); let wy = py - 0.205 - 0.042 * kf - 0.014 * sn((px + 0.06 * kf) * 42.0); let wv = ss(0.010, 0.004, ab(wy)) * ss(0.0, 0.04, 0.235 - 0.05 * kf - ab(px)); c = mc(c, v(0.42, 0.56, 0.63), wv * ink); on = mx(on, wv) }
+    on = mx(on, mx(ss(0.0, e, hull), mx(ss(0.0, e, s1), ss(0.0, e, s2)))); let sx = near(x); let sy = near(y); let a = md(fl(x + 0.5).to_i32(), 4i32); let b = md(fl(y + 0.5).to_i32(), 4i32); let big = md(a + b, 2i32) == 0i32
+    if big && md(a * 3i32 + b, 4i32) == 0i32 { let m = mn(0.070 - hy(sx, sy), hy(sx - 0.032, sy + 0.014) - 0.058); let mm = ss(0.0, e, m); c = mc(c, yel, mm * ink); on = mx(on, mm) } else { let st = ss(0.0, e, star(sx, sy, if big { 0.080 } else { 0.056 }, rn(a, b, 9u32) - 0.5)); c = mc(c, if big { yel } else { whi }, st * ink); on = mx(on, st) }
+    for (dx, dy, r) in [(0.5f32, 0.0f32, 0.026f32), (0.0f32, 0.5f32, 0.022f32)] { let st = ss(0.0, e, star(near(x - dx), near(y - dy + 0.02), r, 0.2)); c = mc(c, whi, 0.9 * st * ink); on = mx(on, st) }
+    aged(u0, w0, 7400u32, c, 0.09 * on, 0.72 - 0.12 * on, 0.5)
+}

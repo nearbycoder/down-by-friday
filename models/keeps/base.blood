@@ -1,0 +1,62 @@
+/// Small tools shared by the keepsakes: old age, frames, faces, fitting a model to its box.
+namespace bloodshot.dbf
+
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+pub fn icp(r: f32, n: u32) -> bloodshot.Mesh3D { bloodshot.Mesh3D.icosphere(r, n) }
+/// Paint b laid on top of paint a.
+pub fn over(a: u32, b: u32) -> u32 {
+    let ka = (a >> 24u32).to_f32() / 255.0; let kb = (b >> 24u32).to_f32() / 255.0; let k = kb + ka * (1.0 - kb); if k < 0.002 { return 0u32 }
+    let w = kb / k; let o = 0u32; for s in [0u32, 8u32, 16u32] { let x = ((a >> s) & 0xFFu32).to_f32(); let y = ((b >> s) & 0xFFu32).to_f32(); o = o | (mx(0.0, mn(255.0, x + (y - x) * w)).to_u32() << s) }
+    ink(o, k)
+}
+/// Dirt low down and under things, dust on top, blotches everywhere. k is how old it is.
+pub fn grime(q: bloodshot.V3, n: bloodshot.V3, tall: f32, k: f32) -> u32 {
+    let f = fuzz(q, 5.0 + 4.0 / tall); let g = fuzz(q.add(v(3.1, 1.7, 0.3)), 23.0)
+    let a = ink(0x2A2017, k * (0.50 * ramp(tall * 0.40, 0.0, q.y) + 0.32 * mx(0.0, -n.y) + 0.22 * mx(0.0, f) + 0.10 * mx(0.0, g)))
+    over(a, ink(0xE6D8BC, k * (0.24 * ramp(0.75, 1.0, n.y) + 0.12 * mx(0.0, -f))))
+}
+/// A part with its age on: cut up no coarser than `most` so the dirt has somewhere to sit.
+pub fn Model.old(mut m: Model, mat: str, move q: bloodshot.Mesh3D, most: f32, tall: f32, k: f32) {
+    let d = if most > 0.0 { dice(q, most) } else { move q }; m.dyed("root", mat, move d, |a, n| grime(a, n, tall, k))
+}
+/// Iron or steel that has been out in the rain.
+pub fn rusty(q: bloodshot.V3, n: bloodshot.V3, tall: f32, k: f32) -> u32 { let f = fuzz(q, 9.0); let s = fuzz(v(q.x * 6.0, q.y * 0.7, q.z * 6.0), 5.0); over(grime(q, n, tall, k), ink(0x8A4420, k * (0.75 * ramp(0.25, 0.7, f) + 0.45 * ramp(0.3, 0.8, s) + 0.3 * ramp(tall * 0.2, 0.0, q.y)))) }
+/// Copper and brass gone green in the corners.
+pub fn green_old(q: bloodshot.V3, n: bloodshot.V3, k: f32) -> u32 { let f = fuzz(q, 14.0); let s = fuzz(v(q.x * 5.0, q.y * 0.8, q.z * 5.0), 6.0); over(ink(0x3A2412, k * 0.5 * mx(0.0, -n.y)), ink(0x5FA891, k * (0.75 * ramp(0.2, 0.75, f) + 0.5 * ramp(0.35, 0.8, s)))) }
+
+/// Lathe work (which grows along +Y) turned to face the player.
+pub fn fr(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { turn(v(1.0, 0.0, 0.0), 90.0, v(x, y, z)) }
+pub fn tor(mut m: bloodshot.Mesh3D, x: bloodshot.Transform3D, r: f32, t: f32, n: u64, s: u64) { put(mut m, bloodshot.mesh_torus(r, t, n, s), x) }
+/// Four strips round a rectangle on a front.
+pub fn frame(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, x1: f32, y1: f32, z: f32, w: f32, t: f32, r: f32) {
+    bar(mut m, v(x0, y0, z), v(x1, y0 + w, z + t), r); bar(mut m, v(x0, y1 - w, z), v(x1, y1, z + t), r); bar(mut m, v(x0, y0 + w, z), v(x0 + w, y1 - w, z + t), r); bar(mut m, v(x1 - w, y0 + w, z), v(x1, y1 - w, z + t), r)
+}
+/// Only what looks at the player.
+pub fn faces(m: bloodshot.Mesh3D) -> bloodshot.Mesh3D {
+    let o = mesh(); let i = 0u64
+    while i + 2 < m.indices.len() { let a = m.indices[i].to_u64(); let b = m.indices[i + 1].to_u64(); let c = m.indices[i + 2].to_u64(); if m.normals[a].z > 0.9 && m.normals[b].z > 0.9 && m.normals[c].z > 0.9 { smooth3(mut o, m.positions[a], m.positions[b], m.positions[c], m.normals[a], m.normals[b], m.normals[c]) }; i += 3 }
+    o
+}
+/// Words as flat paint or gilding: centred on x, standing on y.
+pub fn words(mut m: bloodshot.Mesh3D, s: str, h: f32, x: f32, y: f32, z: f32) { put(mut m, faces(text(s, h, 0.002, 0.0)), at(x, y, z)) }
+/// The same squeezed to a width.
+pub fn words_in(mut m: bloodshot.Mesh3D, s: str, h: f32, most: f32, x: f32, y: f32, z: f32) { let w = text_width(s) * h; let k = if w > most { most / w } else { 1.0 }; put(mut m, faces(text(s, h, 0.002, 0.0)), bloodshot.Transform3D { x: v(k, 0.0, 0.0), y: v(0.0, 1.0, 0.0), z: v(0.0, 0.0, 1.0), origin: v(x, y, z) }) }
+pub fn bolt(mut m: bloodshot.Mesh3D, c: bloodshot.V3, n: bloodshot.V3, r: f32) { m.push_tube(c.sub(n.mul(r * 0.3)), c.add(n.mul(r * 0.6)), bloodshot.TubeOptions { r0: r, r1: r * 0.72, segments: 7, cap: true }) }
+/// A pipe whose thickness is given at every point.
+pub fn pipe2(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r: [f32], sides: u64) { let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { k.push(bloodshot.section3d(pts[i], r[i], r[i])) }; m.sweep(k.view_of(), v(1.0, 0.13, 0.07), sides, 3u64) }
+/// A flat strap along points, w wide across `side` and t thick.
+pub fn mirrored(m: bloodshot.Mesh3D) -> bloodshot.Mesh3D { let o = mesh(); put(mut o, m, bloodshot.Transform3D { x: v(-1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), z: v(0.0, 0.0, 1.0), origin: v(0.0, 0.0, 0.0) }); o }
+pub fn both(mut o: bloodshot.Mesh3D, m: bloodshot.Mesh3D) { put(mut o, m, at(0.0, 0.0, 0.0)); put(mut o, mirrored(m), at(0.0, 0.0, 0.0)) }
+/// A thing scaled, turned (degrees about an axis) and moved.
+pub fn set(k: f32, axis: bloodshot.V3, deg: f32, p: bloodshot.V3) -> bloodshot.Transform3D { let t = turn(axis, deg, p); bloodshot.Transform3D { x: t.x.mul(k), y: t.y.mul(k), z: t.z.mul(k), origin: p } }
+/// A candle flame or a small bulb.
+pub fn flame(h: f32, r: f32, n: u32) -> bloodshot.Mesh3D { lathe([p(0.0, 0.0), p(r * 0.72, h * 0.12), p(r, h * 0.32), p(r * 0.72, h * 0.60), p(r * 0.28, h * 0.85), p(0.0, h)], n) }
+
+pub fn bounds(m: Model) -> (bloodshot.V3, bloodshot.V3) { let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9); for q in m.parts { for a in q.mesh.positions { lo = v(mn(lo.x, a.x), mn(lo.y, a.y), mn(lo.z, a.z)); hi = v(mx(hi.x, a.x), mx(hi.y, a.y), mx(hi.z, a.z)) } }; (lo, hi) }
+/// Moves and stretches the finished model so it fills w by h exactly, centred on the origin. Depth keeps its place and goes with the average.
+pub fn fit(move m: Model, w: f32, h: f32) -> Model {
+    let (lo, hi) = bounds(m); let sx = w / (hi.x - lo.x); let sy = h / (hi.y - lo.y); let sz = (sx + sy) * 0.5; let cx = (lo.x + hi.x) * 0.5; let cy = (lo.y + hi.y) * 0.5
+    let o = Model { name: m.name.clone() }
+    for q in m.parts { let k = mesh(); put(mut k, q.mesh, bloodshot.Transform3D { x: v(sx, 0.0, 0.0), y: v(0.0, sy, 0.0), z: v(0.0, 0.0, sz), origin: v(-cx * sx, -cy * sy, 0.0) }); let d: Vec<u32> = []; for c in q.dye { d.push(c) }; o.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move k, dye: move d }) }
+    o
+}
