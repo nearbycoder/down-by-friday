@@ -12,6 +12,7 @@ namespace DBF.Sim
         /// Overnight: the skips take the settled rubble. Returns tonnes per material.
         public float[] ClearRubble()
         {
+            InitCrane(); jam = heave = 0; heaves = 0;                        // the crane is parked every night, with the ball hanging free
             var t = new float[(int)Mat.Count]; if (glued > 0) DropGlued();
             for (int i = 0; i < blockCount; i++)
             {

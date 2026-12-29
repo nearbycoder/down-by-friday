@@ -39,7 +39,7 @@ namespace DBF.Rules
             C("dry", "Dry spell. The mortar has gone to biscuit, and it is not only the mortar.", "Cracks run further from every blow."),
         };
 
-        static readonly DayCondition tired = C("tired", "It has had more than a week of us and it is tired. You can hear it. It will not hold out much longer.", "Every blow does more, and less of it has to come down.");
+        static readonly DayCondition tired = C("tired", "It has had days and days of us and it is tired. You can hear it. It will not hold out much longer.", "Every blow does more, and less of it has to come down.");
 
         static uint Mix(uint a, uint b) { uint h = a * 2654435761u ^ (b + 0x9E3779B9u); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; return h ^ (h >> 16); }
 

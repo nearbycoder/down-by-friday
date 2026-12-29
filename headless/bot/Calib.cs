@@ -25,6 +25,18 @@ static class Calib
         r.Keep = s.KeepIntact; r.Ms = sw.Elapsed.TotalMilliseconds; return r;
     }
 
+    /// overtime <swing factor> <levels> <seeds>: the endless jobs after the ending, with everything the yard sells
+    public static void Overtime(string[] a)
+    {
+        float f = float.Parse(a[1], CultureInfo.InvariantCulture); int n = int.Parse(a[2]), k = int.Parse(a[3]); var res = new float[n, k * 2]; var tall = new float[n];
+        Parallel.For(0, n * k * 2, new ParallelOptions { MaxDegreeOfParallelism = 12 }, q =>
+        {
+            int l = q / (k * 2), sd = q % (k * 2); var bp = Blueprints.Overtime(l + 1, 4 + l); bp.Swing *= f; tall[l] = bp.Height; var c = Bot.Kit(4, 2); c.AutoSwing = false; float need = bp.Height * .8f; if (c.TipHeight < need) { c.ChainMax += need - c.TipHeight; c.TipHeight = need; }
+            var s = new Site(bp, c, 31 + sd); var h = new Hand(sd % 2 == 0, sd + 1); float r = 10; for (int d = 0; d < 9 && r > 9; d++) { if (d > 0) s.ClearRubble(); for (int i = 0; i < 75 * 60; i++) { s.Step(h.Next(s)); s.ClearEvents(); if (s.IsDown) { r = d + (i + 1) / 4500f; break; } } if (r > 9 && s.Down >= GameRules.NearEnough) r = d + 1; } res[l, sd] = r;
+        });
+        for (int l = 0; l < n; l++) Console.WriteLine($"overtime {l + 1,2} x{f:0.##} {tall[l],4:0} m | reader {string.Join(" ", Enumerable.Range(0, k).Select(q => res[l, q * 2].ToString("0.0")))} | careless {string.Join(" ", Enumerable.Range(0, k).Select(q => res[l, q * 2 + 1].ToString("0.0")))}");
+    }
+
     /// Does it stand if nobody touches it?
     public static void Stand(string[] a)
     {

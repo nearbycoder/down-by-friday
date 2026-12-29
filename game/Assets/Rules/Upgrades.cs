@@ -30,7 +30,7 @@ namespace DBF.Rules
         public static List<UpgradeInfo> Build() => new List<UpgradeInfo>
         {
             // ---- the ball ----
-            U("ball2", "The two tonner", Station.Ball, 0, 17, 1, "Nearly twice the ball, so it stops asking walls and starts telling them.", icon: "ball_iron"),
+            U("ball2", "The two tonner", Station.Ball, 0, 34, 1, "Nearly twice the ball, so it stops asking walls and starts telling them.", icon: "ball_iron"),
             U("spikes", "Spikes", Station.Ball, 0, 120, 9, "Cracks run on from wherever you hit, like a dropped plate.", verb: true, icon: "ball_spiked"),
             U("ball3", "The four tonner", Station.Ball, 1, 60, 2, "Goes in one side of a front room and out of the other.", "ball2", icon: "ball_iron"),
             U("second", "A second ball", Station.Ball, 1, 170, 9, "Hangs under the first and arrives a moment later, like a younger brother.", verb: true, icon: "ball_iron"),
@@ -47,7 +47,7 @@ namespace DBF.Rules
             U("fork", "The tuning fork", Station.Ball, 3, 190, 9, "Bolted to the hook, out of the old chapel organ. Whatever you hit hums, and the cracks follow the note a long way.", verb: true, icon: "hook"),
 
             // ---- the chain ----
-            U("chain2", "A longer chain", Station.Chain, 0, 30, 1, "The ball hangs at knee height and takes a wall's feet away.", icon: "chain_spool"),
+            U("chain2", "A longer chain", Station.Chain, 0, 38, 1, "The ball hangs at knee height and takes a wall's feet away.", icon: "chain_spool"),
             U("winch", "The winch", Station.Chain, 0, 55, 9, "Pointer up, ball up: you choose which floor to visit.", verb: true, icon: "winch"),
             U("winch2", "A quicker winch", Station.Chain, 1, 45, 3, "The ball climbs a storey in the time it takes to say so.", "winch", icon: "winch"),
             U("slip", "The slip hook", Station.Chain, 1, 65, 9, "Hold to let the ball fly, press again to reel it home.", verb: true, icon: "slip_hook"),

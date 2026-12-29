@@ -123,9 +123,24 @@ namespace DBF.Sim
                 reelLen = Math.Min(reelLen, bl + .3f); reelLen -= (6.5f + 2.2f * (reelLen - chainLen)) * Dt;
                 if (reelLen <= chainLen) { reeling = false; Emit(Ev.Catch, ball.X, ball.Y, 1); }
             }
+            Unjam(ref ball, bx, by, bl);
             if (Bad(ball.X) || Bad(ball.Y)) { ball.X = tipX; ball.Y = Math.Max(ballR[0], tipY - chainLen); ball.Vx = ball.Vy = ball.W = 0; }
         }
         float winchHold;
+
+        // A ball that lies on a roof with a slack chain, or is hooked behind a wall, is heaved free: first towards the crane, then the other way,
+        // and if nothing helps the driver takes it off and hangs it up again.
+        float jam, heave; int heaves;
+        void Unjam(ref Body ball, float bx, float by, float bl)
+        {
+            float v = Abs(ball.Vx) + Abs(ball.Vy); bool hangs = Abs(bx) < .5f && bl > chainLen - .3f;
+            if (slipped || reeling || hangs || v > .5f && heave <= 0) { jam = Math.Max(0, jam - 2 * Dt); if (hangs || jam <= 0) heaves = 0; }
+            else jam += Dt;
+            if (jam > 2f && heave <= 0) { heave = .8f; jam = .6f; heaves++; }
+            if (heave <= 0) return; heave -= Dt;
+            if (heaves > 3) { heave = 0; heaves = 0; jam = 0; ball.X = tipX; ball.Y = Math.Max(ballR[0], tipY - Math.Min(chainLen, RestLength())); ball.Vx = tipVx; ball.Vy = ball.W = 0; Emit(Ev.Catch, ball.X, ball.Y, 1); return; }
+            float dir = (bx > 0 ? -1 : 1) * (heaves == 2 ? -1 : 1); ball.Vx += Clamp(dir * 4.5f - ball.Vx, -22 * Dt, 22 * Dt); if (by < -1.2f) ball.Vy += Clamp(4f - ball.Vy, 0, (G + 16) * Dt);
+        }
 
         /// The apprentice: keeps the swing going and edges towards whatever still stands.
         void Kev(ref CraneInput inp)
