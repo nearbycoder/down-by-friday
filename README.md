@@ -14,10 +14,10 @@ Miss Friday and nothing is taken away. It only changes Monday.
 
 | | File | For |
 | --- | --- | --- |
-| Windows | [down-by-friday-1.0.0-windows.zip](https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.0/down-by-friday-1.0.0-windows.zip) | Windows 10 or 11, 64-bit |
-| Mac | [down-by-friday-1.0.0-mac.zip](https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.0/down-by-friday-1.0.0-mac.zip) | Apple silicon, M1 or newer |
-| Linux | [down-by-friday-1.0.0-linux.zip](https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.0/down-by-friday-1.0.0-linux.zip) | 64-bit x86 |
-| Android | [down-by-friday-1.0.0-android.apk](https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.0/down-by-friday-1.0.0-android.apk) | 64-bit phones and tablets |
+| Windows | [down-by-friday-1.0.1-windows.zip](https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.1/down-by-friday-1.0.1-windows.zip) | Windows 10 or 11, 64-bit |
+| Mac | [down-by-friday-1.0.1-mac.zip](https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.1/down-by-friday-1.0.1-mac.zip) | Apple silicon, M1 or newer |
+| Linux | [down-by-friday-1.0.1-linux.zip](https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.1/down-by-friday-1.0.1-linux.zip) | 64-bit x86 |
+| Android | [down-by-friday-1.0.1-android.apk](https://github.com/nearbycoder/down-by-friday/releases/download/v1.0.1/down-by-friday-1.0.1-android.apk) | 64-bit phones and tablets |
 
 It is free, with no account, adverts or purchases. None of the files has a paid certificate, so Windows, macOS and Android warn you the first time. The README in each zip says what to click, and so does [the website](https://nearbycoder.github.io/down-by-friday/#dockets). `SHA256SUMS.txt` in the release has the checksums. On an iPhone or iPad, play it in the browser.
 

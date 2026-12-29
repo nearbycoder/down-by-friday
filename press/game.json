@@ -2,13 +2,13 @@
   "slug": "down-by-friday",
   "title": "Down by Friday",
   "tagline": "The building has to be down by Friday. You have one crane and a very heavy ball.",
-  "description": "You are the daughter in Halloran & Daughter, Demolition, some time around 1974. Swing the ball, take out the right wall, and the rest does itself: every wall, floor and joint carries a real load, and when one goes the others have to manage. Rubble pays by the tonne, and the money goes on the crane, the crew and one goose. Five towns, from a garden shed to a tower of a hundred storeys. Miss Friday and nothing is lost, but Monday is different.",
+  "description": "You are the daughter in Halloran & Daughter, Demolition, some time around 1974. Swing the ball, take out the right wall, and the rest does itself: every wall, floor and joint carries a real load, and when one goes the others have to manage. Rubble pays by the tonne, and the money goes on the crane, the crew and one goose. Five towns, from a garden shed to a tower of a hundred and ten metres. Miss Friday and nothing is lost, but Monday is different.",
   "verb": "Swing",
   "length": "About 3 hours, with an ending",
   "dimensions": "2D",
   "view": "2D physics seen from the street, with real depth",
   "engine": "Unity 7000.0.0b2",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "licence": "MIT",
   "price": "Free",
   "colours": {
@@ -40,24 +40,24 @@
     "site": "https://nearbycoder.github.io/down-by-friday/",
     "play": "https://nearbycoder.github.io/down-by-friday/play/",
     "repo": "https://github.com/nearbycoder/down-by-friday",
-    "release": "https://github.com/nearbycoder/down-by-friday/releases/tag/v1.0.0"
+    "release": "https://github.com/nearbycoder/down-by-friday/releases/tag/v1.0.1"
   },
   "downloads": {
     "windows": {
-      "file": "down-by-friday-1.0.0-windows.zip",
-      "bytes": 118926561
+      "file": "down-by-friday-1.0.1-windows.zip",
+      "bytes": 113762049
     },
     "mac": {
-      "file": "down-by-friday-1.0.0-mac.zip",
-      "bytes": 111087953
+      "file": "down-by-friday-1.0.1-mac.zip",
+      "bytes": 105923227
     },
     "linux": {
-      "file": "down-by-friday-1.0.0-linux.zip",
-      "bytes": 119384815
+      "file": "down-by-friday-1.0.1-linux.zip",
+      "bytes": 114220677
     },
     "android": {
-      "file": "down-by-friday-1.0.0-android.apk",
-      "bytes": 97430854
+      "file": "down-by-friday-1.0.1-android.apk",
+      "bytes": 94518326
     }
   }
 }
