@@ -59,6 +59,6 @@ namespace DBF.Game
                 case Phase.Credits: yield return null; break;
             }
         }
-        void Shop(int most) { var R = g.R; for (int n = 0; n < most; n++) { UpgradeDef best = null; foreach (var u in R.Upgrades) if (R.CanSee(u) && R.CanBuy(u) && (best == null || u.Cost < best.Cost)) best = u; if (best == null || !g.Buy(best.Id)) return; if (most == 1) return; } }
+        void Shop(int most) { var R = g.R; for (int n = 0; n < most; n++) { UpgradeDef best = null; foreach (var u in R.Upgrades) if (R.CanSee(u) && R.CanBuy(u) && (u.Excludes == "" || !R.Has(u.Excludes)) && (best == null || u.Cost < best.Cost)) best = u; if (best == null || !g.Buy(best.Id)) return; if (most == 1) return; } }
     }
 }
