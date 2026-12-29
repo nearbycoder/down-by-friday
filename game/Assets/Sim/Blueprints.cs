@@ -66,31 +66,31 @@ namespace DBF.Sim
             void T(float swing, float hits, float safety = 2.2f, float spread = .5f, float low = 0, float bite = .14f) { p.Bite = bite; p.Swing = swing; p.Hits = hits; p.SafetyFactor = safety; p.Spread = spread; p.LowSwing = low; }
             switch (id)
             {
-                case "shed": T(28, 2.2f, low: 1.1f); break;
-                case "greenhouse": T(28, 3f, low: 1.1f); break;
-                case "privy": T(28, 3f, low: 1.0f); break;
-                case "garage": T(28, 4f, low: 1.1f); break;
+                case "shed": T(42, 2.2f, low: 1.1f); break;
+                case "greenhouse": T(14, 3f, low: 1.1f); break;
+                case "privy": T(13, 3f, low: 1.0f); break;
+                case "garage": T(13, 4f, low: 1.1f); break;
                 case "endhouse": T(80, 3.6f); break;
-                case "cornershop": T(80, 2.4f); break;
-                case "twodown": T(80, 5.0f); break;
-                case "chapel": T(80, 4.6f); break;
-                case "row": T(80, 7.6f); break;
-                case "kiosk": T(200, 6.7f, bite: .05f); break;
-                case "arcade": T(200, 3.4f); break;
-                case "boarding": T(200, 8f, bite: .05f); break;
-                case "lido": T(200, 4.5f, bite: .06f); break;
-                case "grand": T(200, 9f, bite: .06f); break;
-                case "gatehouse": T(430, 6.4f, bite: .06f); break;
-                case "chimney": T(430, 4.4f); break;
-                case "bunker": T(430, 4.8f); break;
-                case "turbine": T(430, 11.5f, bite: .09f); break;
-                case "cooling": T(430, 7.4f, bite: .06f); break;
-                case "carpark": T(850, 3f); break;
-                case "bank": T(850, 6f); break;
-                case "office": T(850, 5.6f); break;
-                case "signhotel": T(850, 13f, bite: .05f); break;
-                case "meridian": T(850, 5f, 2.5f); break;
-                case "yard": T(1200, 6.6f); break;
+                case "cornershop": T(130, 2.4f); break;
+                case "twodown": T(110, 5.0f); break;
+                case "chapel": T(170, 4.6f); break;
+                case "row": T(280, 7.6f, bite: .085f); break;
+                case "kiosk": T(380, 6.7f, bite: .05f); break;
+                case "arcade": T(400, 3.4f); break;
+                case "boarding": T(840, 8f, bite: .018f); break;
+                case "lido": T(780, 4.5f, bite: .025f); break;
+                case "grand": T(600, 9f, bite: .036f); break;
+                case "gatehouse": T(990, 6.4f, bite: .06f); break;
+                case "chimney": T(1380, 4.4f); break;
+                case "bunker": T(1290, 4.8f); break;
+                case "turbine": T(900, 11.5f, bite: .09f); break;
+                case "cooling": T(1290, 7.4f, bite: .06f); break;
+                case "carpark": T(1870, 3f); break;
+                case "bank": T(1440, 6f); break;
+                case "office": T(1700, 5.6f); break;
+                case "signhotel": T(3400, 13f, bite: .03f); break;
+                case "meridian": T(4680, 5f, 2.5f, bite: .05f); break;
+                case "yard": T(840, 6.6f); break;
             }
         }
         /// The builder with its notes (what did not fit), for the drawing tool.

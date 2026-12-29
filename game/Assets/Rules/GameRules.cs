@@ -125,7 +125,7 @@ namespace DBF.Rules
                 Flywheel = Active("flywheel2") ? 1f : Active("flywheel") ? (Melted(Station.Engine) ? 0.8f : 0.55f) : Melted(Station.Engine) ? 0.55f : 0f,
                 Dynamite = (Active("dyn3") ? 7 : Active("dyn2") ? 4 : Active("dyn1") ? 2 : 0) + (Twist == "gas" ? 2 : 0),
                 Sweepers = (Active("sweep3") ? 5 : Active("sweep2") ? 3 : Active("sweep1") ? 1 : 0) + (Melted(Station.Crew) ? 1 : 0) + (Twist == "council" ? 2 : 0),
-                DamageScale = (1f + 0.1f * S.Melted.Count) * (Twist == "storm" ? 1.3f : 1f) * (1f + 0.2f * DaysOver)
+                DamageScale = (1f + 0.1f * S.Melted.Count) * (Twist == "storm" ? 1.3f : 1f) * (1f + 0.3f * DaysOver)
             };
             c.WinchSpeed = 2.2f + (Active("winch2") ? 1.8f : 0f) + (Active("winch3") ? 3.5f : 0f) + (Melted(Station.Chain) ? 2.2f : 0f) + 0.08f * (c.TipHeight - 8f);
             c.Chain = Active("bungee") ? ChainKind.Bungee : Active("bar") ? ChainKind.Bar : ChainKind.Chain;
@@ -308,7 +308,7 @@ namespace DBF.Rules
         public const float NearEnough = 0.78f;
         /// Days past the first Friday. A building that has been knocked about for more than a week gets tired: every blow does more and less of it has to come down. Nobody is ever stuck.
         public int DaysOver => S.Today == Day.Overtime ? Math.Max(0, S.JobShifts - 5) : 0;
-        float Near => Math.Max(0.05f, NearEnough - (Active("nightcrew") ? 0.11f : 0f) - 0.07f * DaysOver);
+        float Near => Math.Max(0f, NearEnough - (Active("nightcrew") ? 0.11f : 0f) - 0.10f * DaysOver);
 
         public Tally EndShift(ISite site)
         {
