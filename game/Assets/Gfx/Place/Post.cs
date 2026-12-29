@@ -29,7 +29,7 @@ namespace DBF.Game
         };
         public static void Look(int town, byte weather, float exposure, float night)
         {
-            if (!prof) return; var k = grade[Mathf.Clamp(town, 0, 6)]; split.shadows.value = k.s; split.highlights.value = k.h; split.balance.value = k.bal; col.contrast.value = k.con - (weather == 4 || weather == 1 ? 5 : 0); col.saturation.value = k.sat - (weather == 3 ? 10 : weather == 5 ? 6 : 0); wb.temperature.value = k.warm - (weather == 5 ? 8 : 0); bloom.intensity.value = k.bloom * (1 + night * .5f); ev = exposure + .42f; col.postExposure.value = ev + ExtraEv; vig.intensity.value = .20f + .10f * night; vig.color.value = Color.black; grain.intensity.value = .10f + .08f * night;
+            if (!prof) return; var k = grade[Mathf.Clamp(town, 0, 6)]; split.shadows.value = k.s; split.highlights.value = k.h; split.balance.value = k.bal; col.contrast.value = k.con - (weather == 4 || weather == 1 ? 5 : 0); col.saturation.value = k.sat - (weather == 3 ? 10 : weather == 5 ? 6 : 0); wb.temperature.value = k.warm - (weather == 5 ? 8 : 0); bloom.intensity.value = k.bloom * (1 + night * .5f); ev = exposure + (town == 2 ? .16f : .36f); col.postExposure.value = ev + ExtraEv; vig.intensity.value = .20f + .10f * night; vig.color.value = Color.black; grain.intensity.value = .10f + .08f * night;
             lgg.lift.value = new Vector4(1, 1, 1, .004f); lgg.gamma.value = new Vector4(1, 1, 1, .02f); lgg.gain.value = new Vector4(1, 1, 1, 0);
         }
         internal static void Tick(Camera eye)

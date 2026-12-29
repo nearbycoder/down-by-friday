@@ -10,6 +10,8 @@ namespace DBF.EditorTools
     public static class ProjectSteps
     {
         [SetupStep(10)] public static void Art() { SurfacePack.All(); ModelBake.All(); }
+        /// The materials of blocks, chips and birds are made while the game runs, so Unity cannot see that they are instanced and would leave those shader variants out.
+        [SetupStep(5)] public static void KeepInstancing() { var g = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]); g.FindProperty("m_InstancingStripping").intValue = 2; g.ApplyModifiedPropertiesWithoutUndo(); AssetDatabase.SaveAssets(); }
         [SetupStep(20)] public static void MainScene()
         {
             const string at = "Assets/Scenes/Main.unity"; Directory.CreateDirectory("Assets/Scenes"); var s = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
