@@ -15,7 +15,40 @@ priv fn make(name: str) -> Option<Model> {
     if name == "bush_flower" { return .Some(bush(true)) }
     if name == "grass_tuft" { return .Some(grass_tuft()) }
     if name == "grass_tall" { return .Some(grass_tall()) }
+    if name == "ivy_patch" { return .Some(ivy_patch()) }
+    if name == "nettles" { return .Some(nettles()) }
+    if name == "reeds" { return .Some(reeds()) }
+    if name == "bean_row" { return .Some(bean_row()) }
+    if name == "cabbage_row" { return .Some(cabbage_row()) }
+    if name == "rhubarb" { return .Some(rhubarb()) }
+    if name == "sunflowers" { return .Some(sunflowers()) }
+    if name == "hollyhocks" { return .Some(hollyhocks()) }
+    if name == "rose_arch" { return .Some(rose_arch()) }
+    if name == "flower_pots" { return .Some(flower_pots()) }
+    if name == "window_box" { return .Some(window_box()) }
+    if name == "lawn_daisies" { return .Some(lawn_daisies()) }
+    if name == "dandelions" { return .Some(dandelions()) }
+    if name == "fallen_leaves" { return .Some(fallen_leaves()) }
+    if name == "fence_garden" { return .Some(fence_garden()) }
+    if name == "fence_picket" { return .Some(fence_picket()) }
+    if name == "garden_gate" { return .Some(garden_gate()) }
+    if name == "water_butt" { return .Some(water_butt()) }
+    if name == "wheel_planter" { return .Some(wheel_planter()) }
+    if name == "scarecrow" { return .Some(scarecrow()) }
+    if name == "beehive" { return .Some(beehive()) }
+    if name == "bird_table" { return .Some(bird_table()) }
+    if name == "robin" { return .Some(robin()) }
+    if name == "crow" { return .Some(crow()) }
+    if name == "hedgehog" { return .Some(hedgehog()) }
+    if name == "snail" { return .Some(snail()) }
+    if name == "fox_sit" { return .Some(fox_sit()) }
+    if name == "dog_terrier" { return .Some(dog_terrier()) }
+    if name == "butterfly" { return .Some(butterfly()) }
+    if name == "moth" { return .Some(moth()) }
+    if name == "tree" { return .Some(tree_in(0u32)) }
+    if name == "tree_leaves" { return .Some(tree_in(1u32)) }
+    if name == "tree_wood" { return .Some(tree_in(2u32)) }
     .None
 }
-priv const ALL: [str; 13] = ["tree_oak", "tree_oak_b", "tree_birch", "tree_poplar", "tree_street", "tree_pine_wind", "tree_bare", "hedge", "hedge_b", "bush", "bush_flower", "grass_tuft", "grass_tall"]
+priv const ALL: [str; 46] = ["tree_oak", "tree_oak_b", "tree_birch", "tree_poplar", "tree_street", "tree_pine_wind", "tree_bare", "hedge", "hedge_b", "bush", "bush_flower", "grass_tuft", "grass_tall", "ivy_patch", "nettles", "reeds", "bean_row", "cabbage_row", "rhubarb", "sunflowers", "hollyhocks", "rose_arch", "flower_pots", "window_box", "lawn_daisies", "dandelions", "fallen_leaves", "fence_garden", "fence_picket", "garden_gate", "water_butt", "wheel_planter", "scarecrow", "beehive", "bird_table", "robin", "crow", "hedgehog", "snail", "fox_sit", "dog_terrier", "butterfly", "moth", "tree", "tree_leaves", "tree_wood"]
 pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }
