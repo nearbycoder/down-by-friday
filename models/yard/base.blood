@@ -1,9 +1,9 @@
 /// What everything in the yard is made of: weathered timber, tin with rust on it, painted boards, tins and jars, lamps.
 namespace bloodshot.dbf
 
-pub const OAK: str = "timber_raw#A98A66"
-pub const TAR: str = "timber_raw#5E4A3A"
-pub const DEAL: str = "timber_raw#D9B98A"
+pub const OAK: str = "timber_raw#B3A48C"
+pub const TAR: str = "timber_raw#75685C"
+pub const DEAL: str = "timber_raw#E3D2B0"
 pub const GREEN: str = "timber_paint#2E5D4B"
 pub const CREAMW: str = "timber_paint#EADFC2"
 pub const TIN: str = "steel_paint#8E9C99"

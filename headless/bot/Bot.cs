@@ -189,7 +189,8 @@ static class Bot
             {
                 Cards("move"); double mins = (t - townStart) / 60; perTown.Add($"{mins:0}"); Say($"-- leaving town {g.S.Town} after {mins:0.0} min, {townBuys} things bought, {GameRules.Money(g.S.Money)} left, {g.Upgrades.Count(g.CanSee)} still on the benches");
                 if (g.S.Town == 0 && (mins > 15 || mins < 8 && p.Name == "careful")) Bad($"first town takes {mins:0.0} minutes"); g.Move(p.Melts[Math.Min(g.S.Town, 4)]); moves++; t += 20; New("moved"); townStart = t; townBuys = 0; site = null;
-                while (Pick(g, p, rng) is { } u) { if (!g.Buy(u.Id)) break; boughtEver.Add(u.Id); bought++; townBuys++; }
+                var first = new List<string>(); while (Pick(g, p, rng) is { } u) { if (!g.Buy(u.Id)) break; first.Add(u.Id); boughtEver.Add(u.Id); bought++; townBuys++; if (u.ChangesVerb) { double vg = t - lastVerb; if (vg > worstVerb && g.S.Town < 5) { worstVerb = vg; verbAt = u.Id; } lastVerb = t; } }
+                if (first.Count > 0) Say($"{t / 60,6:0.0}m T{g.S.Town} on arrival: {string.Join(" ", first)}");
                 if (trial != null) { trial.Save = g.Serialize(); trial.Seconds = t; return t; }
             }
         }

@@ -1,7 +1,12 @@
 /// The yard:  models/build.sh yard [names]
 namespace bloodshot.dbf
 
+/// "p_..." is the same model for the camera only: the studio cannot photograph glowing glass, so it gets glowing enamel.
 priv fn make(name: str) -> Option<Model> {
+    if name.starts_with("p_") { return match real(name[2..name.len()]) { .Some { value } => { let o = value; for i in 0..o.parts.len() { if o.parts[i].mat.starts_with("glass#") && o.parts[i].mat.len() > 13 { let t = o.parts[i].mat[5..o.parts[i].mat.len()].clone(); o.parts[i].mat = "enamel${t}" } }; .Some(move o) }, .None => .None } }
+    real(name)
+}
+priv fn real(name: str) -> Option<Model> {
     if name == "yard_rack" { return .Some(rack()) }
     if name == "yard_spool" { return .Some(spool()) }
     if name == "yard_bench" { return .Some(bench()) }

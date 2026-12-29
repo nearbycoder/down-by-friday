@@ -5,6 +5,8 @@ pub const PAPER: str = "paper#FFFFFF"
 pub const SIGN: str = "enamel#FFFFFF"
 pub const WOOD: str = "timber_paint#FFFFFF"
 pub const RAW: str = "timber_raw#FFF2DC"
+/// Round or upright timber: the plank layer runs its boards level, so posts get a plain layer and their grain by dye.
+pub const POST: str = "plaster#A88C6C"
 pub const DARK: str = "rubber#121110"
 pub fn flat(mut g: bloodshot.Mesh3D, x0: f32, y0: f32, x1: f32, y1: f32, z: f32) { quad(mut g, v(x0, y0, z), v(x1, y0, z), v(x1, y1, z), v(x0, y1, z)) }
 /// One ink on a sheet. In a model called "art" every ink stays a part of its own with a clean colour, for stuck().
@@ -26,6 +28,10 @@ pub fn stuck(mut m: Model, art: Model, w: f32, h: f32, c: bloodshot.V3, deg: f32
         let o = turned_by(b, Z(), deg, c); lay(mut m, q.mat, o, |a, n| over(ink(0x6A5238, 0.12 + 0.16 * fuzz(a, 6.0) + 0.25 * ramp(0.5, 0.95, fuzz(v(a.x * 7.0, a.y * 0.8, 0.0), 1.0))), over(ink(0xF0E6D0, 0.14), ink(rgb, 1.0)))); fine = 0.15
     }
 }
+/// The same picture smaller, for noticeboards and poles.
+pub fn shrunk(a: Model, k: f32) -> Model { let b = Model { name: "art" }; for q in a.parts { b.parts.push(Part { node: "root", mat: q.mat.clone(), mesh: bend(q.mesh, 40.0, |c| v(c.x * k, c.y * k, c.z)), dye: q.dye.clone() }) }; b }
+/// Upright grain, silvered, black at the foot.
+pub fn grain(q: bloodshot.V3, lo: f32, k: f32) -> u32 { let f = fuzz(v(q.x * 26.0, q.y * 0.8, q.z * 26.0), 1.0); over(ink(0x1A130E, 0.70 * k * ramp(lo + 0.7, lo, q.y + 0.12 * fuzz(q, 7.0))), over(ink(0x3E2C1C, 0.55 * k * ramp(-0.1, 0.8, f)), ink(0xB4AC9A, 0.40 * k * ramp(0.1, -0.8, f)))) }
 /// Brick faces: chamfered on the side one sees, stuck to a mortar bed. x0..x1 along the wall, courses of 75 mm from y0. `keep` says which stay.
 pub fn bricks(mut m: Model, mat: str, x0: f32, x1: f32, y0: f32, rows: u64, z: f32, deep: f32, seed: u64, keep: (f32, f32) -> bool) {
     for r in 0..rows {
