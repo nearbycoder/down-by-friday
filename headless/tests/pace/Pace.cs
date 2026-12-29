@@ -129,7 +129,7 @@ static class Pace
         string O(string k, string d) { int i = Array.IndexOf(a, "--" + k); return i < 0 ? d : i + 1 < a.Length && !a[i + 1].StartsWith("--") ? a[i + 1] : "1"; }
         var ids = a.Length > 0 && !a[0].StartsWith("--") && a[0] != "all" ? a[0].Split(',') : Blueprints.Ids; int shifts = int.Parse(O("shifts", "0")), seeds = int.Parse(O("seeds", "2")), threads = int.Parse(O("threads", "6")); string hands = O("hands", "rc"), kit = O("kit", "week"); bool v = O("v", "0") == "1";
         if (O("kits", "0") == "1") { for (int t = 0; t < 6; t++) foreach (var q in new[] { 0f, .5f, 1f }) { var c = Kit(t, q, 1, out var w); Console.WriteLine($"T{t} {q:0.0} ball {c.BallMass} r{c.BallRadius} x{1 + c.ExtraBalls} tip {c.TipHeight:0.0} chain {c.ChainMin:0.0}-{c.ChainMax:0.0} speed {c.TipSpeed}/{c.TipAccel} winch {c.Winch} spikes {c.Spikes} {c.Chain} {c.Ball} dyn {c.Dynamite} dmg {c.DamageScale:0.0} fly {c.Flywheel} saw {c.ChainCuts} | {w}"); } return 0; }
-        var set = new Dictionary<string, float>(); if (O("set", "") != "") foreach (var kv in O("set", "").Split(',')) { var q = kv.Split('='); set[q[0]] = float.Parse(q[1], CultureInfo.InvariantCulture); }
+        var set = new Dictionary<string, float>(); if (O("set", "") != "") foreach (var kv in O("set", "").Split(',')) { var q = kv.Split('='); var sf = typeof(Site).GetField(q[0], System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public); if (sf != null) { sf.SetValue(null, float.Parse(q[1], CultureInfo.InvariantCulture)); continue; } set[q[0]] = float.Parse(q[1], CultureInfo.InvariantCulture); }
         Run("shed", true, 1, 1, "arrive", new());       // warm up the compiler
         if (O("fit", "0") != "0")
         {

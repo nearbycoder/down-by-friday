@@ -33,9 +33,30 @@ namespace DBF.Sim
         // ---- bites: one lost support brings down its part of the building, then what is left finds a new balance and stands, wounded.
         // How big the bite may be depends on what the support carried. Afterwards every joint that only just held is trusted again,
         // but only just: it glows, and the next good swing near it counts double.
-        float allow; int fellAt = -9999; bool proofDue; const float Hold = 7f, Trust = .8f;
-        void Grant(float share) { float g = totalMass * bp.Bite * (.2f + 1.5f * MathF.Sqrt(Clamp(share, 0, 1))); if (g > allow) allow = g; proofDue = true; fellAt = Math.Max(fellAt, tick - 30); }
+        float allow; int fellAt = -9999; bool proofDue; public static float Hold = 1000f, Trust = .8f, DebrisBite = .1f, Nudge = .01f, DebrisMax = 1, Grade = 1.5f, Low = .2f, Charge = 1f;
+        void Grant(float share) { float g = totalMass * bp.Bite * (Low + Grade * MathF.Sqrt(Clamp(share, 0, 1))); if (g > allow) allow = g; proofDue = true; fellAt = Math.Max(fellAt, tick - 30); }
         void Fell(float m) { allow -= m; fellAt = tick; proofDue = true; }
+        /// A joint is about to give under its load. Every one that does uses up some of the bite: the weight it carried has to go somewhere.
+        /// When the bite is spent, or this joint is the last that keeps a much bigger part up, it catches instead: it holds, only just.
+        int looks;
+        bool Spare(int e)
+        {
+            if (isDown) return false; ref Bond b = ref bonds[e]; float N = 0, V = 0, M = 0; if (b.InK) Load(ref b, out N, out V, out M);
+            bool keep = allow <= 0; if (!keep && looks-- > 0) keep = Math.Min(Hangs(b.A, e), b.B >= 0 ? Hangs(b.B, e) : 1e9f) is float m && m < 1e8f && m > allow * 1.5f + totalMass * .02f;
+            if (!keep) { allow -= Charge * Math.Max(Abs(N), Abs(V)) / G; if (allow <= 0) loadsChanged = stressLive = true; fellAt = tick; proofDue = true; return false; }
+            float k = Math.Max(1.05f, b.R / Trust); b.St *= k; b.Sc *= k; b.Ss *= k; b.R = Trust; b.Over = 0; loadsChanged = true; return true;
+        }
+        /// Tonnes that come loose with block i when joint e goes. Huge when i still has a way to the ground.
+        float Hangs(int i, int e)
+        {
+            int st = ++stampNow, n = 0; float m = 0; tmpB[n++] = i; stamp[i] = st;
+            for (int q = 0; q < n; q++)
+            {
+                int a = tmpB[q]; m += blocks[a].Mass;
+                for (int f = firstBond[a]; f >= 0; f = NextBond(f, a)) { if (f == e || !bonds[f].Alive) continue; int j = bonds[f].A == a ? bonds[f].B : bonds[f].A; if (j < 0) return 1e9f; if (stamp[j] == st || blocks[j].Body != Stand) continue; stamp[j] = st; tmpB[n++] = j; }
+            }
+            return m;
+        }
         float Held() { return isDown || allow > 0 ? 1f : 1f / Hold; }
         void Proof()
         {
@@ -94,8 +115,14 @@ namespace DBF.Sim
             float h = b.A < n0 ? hits[b.A] : 0; if (b.B >= 0) h = Math.Min(h, b.B < n0 ? hits[b.B] : 0);
             return h > 0 ? Math.Max(soft, swing * h * 1.25f) : soft;
         }
-        /// How much slower bangs, bells, birds and saws get through a joint here than through a garden shed.
-        float Slow(ref Bond b, float k) { if (blocks[b.A].Body != Stand) return 1; float h = b.A < n0 ? hits[b.A] : 0; if (b.B >= 0) h = Math.Min(h, b.B < n0 ? hits[b.B] : 0); return 1f / Math.Max(1f, h * k); }
+        /// Good swings a carrying joint takes; 0 = nothing carries there.
+        float JointHits(ref Bond b) { if (blocks[b.A].Body != Stand) return 0; float h = b.A < n0 ? hits[b.A] : 0; if (b.B >= 0) h = Math.Min(h, b.B < n0 ? hits[b.B] : 0); return h; }
+        /// Under 1 where the building carries: there every tool pays in good swings, like the ball.
+        float Slow(ref Bond b) { return 1f / Math.Max(1f, JointHits(ref b) * 2); }
+        /// What `units` of this crane's good swings take off a carrying joint.
+        float Loosen(ref Bond b, float units) { return units * Might() / Math.Max(.4f, JointHits(ref b) * 1.25f); }
+        /// How good a full swing with today's ball, chain and engine is on this site. Tools grow with the crane, not past it.
+        float Might() { ref Body o = ref bodies[FirstBall]; float m = o.InvMass > 0 ? 1f / o.InvMass : 1; return Clamp(m * G * Math.Max(3, chainLen) * .8f * crane.DamageScale / swing, .15f, 4f); }
 
         /// The shock runs on from the point of contact into the pieces round it. `through`: the struck block is gone, so its joints may go too.
         void Shock(int i, float px, float py, float units, float radius, float share)
