@@ -22,7 +22,7 @@ pub fn crown(mut o: Green, mut h: Green, c: [bloodshot.V3], r: [f32], k: Leafage
     for b in 0..c.len {
         lc.push(c[b]); lr.push(r[b] * 0.84); own.push(b)
         for i in 0..k.kids { let s = k.seed * 131 + b * 37 + i * 5; let d = dot3(i, k.kids).add(wild(s).mul(0.45)).unit(); if d.z < -0.55 { continue }; let e = c[b].add(v(d.x, d.y * k.flat, d.z).mul(r[b] * (0.58 + 0.16 * rnd(s + 3)))); lc.push(e); lr.push(r[b] * (0.36 + 0.20 * rnd(s + 4))); own.push(b) }
-        if k.heart > 0.0 { let rb = r[b]; let sd = b.to_f32() * 2.3 + k.seed.to_f32(); h.mesh(bend(icp(rb * k.heart, 1u32), 60.0, |q| { let u = q.mul(1.0 / rb); let e = 1.0 + 0.22 * fuzz(u.add(v(sd, 0.0, 0.0)), 5.0); v(c[b].x + q.x * e, c[b].y + q.y * e * k.flat, c[b].z + q.z * e * 0.8 - rb * 0.12) }), |q, n| ink(shade(col, 0.02 + 0.13 * mx(0.0, n.dot(SUN()))), 0.93)) }
+        if k.heart > 0.0 { let rb = r[b]; let sd = b.to_f32() * 2.3 + k.seed.to_f32(); h.mesh(bend(icp(rb * k.heart, 1u32), 60.0, |q| { let u = q.mul(1.0 / rb); let e = 1.0 + 0.22 * fuzz(u.add(v(sd, 0.0, 0.0)), 5.0); v(c[b].x + q.x * e, c[b].y + q.y * e * k.flat, c[b].z + q.z * e * 0.8 - rb * 0.30) }), |q, n| ink(shade(col, 0.02 + 0.13 * mx(0.0, n.dot(SUN()))), 0.93)) }
     }
     let sp: Vec<Spot> = []
     for b in 0..lc.len() {
@@ -92,7 +92,7 @@ priv const POP: [u32; 6] = [0x142010u32, 0x263C1Au32, 0x3E5E28u32, 0x648440u32, 
 /// The poplar: a green flame.
 pub fn tree_poplar() -> Model {
     let m = Model { name: "tree_poplar" }; let w = trunk([v(0.0, -0.12, 0.0), v(0.0, 0.5, 0.0), v(0.04, 1.8, 0.0), v(0.0, 5.0, 0.0), v(0.0, 9.5, 0.0)], [0.30, 0.27, 0.22, 0.15, 0.05], 18u64, 5u64, 0.30, 5.0, 0.028, 8.0); let g = green(); let h = green(); let c: Vec<bloodshot.V3> = []; let r: Vec<f32> = []
-    for i in 0..17 { let f = i.to_f32() / 16.0; let y = 1.95 + 8.9 * f; let fat = 0.30 + 0.86 * sn(mn(1.0, 0.22 + f * 1.0) * 3.0) ; let s = if i % 2 == 0 { 1.0f32 } else { -1.0 }; let q = mx(0.24, 0.72 * fat); c.push(v(s * q * 0.62 + 0.10 * rn(i + 5), y, 0.18 * rn(i + 60) + 0.10)); r.push(q) }
+    for i in 0..17 { let f = i.to_f32() / 16.0; let y = 1.95 + 8.9 * f; let fat = 1.72 * sq(f + 0.16) * sq(1.04 - f); let s = if i % 2 == 0 { 1.0f32 } else { -1.0 }; let q = mx(0.24, 0.78 * fat); c.push(v(s * q * 0.62 + 0.10 * rn(i + 5), y, 0.18 * rn(i + 60) + 0.10)); r.push(q) }
     c.push(v(0.05, 11.15, 0.0)); r.push(0.30); limbs(mut w, [v(0.0, 1.6, 0.0), v(0.0, 3.0, 0.0), v(0.0, 5.0, 0.0), v(0.0, 7.5, 0.0)], c.view_of(), r.view_of(), 0.06, 9u64)
     crown(mut g, mut h, c.view_of(), r.view_of(), Leafage { l: 0.20, w: 0.12, hang: 0.0, lift: 0.95, flat: 1.65, heart: 0.66, seed: 5, tris: 11200, kids: 6 }, POP, 0xD0A83Cu32)
     m.dyed("root", "leather#746656", move w, |q, n| bark(q, n, 0x2A241Cu32, 0xB0A48Eu32, 0.6)); m.grow("foliage#D8E0B8", move h); m.grow("foliage#F2F4D8", move g); m
