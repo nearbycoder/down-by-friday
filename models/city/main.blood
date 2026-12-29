@@ -26,6 +26,7 @@ priv fn make(name: str) -> Option<Model> {
     if name == "lantern_jar" { return .Some(lantern_jar()) }
     // put together as the game does, for pictures only
     if name == "t4_all" { let m = Model { name: "t4_all" }; for (n, i) in [("t4_near", 0u64), ("t4_near_b", 1), ("t4_near_c", 2), ("t4_near_d", 3)] { place(mut m, make(n) ?? Model { name: "" }, at(-33.0 + 22.0 * i.to_f32(), 0.0, -17.0)) }; for (n, i) in [("t4_mid_b", 0u64), ("t4_mid", 1), ("t4_mid_c", 2), ("t4_mid_d", 3)] { place(mut m, make(n) ?? Model { name: "" }, at(-43.0 + 29.0 * i.to_f32(), 0.0, -52.0)) }; for (n, i) in [("t4_far", 0u64), ("t4_far_b", 1)] { place(mut m, make(n) ?? Model { name: "" }, at(-62.0 + 125.0 * i.to_f32(), 0.0, -130.0)) }; return .Some(m) }
+    if name == "t5_all" { let m = Model { name: "t5_all" }; for (n, i) in [("t5_near", 0u64), ("t5_near_b", 1), ("t5_near", 2)] { place(mut m, make(n) ?? Model { name: "" }, at(-22.5 + 22.5 * i.to_f32(), 0.0, -16.0)) }; for i in 0..2 { place(mut m, t5_mid(), at(-20.5 + 41.0 * i.to_f32(), 0.0, -48.0)) }; for i in 0..2 { place(mut m, t5_far(), at(-64.0 + 128.0 * i.to_f32(), 0.0, -115.0)) }; return .Some(m) }
     .None
 }
 priv const ALL: [str; 22] = ["t4_near", "t4_near_b", "t4_near_c", "t4_near_d", "t4_mid", "t4_mid_b", "t4_mid_c", "t4_mid_d", "t4_far", "t4_far_b", "t5_near", "t5_near_b", "t5_mid", "t5_far", "city_taxi", "traffic_light", "city_lamp", "steam_vent", "news_kiosk", "finale_fence", "finale_gatepost", "lantern_jar"]

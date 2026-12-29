@@ -71,7 +71,7 @@ pub fn stack(mut m: Model, x: f32, y: f32, z: f32, w: f32, d: f32, h: f32, pots:
 /// A roof with its ridge along x: two slopes with some thickness, and ridge tiles. ye is the height of the eaves, d the depth of the walls.
 pub fn roof(mut m: Model, mat: str, x0: f32, x1: f32, z: f32, d: f32, ye: f32, rise: f32, grid: f32) {
     let o = d * 0.5 + 0.32; let y = ye - 0.32 * rise / (d * 0.5); let yr = ye + rise + 0.12; let y = y + 0.12; let g = prism([(o, y), (0.0, yr), (-o, y), (-o, y - 0.13), (0.0, yr - 0.15), (o, y - 0.13)], x0 - 0.15, x1 + 0.15)
-    lay(mut m, mat, moved(if grid > 0.0 { dice(g, grid) } else { move g }, 0.0, 0.0, z), |q, n| moss(q, n, 0.55)); let r = mesh(); let k = ((x1 - x0) / 0.9).to_u64() + 1; let s = (x1 - x0 + 0.34) / k.to_f32(); for i in 0..k { let a = x0 - 0.17 + s * i.to_f32(); cone(mut r, v(a, yr - 0.02, z), v(a + s * 0.96, yr - 0.02, z), 0.12, 0.13, 6u64) }; lay(mut m, "tile_clay#9A6048", r, |q, n| moss(q, n, 0.5))
+    lay(mut m, mat, moved(if grid > 0.0 { dice(g, grid) } else { move g }, 0.0, 0.0, z), |q, n| moss(q, n, 0.55)); let r = mesh(); if grid <= 0.0 { put(mut r, prism([(0.16, yr - 0.10), (0.0, yr + 0.08), (-0.16, yr - 0.10)], x0 - 0.17, x1 + 0.17), at(0.0, 0.0, z)); }; let k = if grid <= 0.0 { 0u64 } else { ((x1 - x0) / 0.9).to_u64() + 1 }; let s = (x1 - x0 + 0.34) / mx(1.0, k.to_f32()); for i in 0..k { let a = x0 - 0.17 + s * i.to_f32(); cone(mut r, v(a, yr - 0.02, z), v(a + s * 0.96, yr - 0.02, z), 0.12, 0.13, 6u64) }; lay(mut m, "tile_clay#9A6048", r, |q, n| moss(q, n, 0.5))
     // a gutter along the front
     let gt = mesh(); bar(mut gt, v(x0 - 0.12, y - 0.10, z + o - 0.02), v(x1 + 0.12, y + 0.01, z + o + 0.10), 0.0); lay(mut m, "iron_cast#3A3C3E", gt, |q, n| rust(q, n, y - 1.0, y + 1.0, 0.5))
 }
