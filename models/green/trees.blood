@@ -2,7 +2,7 @@
 namespace bloodshot.dbf
 
 @derive(Copy)
-pub struct Leafage { l: f32 = 0.215, w: f32 = 0.104, droop: f32 = 0.16, hang: f32 = 0.15, lift: f32 = 0.0, sprig: u64 = 5, heart: f32 = 0.60, flat: f32 = 0.88, seed: u64 = 1, tris: u64 = 10200, a: f32 = 0.84, kids: u64 = 7, back: f32 = -0.30, air: f32 = 0.0, bright: f32 = 0.06 }
+pub struct Leafage { l: f32 = 0.215, w: f32 = 0.104, droop: f32 = 0.16, hang: f32 = 0.15, lift: f32 = 0.0, sprig: u64 = 5, heart: f32 = 0.60, flat: f32 = 0.88, seed: u64 = 1, tris: u64 = 9600, a: f32 = 0.84, kids: u64 = 7, back: f32 = -0.30, air: f32 = 0.0, bright: f32 = 0.06 }
 pub fn SUN() -> bloodshot.V3 { v(-0.50, 0.70, 0.52).unit() }
 /// One twig with leaves left and right of it. `d` looks out of the crown, `t` 0..1 is how light it is.
 pub fn Green.spray(mut o: Green, p: bloodshot.V3, d: bloodshot.V3, lit: bloodshot.V3, t: f32, k: Leafage, s: u64, col: [u32], old: u32) {
@@ -37,7 +37,15 @@ pub fn crown(mut o: Green, mut h: Green, c: [bloodshot.V3], r: [f32], k: Leafage
             sp.push(Spot { p, d, lit, t: 0.02 + 0.68 * sunny * sunny + 0.14 * high + 0.16 * (deep - 0.5) - 0.34 * mn(0.6, bury) + 0.10 * rn(s + 9) + k.bright, s })
         }
     }
-    let keep = k.tris.to_f32() / (2.0 * k.sprig.to_f32() * mx(1.0, sp.len().to_f32())); for q in sp { if rnd(q.s + 77) < keep { o.spray(q.p, q.d, q.lit, q.t, k, q.s, col, if rnd(q.s + 13) > 0.975 { old } else { 0u32 }) } }
+    let keep = k.tris.to_f32() / (2.0 * k.sprig.to_f32() * mx(1.0, sp.len().to_f32())); let on: Vec<Spot> = []; for q in sp { if rnd(q.s + 77) < keep { on.push(q) } }
+    // no bare spots: wherever a lump shows its front to the street and no spray is near, one more goes there
+    let cell = k.l * 1.05; let nx = ((2.0 * 5.0) / cell).to_u64(); let ny = ((hi - lo) / cell).to_u64() + 1; let first = on.len()
+    for iy in 0..ny { for ix in 0..nx { let x = -5.0 + (ix.to_f32() + 0.5) * cell; let y = lo + (iy.to_f32() + 0.5) * cell; let z = -9.0f32; let who = 0u64
+        for e in 0..lc.len() { let dx = (x - lc[e].x) / lr[e]; let dy = (y - lc[e].y) / (lr[e] * k.flat); let q = dx * dx + dy * dy; if q < 0.80 { let zz = lc[e].z + lr[e] * sq(1.0 - q); if zz > z { z = zz; who = e } } }; if z < -8.0 { continue }
+        let near = false; for i in 0..first { let a = on[i].p; if ab(a.x - x) < cell * 0.75 && ab(a.y - y) < cell * 0.75 && a.z > z - lr[who] * 0.45 { near = true; break } }; if near { continue }
+        let s = k.seed * 517 + iy * 211 + ix * 7; let p = v(x + 0.2 * cell * rn(s), y + 0.2 * cell * rn(s + 1), z); let d = v(p.x - lc[who].x, (p.y - lc[who].y) / k.flat, p.z - lc[who].z).unit(); let lit = d.mul(0.55).add(p.sub(c[own[who]]).unit().mul(0.40)).add(p.sub(m).unit().mul(0.28)).unit(); let sunny_ = lit.dot(SUN()) * 0.5 + 0.5; on.push(Spot { p, d, lit, t: 0.02 + 0.66 * sunny_ * sunny_ + 0.14 * (p.y - lo) / (hi - lo) + 0.10 * rn(s + 9) + k.bright - 0.05, s })
+    } }
+    for q in on { o.spray(q.p, q.d, q.lit, q.t, k, q.s, col, if rnd(q.s + 13) > 0.975 { old } else { 0u32 }) }
 }
 /// Boughs from a fork to the clumps, with a few twigs that show at the edges.
 pub fn limbs(mut w: bloodshot.Mesh3D, from: [bloodshot.V3], c: [bloodshot.V3], r: [f32], thick: f32, seed: u64) {
@@ -96,7 +104,7 @@ pub fn tree_poplar() -> Model {
     let m = Model { name: "tree_poplar" }; let w = trunk([v(0.0, -0.12, 0.0), v(0.0, 0.5, 0.0), v(0.04, 1.8, 0.0), v(0.0, 5.0, 0.0), v(0.0, 9.5, 0.0)], [0.30, 0.27, 0.22, 0.15, 0.05], 18u64, 5u64, 0.30, 5.0, 0.028, 8.0); let g = green(); let h = green(); let c: Vec<bloodshot.V3> = []; let r: Vec<f32> = []
     for i in 0..17 { let f = i.to_f32() / 16.0; let y = 1.95 + 8.9 * f; let fat = 1.72 * sq(f + 0.16) * sq(1.04 - f); let s = if i % 2 == 0 { 1.0f32 } else { -1.0 }; let q = mx(0.24, 0.78 * fat); c.push(v(s * q * 0.62 + 0.10 * rn(i + 5), y, 0.18 * rn(i + 60) + 0.10)); r.push(q) }
     c.push(v(0.05, 11.15, 0.0)); r.push(0.30); limbs(mut w, [v(0.0, 1.6, 0.0), v(0.0, 3.0, 0.0), v(0.0, 5.0, 0.0), v(0.0, 7.5, 0.0)], c.view_of(), r.view_of(), 0.06, 9u64)
-    crown(mut g, mut h, c.view_of(), r.view_of(), Leafage { l: 0.20, w: 0.12, hang: 0.0, lift: 0.95, flat: 1.65, heart: 0.66, seed: 5, tris: 11200, kids: 6 }, POP, 0xD0A83Cu32)
+    crown(mut g, mut h, c.view_of(), r.view_of(), Leafage { l: 0.20, w: 0.12, hang: 0.0, lift: 0.95, flat: 1.65, heart: 0.66, seed: 5, tris: 9800, kids: 6 }, POP, 0xD0A83Cu32)
     m.dyed("root", "leather#746656", move w, |q, n| bark(q, n, 0x2A241Cu32, 0xB0A48Eu32, 0.6)); m.grow("foliage#D8E0B8", move h); m.grow("foliage#F2F4D8", move g); m
 }
 priv const PLANE: [u32; 6] = [0x182210u32, 0x2E421Au32, 0x4E6A28u32, 0x7C943Au32, 0xACB450u32, 0xDCD078u32]
@@ -107,7 +115,7 @@ pub fn tree_street() -> Model {
     for (a, b, e) in [(v(-0.02, 2.3, 0.0), v(-0.45, 2.9, 0.1), v(-0.85, 3.5, 0.1)), (v(0.0, 2.35, 0.0), v(0.5, 2.95, 0.05), v(0.85, 3.6, 0.0))] { bough(mut w, [a, b, e], [0.108, 0.080, 0.045], 8u64, 4u64) }; bough(mut w, [v(0.03, 1.72, 0.05), v(0.17, 1.85, 0.12), v(0.25, 1.96, 0.16)], [0.062, 0.056, 0.060], 8u64, 3u64)
     for (x, y, z, s) in [(-1.25f32, 3.55f32, 0.15f32, 0.68f32), (-0.45, 3.35, 0.60, 0.58), (0.55, 3.40, 0.55, 0.60), (1.30, 3.60, 0.10, 0.68), (-1.35, 4.40, -0.05, 0.70), (-0.35, 4.25, 0.65, 0.76), (0.80, 4.40, 0.40, 0.76), (1.45, 4.45, -0.15, 0.58), (-0.70, 5.15, 0.10, 0.72), (0.35, 5.30, 0.15, 0.74), (1.0, 5.10, -0.05, 0.60)] { c.push(v(x, y, z)); r.push(s) }
     limbs(mut w, [v(-0.85, 3.5, 0.1), v(0.85, 3.6, 0.0), v(0.08, 4.4, -0.1), v(0.0, 2.8, 0.0)], c.view_of(), r.view_of(), 0.05, 3u64); twigs(mut w, c.view_of(), r.view_of(), 14u64, 0.011, 8u64)
-    crown(mut g, mut h, c.view_of(), r.view_of(), Leafage { l: 0.185, w: 0.118, seed: 13, tris: 9600, hang: 0.3 }, PLANE, 0xC88C30u32)
+    crown(mut g, mut h, c.view_of(), r.view_of(), Leafage { l: 0.185, w: 0.118, seed: 13, tris: 9000, hang: 0.3 }, PLANE, 0xC88C30u32)
     // round seed balls on strings
     let sb = mesh(); for i in 0..26 { let b = i % c.len(); let q = c[b].add(v(rn(i + 3) * r[b] * 0.8, -r[b] * (0.75 + 0.3 * rnd(i + 9)), r[b] * (0.35 + 0.5 * rnd(i + 5)))); put(mut sb, icp(0.026, 0u32), at(q.x, q.y - 0.10, q.z)); tube(mut sb, q, q.add(v(0.0, -0.10, 0.0)), 0.003, 0.003, 3u64) }
     m.dyed("root", "leather#8A8266", move w, |q, n| { let f = fuzz(v(q.x * 1.6, q.y * 0.8, q.z * 1.6), 6.5); let e = fuzz(q.add(v(3.0, 1.0, 0.0)), 9.0); let saw = ramp(0.075, 0.065, q.sub(v(0.25, 1.96, 0.16)).length()) * ramp(0.4, 0.7, n.dot(v(0.55, 0.75, 0.3))); over(ink(0xD8B880, saw * 0.8), over(ink(0xDCD6A8, 0.80 * ramp(0.12, 0.22, f)), over(ink(0x5A5E42, 0.70 * ramp(0.10, 0.22, e)), ink(0x4A4030, 0.55 * ramp(0.5, 0.0, q.y))))) })
@@ -127,8 +135,8 @@ pub fn tree_pine_wind() -> Model {
     for (a, b, e, k) in [(v(-0.55, 1.9, 0.0), v(0.25, 2.25, 0.2), v(1.55, 2.42, 0.15), 0.085f32), (v(0.10, 2.9, 0.0), v(0.9, 3.2, 0.2), v(2.3, 3.45, 0.1), 0.085), (v(0.0, 2.75, 0.0), v(-0.35, 3.1, 0.1), v(-0.50, 3.45, 0.2), 0.05), (v(0.6, 3.75, 0.0), v(1.2, 4.2, 0.0), v(2.1, 4.5, 0.05), 0.065), (v(0.55, 3.7, 0.0), v(0.5, 4.1, 0.1), v(0.45, 4.45, 0.2), 0.05)] { bough(mut w, [a, b, e], [k, k * 0.7, k * 0.35], 7u64, 4u64) }
     // two dead snags on the weather side
     bough(mut w, [v(-0.80, 1.45, 0.05), v(-1.15, 1.75, 0.2), v(-1.32, 1.72, 0.26)], [0.05, 0.030, 0.012], 5u64, 3u64); bough(mut w, [v(-0.2, 2.45, 0.05), v(-0.65, 2.70, 0.15), v(-1.02, 2.95, 0.12)], [0.045, 0.028, 0.008], 5u64, 3u64)
-    for b in 0..c.len() { let rb = r[b]; h.mesh(bend(icp(rb * 0.60, 1u32), 60.0, |q| v(c[b].x + q.x * 1.25 * (1.0 + 0.2 * fuzz(q, 6.0)), c[b].y + q.y * 0.46 * (1.0 + 0.3 * fuzz(q, 7.0)), c[b].z + q.z * 0.8 - 0.08)), |q, n| ink(shade(PINE, 0.03 + 0.12 * mx(0.0, n.y)), 0.93))
-        let n = (620.0 * rb * rb).to_u64(); for i in 0..n { let s = b * 977 + i * 13 + 4; let d = dot3(i, n).add(wild(s).mul(0.35)).unit(); if d.z < -0.4 { continue }; let p = c[b].add(v(d.x * 1.28, d.y * 0.50, d.z).mul(rb * (0.82 + 0.28 * rnd(s + 5)))); let hid = false; for e in 0..c.len() { if e != b { let q = p.sub(c[e]); if v(q.x / 1.28, q.y / 0.5, q.z).length() < r[e] * 0.8 { hid = true } } }; if hid { continue }
+    for b in 0..c.len() { let rb = r[b]; h.mesh(bend(icp(rb * 0.60, 1u32), 60.0, |q| v(c[b].x + q.x * 1.12 * (1.0 + 0.2 * fuzz(q, 6.0)), c[b].y + q.y * 0.46 * (1.0 + 0.3 * fuzz(q, 7.0)), c[b].z + q.z * 0.5 - 0.38 * rb)), |q, n| ink(shade(PINE, 0.02 + 0.05 * mx(0.0, n.y)), 0.93))
+        let n = (740.0 * rb * rb).to_u64(); for i in 0..n { let s = b * 977 + i * 13 + 4; let d = dot3(i, n).add(wild(s).mul(0.35)).unit(); if d.z < -0.4 { continue }; let p = c[b].add(v(d.x * 1.28, d.y * 0.50, d.z).mul(rb * (0.82 + 0.28 * rnd(s + 5)))); let hid = false; for e in 0..c.len() { if e != b { let q = p.sub(c[e]); if v(q.x / 1.28, q.y / 0.5, q.z).length() < r[e] * 0.8 { hid = true } } }; if hid { continue }
             let lit = d.mul(0.7).add(v(0.0, 0.35, 0.1)).unit(); let t = 0.02 + 0.62 * mx(0.0, lit.dot(SUN()) * 0.5 + 0.5) * mx(0.15, 0.5 + 0.6 * d.y) + 0.14 * rn(s + 8) + 0.06; let ax_ = v(0.75, 0.45, 0.0).add(d.mul(0.55)).add(wild(s + 3).mul(0.35)).unit(); let sx = ax_.cross(v(0.2, 0.3, 0.9)).unit(); let sz = sx.cross(ax_)
             for j in 0..8 { let a = j.to_f32() * 0.7854 + rnd(s + 2) * 6.0; let e = ax_.mul(0.62 + 0.35 * rnd(s + j + 20)).add(sx.mul(cs(a) * 0.75)).add(sz.mul(sn(a) * 0.75)).unit(); let l = 0.17 + 0.07 * rnd(s + j); let k = e.cross(LENS()).unit().mul(0.0105); let x = t + 0.10 * rn(s + j + 40); let i0 = g.dot(p.sub(k), lit, ink(shade(PINE, x - 0.14), 0.88)); let i1 = g.dot(p.add(k), lit, ink(shade(PINE, x - 0.14), 0.88)); let i2 = g.dot(p.add(e.mul(l)), lit, ink(shade(PINE, x + 0.12), 0.88)); if k.mul(2.0).cross(e).dot(LENS()) > 0.0 { g.tri(i0, i1, i2) } else { g.tri(i0, i2, i1) } } } }
     let co = mesh(); for i in 0..13 { let b = i % c.len(); let q = c[b].add(v(rn(i + 2) * r[b], -r[b] * 0.36, r[b] * 0.75)); blob(mut co, q, v(0.035, 0.055, 0.035), 0u32) }; m.add("root", "leather#6A4A2E", move co)
