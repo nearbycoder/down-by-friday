@@ -100,7 +100,7 @@ static class Pace
             {
                 var inp = h.Next(s); double a = Cpu(); s.Step(inp); double z = Cpu() - a; t += 1 / 60f; if (t > 3) { ms.Add((float)z); if (z > r.MsMax) { r.MsMax = z; r.MaxAt = $"{t:0}s aw{s.ActiveBodies}"; } if (z > 8) r.Over8++; } sum += z; r.Awake = Math.Max(r.Awake, s.ActiveBodies);
                 if (Trace != "" && t >= TraceAt && t < TraceAt + .4f) { s.BallPose(0, out float qx, out float qy, out _, out _); s.BallVelocity(0, out float qvx, out float qvy); Console.WriteLine($"      {t:0.000} ball {qx:0.00},{qy:0.00} v {qvx:0.0},{qvy:0.0} tip {s.TipX:0.00} tv {s.TipVx:0.0} chain {s.ChainLength:0.00} dist {MathF.Sqrt((qx - s.TipX) * (qx - s.TipX) + (qy - s.TipY) * (qy - s.TipY)):0.00} slack {s.ChainSlack}"); }
-                if (Log > 0) foreach (var e in s.Events) if ((e.Kind == Ev.Hit && e.Mag * e.Mag * .5f / s.Crane.BallMass > bp.Swing * .1f || e.Kind == Ev.Break || e.Kind == Ev.Release) && Log-- > 0) Console.WriteLine($"{t,6:0.00} {e.Kind,-8}{e.Mat,-9}{(e.Kind == Ev.Hit ? "units " + (e.Mag * e.Mag * .5f / s.Crane.BallMass / bp.Swing).ToString("0.00") + (e.Id >= 0 ? $" left {s.SwingsLeft(e.Id):0.0}" : "") : "mass " + e.Mag.ToString("0.00"))} at {e.X:0.0},{e.Y:0.0}  down {s.Down:0.000}");
+                if (Log > 0) foreach (var e in s.Events) if ((e.Kind == Ev.Hit && e.Mag * e.Mag * .5f / s.Crane.BallMass > bp.Swing * .1f || e.Kind == Ev.Break && e.Mag > s.TotalMass * .002f || e.Kind == Ev.Release && e.Mag > s.TotalMass * .004f || e.Kind is Ev.Boom or Ev.Thump or Ev.Honk) && Log-- > 0) Console.WriteLine($"{t,6:0.00} {e.Kind,-8}{e.Mat,-9}{(e.Kind == Ev.Hit ? "units " + (e.Mag * e.Mag * .5f / s.Crane.BallMass / bp.Swing).ToString("0.00") + (e.Id >= 0 ? $" left {s.SwingsLeft(e.Id):0.0}" : "") : "mass " + e.Mag.ToString("0.00"))} at {e.X:0.0},{e.Y:0.0}  down {s.Down:0.000}");
                 foreach (var e in s.Events) if (e.Kind == Ev.Hit && e.Mat != Mat.Prop) { float E = .5f * e.Mag * e.Mag / s.Crane.BallMass; r.HitsN++; if (E > bp.Swing * .3f) { es.Add(E); r.Good++; } } else if (e.Kind == Ev.KeepLost) { s.BallPose(0, out float kx, out float ky, out _, out float kr); r.By = $"keep lost {t:0}s " + (MathF.Abs(kx - e.X) < kr + 1.6f && MathF.Abs(ky - e.Y) < kr + 1.8f ? "by ball" : "by debris"); } else if (e.Kind == Ev.Release) r.BigFall = Math.Max(r.BigFall, e.Mag / s.TotalMass);
                 s.ClearEvents();
                 float dm = s.DownMass - last; last = s.DownMass; if (dm > s.TotalMass * .0012f) { r.MaxGap = Math.Max(r.MaxGap, t - lastLoose); lastLoose = t; loose++; }
@@ -116,17 +116,37 @@ static class Pace
         return r;
     }
 
+    /// The thread pool does not grow on a busy machine, so these are our own threads.
+    static void Many(int n, int threads, Action<int> f)
+    {
+        int at = -1; var ts = Enumerable.Range(0, Math.Min(n, threads)).Select(_ => new System.Threading.Thread(() => { for (int i; (i = System.Threading.Interlocked.Increment(ref at)) < n;) f(i); }, 16 << 20)).ToList(); foreach (var t in ts) t.Start(); foreach (var t in ts) t.Join();
+    }
+
     static int Main(string[] a)
     {
         if (a.Length > 0 && a[0] == "shot") return DBF.Shot.Program.Main(a.Skip(1).ToArray()); if (a.Length > 0 && a[0] == "probe") return Probe.Go(a);
         if (a.Length > 0 && a[0] == "sheet") return Sheet.Go(a, (id, d, pace) => { var g = new GameRules(); var job = g.Jobs.First(j => j.Id == id); float before = 0, all = 0; foreach (var j in g.Jobs) if (j.Town == job.Town) { all += Want[j.Id]; if (j.Index < job.Index) before += Want[j.Id]; } var c = Kit(job.Town, Math.Min(1, (before + d * pace) / Math.Max(.1f, all)), 1, out _); if (id == "meridian") { float up = d < 3 ? 6 * (d + 1) : 0; c.TipHeight += up; c.ChainMax += up; } return c; });
         string O(string k, string d) { int i = Array.IndexOf(a, "--" + k); return i < 0 ? d : i + 1 < a.Length && !a[i + 1].StartsWith("--") ? a[i + 1] : "1"; }
-        var ids = a.Length > 0 && !a[0].StartsWith("--") && a[0] != "all" ? a[0].Split(',') : Blueprints.Ids; int shifts = int.Parse(O("shifts", "12")), seeds = int.Parse(O("seeds", "2")), threads = int.Parse(O("threads", "6")); string hands = O("hands", "rc"), kit = O("kit", "week"); bool v = O("v", "0") == "1";
+        var ids = a.Length > 0 && !a[0].StartsWith("--") && a[0] != "all" ? a[0].Split(',') : Blueprints.Ids; int shifts = int.Parse(O("shifts", "0")), seeds = int.Parse(O("seeds", "2")), threads = int.Parse(O("threads", "6")); string hands = O("hands", "rc"), kit = O("kit", "week"); bool v = O("v", "0") == "1";
         if (O("kits", "0") == "1") { for (int t = 0; t < 6; t++) foreach (var q in new[] { 0f, .5f, 1f }) { var c = Kit(t, q, 1, out var w); Console.WriteLine($"T{t} {q:0.0} ball {c.BallMass} r{c.BallRadius} x{1 + c.ExtraBalls} tip {c.TipHeight:0.0} chain {c.ChainMin:0.0}-{c.ChainMax:0.0} speed {c.TipSpeed}/{c.TipAccel} winch {c.Winch} spikes {c.Spikes} {c.Chain} {c.Ball} dyn {c.Dynamite} dmg {c.DamageScale:0.0} fly {c.Flywheel} saw {c.ChainCuts} | {w}"); } return 0; }
         var set = new Dictionary<string, float>(); if (O("set", "") != "") foreach (var kv in O("set", "").Split(',')) { var q = kv.Split('='); set[q[0]] = float.Parse(q[1], CultureInfo.InvariantCulture); }
         Run("shed", true, 1, 1, "arrive", new());       // warm up the compiler
+        if (O("fit", "0") != "0")
+        {
+            // find the hardness that makes the reader take as long as we want: pace ids --fit 5 [--seeds 2]
+            int rounds = int.Parse(O("fit", "5")); Many(ids.Length, threads, k =>
+            {
+                string id = ids[k]; float want = Want[id], m = 1; var line = new StringBuilder(); float best = 1, bd = 9;
+                for (int n = 0; n < rounds; n++)
+                {
+                    var st = new Dictionary<string, float>(set) { ["Hx"] = m }; float got = 0, care = 0; int keep = 0, falls = 0; float gap = 0; for (int q = 1; q <= seeds; q++) { var r = Run(id, true, q, (int)MathF.Ceiling(want * 1.8f), kit, st); got += r.Shifts / seeds; keep += r.Keep ? 1 : 0; falls += r.Falls; gap = Math.Max(gap, r.MaxGap); } { var r = Run(id, false, 1, (int)MathF.Ceiling(want * 2.4f), kit, st); care = r.Shifts; }
+                    line.Append($" x{m:0.00}:{got:0.0}/{care:0.0}(k{keep} f{falls / (float)seeds:0} w{gap:0})"); float d = MathF.Abs(MathF.Log(got / want)); if (d < bd) { bd = d; best = m; } if (d < .15f) break; m *= Math.Clamp(MathF.Pow(want / got, .8f), .45f, 2.6f);
+                }
+                Console.WriteLine($"{id,-11} want {want:0.0} hits {Blueprints.Build(id, 1).Hits * best:0.0} (x{best:0.00}) {line}");
+            }); return 0;
+        }
         Log = int.Parse(O("log", "0")); Trace = O("trace", ""); if (Trace != "") TraceAt = float.Parse(Trace, CultureInfo.InvariantCulture); var work = new List<(string id, bool r, int seed)>(); foreach (var id in ids) foreach (var h in hands) for (int s = 0; s < seeds; s++) work.Add((id, h == 'r', s + 1)); var res = new Res[work.Count];
-        Parallel.For(0, work.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i => { try { res[i] = Run(work[i].id, work[i].r, work[i].seed, shifts, kit, set); } catch (Exception e) { Console.WriteLine(work[i].id + " " + e); res[i] = new Res { Id = work[i].id, Reader = work[i].r, Shifts = -1 }; } if (v) { var r = res[i]; Console.WriteLine($"   {r.Id,-11}{(r.Reader ? "reader  " : "careless")} #{work[i].seed} {r.Shifts,5:0.0}  {r.Days} {r.By} | kit {r.Kit}"); } });
+        Many(work.Count, threads, i => { try { res[i] = Run(work[i].id, work[i].r, work[i].seed, shifts > 0 ? shifts : (int)MathF.Ceiling(Want[work[i].id] * (work[i].r ? 1.6f : 2.4f)), kit, set); } catch (Exception e) { Console.WriteLine(work[i].id + " " + e); res[i] = new Res { Id = work[i].id, Reader = work[i].r, Shifts = -1 }; } if (v) { var r = res[i]; Console.WriteLine($"   {r.Id,-11}{(r.Reader ? "reader  " : "careless")} #{work[i].seed} {r.Shifts,5:0.0}  {r.Days} {r.By} | kit {r.Kit}"); } });
         Console.WriteLine($"{"",-11}{"",-9}{"want",5}{"shifts",7}  {"range",-10}{"falls",6}{"big",5}{"wait",6}{"avg",5}{"keep",6}{"awake",6} {"hits/70s",8}{"E50",6}{"E90",6}{"far",5}{"biggest",8}   ms avg/p99.9/max");
         foreach (var id in ids) foreach (var h in hands)
             {

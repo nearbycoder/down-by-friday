@@ -8,6 +8,7 @@ float4 _LabA, _LabB, _LabC;
 float4 _DbfSun;      // towards the sun, w brightness 0..1 (day 1, night 0)
 float4 _DbfSkySun;   // where the sky shows it, w size of the glow
 float4 _DbfZen, _DbfHor, _DbfGlow, _DbfGnd, _DbfCloudL, _DbfCloudD;
+float4 _DbfAmbU, _DbfAmbS; // light of the open sky from above and from the side: cooler than the horizon, so that shade is never the colour of the sun
 float4 _DbfSkyP;     // stars, cumulus 0..1, high cloud 0..1, drift
 float4 _DbfFog;      // density per metre, height falloff, base height, most it may hide
 float4 _DbfMist;     // tint, how much of it
@@ -33,12 +34,13 @@ float3 DbfFogCol(float3 d) { return lerp(DbfSky(normalize(float3(d.x, max(d.y*.4
 float DbfFogAmount(float3 ws)
 {
     float3 v = ws-_WorldSpaceCameraPos; float len = length(v); float k = 1/max(_DbfFog.y, .01), y0 = (_WorldSpaceCameraPos.y-_DbfFog.z)*k, dy = v.y*k;
-    float od = _DbfFog.x*max(len-22, 0)*exp(-clamp(y0, -2, 60))*(abs(dy) > .001 ? (1-exp(-clamp(dy, -20, 60)))/dy : 1); return (1-exp(-max(od, 0)))*_DbfFog.w*_LabC.y;
+    float back = v.z > .01 ? len*saturate((ws.z-8)/v.z) : max(len-40, 0); // the air between us and the building is clear: haze begins behind it
+    float od = _DbfFog.x*back*exp(-clamp(y0, -2, 60))*(abs(dy) > .001 ? (1-exp(-clamp(dy, -20, 60)))/dy : 1); return (1-exp(-max(od, 0)))*_DbfFog.w*_LabC.y;
 }
 float3 DbfFog(float3 col, float3 ws) { return lerp(col, DbfFogCol(normalize(ws-_WorldSpaceCameraPos)), DbfFogAmount(ws)); }
 float3 DbfAmbient(float3 n)
 {
-    float3 up = _DbfZen.rgb*.85+_DbfHor.rgb*.35, side = _DbfHor.rgb*.60+_DbfGlow.rgb*.12, dn = _DbfGnd.rgb;
+    float3 up = _DbfAmbU.rgb, side = _DbfAmbS.rgb, dn = _DbfGnd.rgb;
     return n.y > 0 ? lerp(side, up, n.y) : lerp(side, dn, -n.y);
 }
 float DbfCloudShade(float3 ws) { return 1-_DbfCloud.x*smoothstep(.45, .7, N0((ws.xz+ws.y*.6)*_DbfCloud.y+_DbfT*_DbfCloud.z).r); }
