@@ -84,7 +84,7 @@ pub fn bough(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r: [f32], sides: u64,
 /// Bark: dark in the furrows, green on the weather side low down, pale where the light has been at it.
 pub fn bark(q: bloodshot.V3, n: bloodshot.V3, dark: u32, pale: u32, moss: f32) -> u32 {
     let a = std.f32.atan2(q.x, q.z); let fur = sn(a * 11.0 + 2.6 * fuzz(v(q.x, q.y * 0.5, q.z), 5.0) + q.y * 1.7); let f = fuzz(v(q.x, q.y * 0.35, q.z), 13.0)
-    let b = over(ink(dark, 0.58 * ramp(0.15, 0.9, -fur + 0.5 * f)), ink(pale, 0.40 * ramp(0.2, 1.0, fur + 0.4 * f))); over(ink(0x72803A, moss * ramp(-0.1, 0.6, fuzz(q, 3.1) + 0.45 * n.x * -1.0) * ramp(2.4, 0.1, q.y)), b)
+    let b = over(ink(dark, 0.78 * ramp(0.05, 0.8, -fur + 0.5 * f)), ink(pale, 0.50 * ramp(0.1, 0.9, fur + 0.4 * f))); over(ink(0x72803A, moss * ramp(-0.1, 0.6, fuzz(q, 3.1) + 0.45 * n.x * -1.0) * ramp(2.4, 0.1, q.y)), b)
 }
 
 // ------------------------------------------------------------------ what people make: wood and iron left out in the rain
@@ -100,6 +100,6 @@ pub fn tube(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r0: f32, 
 pub fn plank(mut m: bloodshot.Mesh3D, x: f32, y0: f32, y1: f32, z: f32, w: f32, t: f32, tilt: f32, top: u64) {
     let h = y1 - y0; let k = mesh(); let o: Vec<bloodshot.Point2> = [pt(-w * 0.5, 0.0), pt(w * 0.5, 0.0)]
     if top == 1 { o.push(pt(w * 0.5, h - w * 0.5)); o.push(pt(0.0, h)); o.push(pt(-w * 0.5, h - w * 0.5)) } else if top == 2 { for (a, b) in [(0.5f32, 0.42f32), (0.32, 0.12), (0.0, 0.0), (-0.32, 0.12), (-0.5, 0.42)] { o.push(pt(w * a, h - w * b)) } } else { o.push(pt(w * 0.5, h - rnd((x * 991.0 + 5000.0).to_u64()) * 0.02)); o.push(pt(-w * 0.5, h - rnd((x * 773.0 + 5000.0).to_u64()) * 0.02)) }
-    let s = slab(o.view_of(), t, mn(t, w) * 0.16)
-    put(mut k, dice(s, 0.34), turn(Z(), tilt, v(x, y0, z))); put(mut m, k, here())
+    let s = bloodshot.Mesh3D.extrude_polygon(o.view_of(), [], bloodshot.ExtrudeOptions { depth: t, bevel: mn(t, w) * 0.16, bevel_segments: 1u32, centered: true })
+    put(mut k, dice(s, 0.22), turn(Z(), tilt, v(x, y0, z))); put(mut m, k, here())
 }
