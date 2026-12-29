@@ -1,0 +1,11 @@
+{
+  "name": "Down by Friday",
+  "short_name": "Down by Friday",
+  "start_url": "../index.html",
+  "scope": "../",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1E2322",
+  "theme_color": "#1E2322",
+  "icons": [{ "src": "app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}
