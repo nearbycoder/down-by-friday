@@ -66,7 +66,7 @@ static class Program
             }
             times.Sort(); worst = times[(int)(times.Count * .995)];
             sb.Append($" | down {(downAt < 0 ? "never" : (downAt / 60).ToString() + "s"),5} ({s.Down:0.00}) biggest fall {big,5:0}t awake {awake,3} idle {idle:0.00} avg {total / steps:0.00} p99.5 {worst:0.0} max {times[^1]:0.0}ms");
-            if (sick != null) Fail(sb, sick); if (downAt < 0) Fail(sb, "did not come down");
+            if (sick != null) Fail(sb, sick); if (downAt < 0 && s.Down <= 0) Fail(sb, "nothing came of it");   // most take days: tests/pace plays whole weeks
             bool has = bp.Blocks.Any(b => b.Prop >= 0 && Props.All[b.Prop].Keepsake); if (has && !found) sb.Append(" (keepsake not found yet)");
             float hang = 0; for (int i = 0; i < s.BlockCount; i++) if (s.Blocks[i].Body == Site.Stand && s.Blocks[i].Prop < 0 && (s.Blocks[i].Flags & BlockFlags.Keep) == 0) hang = Math.Max(hang, s.Blocks[i].Ly); if (downAt >= 0 && hang > 2) sb.Append($" still standing to {hang:0.0}m");
             // same inputs, same result; and a save in the middle
