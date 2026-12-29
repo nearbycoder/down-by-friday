@@ -54,13 +54,7 @@ static class Calib
         r.Keep = s.KeepIntact; r.Ms = sw.Elapsed.TotalMilliseconds; return r;
     }
 
-    /// The machine a player has on arriving in a town, and by the end of it.
-    public static CraneSpec Kit(int town, bool late, out string name)
-    {
-        var g = new GameRules(new GameState { Town = town }); foreach (var u in g.Upgrades) { var i = UpgradeBook.Build().First(x => x.Def.Id == u.Id); if (i.Head <= town || u.Town < town && u.Excludes == "" && !u.Id.StartsWith("dyn")) g.S.Owned.Add(u.Id); if (late && u.Town <= town && !g.S.Owned.Contains(u.Id) && u.Excludes == "" && !u.Id.StartsWith("dyn")) g.S.Owned.Add(u.Id); }
-        for (int m = 0; m < Math.Min(town, 5); m++) g.S.Melted.Add(new[] { Station.Engine, Station.Chain, Station.Sorting, Station.Boom, Station.Crew }[m]);
-        name = "T" + town + (late ? "late" : "early"); return g.Crane();
-    }
+    public static CraneSpec Kit(int town, bool late, out string name) { name = "T" + town + (late ? "leave" : "arrive"); return Bot.Kit(town, late ? 2 : 0); }
 
     /// Does it stand if nobody touches it? And what does the first blow do?
     public static void Stand(string[] a)

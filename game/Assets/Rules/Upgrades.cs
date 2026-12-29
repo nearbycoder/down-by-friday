@@ -81,7 +81,7 @@ namespace DBF.Rules
             U("spotter", "The spotter", Station.Crew, 0, 75, 9, "Maureen's binoculars: whatever is about to give way glows.", verb: true, icon: "binoculars"),
             U("sweep1", "A lad with a broom", Station.Crew, 0, 60, 2, "Clears the settled rubble while you work, so the ball has somewhere to go.", icon: "broom"),
             U("kev", "Kev on the lever", Station.Crew, 0, 125, 9, "Let go of everything and Kev swings it, badly and with feeling.", verb: true, icon: "hi_vis"),
-            U("urn", "The tea urn", Station.Crew, 1, 34, 9, "Nobody goes to the cafe any more, which adds six seconds to every shift.", icon: "tea_urn"),
+            U("urn", "The tea urn", Station.Crew, 1, 34, 9, "Nobody goes to the cafe any more, so the sun gets six seconds further before anyone looks at it.", icon: "tea_urn"),
             U("mattress", "The mattress", Station.Crew, 1, 42, 9, "Goes over the thing we are keeping and catches the first lump that lands on it.", verb: true, icon: "mattress"),
             U("goose", "Barbara", Station.Crew, 1, 58, 9, "Tap a loose bit and the goose fetches it, on her terms.", verb: true, icon: "goose"),
             U("photo", "The photographer", Station.Crew, 1, 68, 9, "Pays at dusk for the biggest single fall of the day. He likes a tall one.", icon: "camera"),
@@ -92,16 +92,16 @@ namespace DBF.Rules
             U("film", "The film crew", Station.Crew, 4, 180, 9, "They pay twice what the photographer pays, and big falls start counting at half the size.", "photo", icon: "camera"),
 
             // ---- sorting ----
-            U("skip", "A second skip", Station.Sorting, 0, 50, 2, "Timber goes in its own skip and sells for twice as much.", icon: "skip"),
-            U("bricks", "Brick cleaning", Station.Sorting, 1, 62, 9, "Two retired bricklayers and a hammer each: a clean old brick is worth double.", icon: "brick_stack"),
-            U("copper", "Copper pipes", Station.Sorting, 1, 48, 9, "Every bath, boiler and cooker is worth stripping, so furniture pays four times over.", icon: "copper_coil"),
-            U("slates", "The slate rack", Station.Sorting, 1, 44, 9, "Slates and tiles go in a rack and not under a boot, and pay three times over.", icon: "slate_rack"),
-            U("auction", "The auction house", Station.Sorting, 2, 78, 9, "Every keepsake gets valued by a man with a loupe. He pays four times over and we keep it anyway.", icon: "gavel"),
-            U("kiln", "The glass kiln", Station.Sorting, 2, 58, 9, "Broken windows go in, green glass floats come out, and glass pays five times over.", icon: "kiln"),
-            U("magyard", "The magnet yard", Station.Sorting, 2, 85, 9, "Picks the steel and iron out of the heap overnight and sells it for double.", icon: "magnet_crane"),
-            U("crusher", "The crusher", Station.Sorting, 3, 105, 9, "Eats concrete, makes road, and doubles what a dull grey lump is worth.", icon: "crusher"),
-            U("belt", "The conveyor", Station.Sorting, 3, 120, 9, "What is lying about at dusk rides up the belt and is paid for a second time.", icon: "conveyor"),
-            U("marble", "The marble saw", Station.Sorting, 4, 170, 9, "Bank floors become kitchen worktops: marble and stone pay three times over.", icon: "marble_saw"),
+            U("skip", "A second skip", Station.Sorting, 0, 50, 2, "It starts every morning empty, and whatever lands in it first pays double. So make the first swing count.", icon: "skip"),
+            U("bricks", "Brick cleaning", Station.Sorting, 1, 62, 9, "Two retired bricklayers and a hammer each. A brick that comes down whole is worth more than twice as much, a smashed one is only a smashed one.", icon: "brick_stack"),
+            U("copper", "Copper pipes", Station.Sorting, 1, 48, 9, "Burst a water pipe and we strip the copper, there and then. Baths, boilers and cookers pay four times over.", icon: "copper_coil"),
+            U("slates", "The slate rack", Station.Sorting, 1, 44, 9, "Slates that come off on their own pay six times over. Slates with a house on top of them pay twice.", icon: "slate_rack"),
+            U("auction", "The auction house", Station.Sorting, 2, 78, 9, "A man with a loupe values the new one, and the whole shelf goes on show after every job. The more you have found, the more it takes on the door.", icon: "gavel"),
+            U("kiln", "The glass kiln", Station.Sorting, 2, 58, 9, "Break one window after another and each pays more than the last, up to ten times over. Stop, and it goes cold.", icon: "kiln"),
+            U("magyard", "The magnet yard", Station.Sorting, 2, 85, 9, "Picks the steel and iron out of the heap and pays double, or three times if the magnet ball is on the hook.", icon: "magnet_crane"),
+            U("crusher", "The crusher", Station.Sorting, 3, 105, 9, "It has a small mouth. Concrete that you smash pays three times over, concrete that just lies down pays half as much again.", icon: "crusher"),
+            U("belt", "The conveyor", Station.Sorting, 3, 120, 9, "It gets going after dinner: whatever comes down in the second half of the day rides up it and is paid for twice.", icon: "conveyor"),
+            U("marble", "The marble saw", Station.Sorting, 4, 170, 9, "Worktops want whole slabs. Marble and stone that come away in one piece pay five times over, chips pay double.", icon: "marble_saw"),
         };
 
         /// What a thing costs in the town you are in. Kept to round, readable numbers.

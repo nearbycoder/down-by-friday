@@ -68,7 +68,7 @@ namespace DBF.Rules
     /// One shift's pay, itemised so the dusk card can count it up.
     public sealed class Tally
     {
-        public double Rubble, Combo, OnTime, Keep, Keepsake, Sorting, Total;
+        public double Rubble, Combo, OnTime, Keep, Keepsake, Sorting, Total; public double Day;   // Day: what today's condition added
         public float Tonnes, BiggestFall; public bool JobDone, OnTimeDone, KeptIt; public string KeepsakeFound = "";
         public List<(string label, double amount)> Lines = new List<(string, double)>();
     }
@@ -105,5 +105,8 @@ namespace DBF.Rules
         string Serialize(); bool Deserialize(string text);   // versioned text, survives damage by returning false
     }
     public sealed class StoryCard { public string Id = "", From = "", Text = "", Prop = ""; }
-    public sealed class FinalePiece { public string Id = "", Name = "", Line = "", Prop = ""; public float X, Y, W, H; }
+    public sealed class FinalePiece { public string Id = "", Name = "", Line = "", Prop = ""; public float X, Y, W, H;
+        public float Z;                                // depth of the middle, metres, Unity way round: negative is nearer the player
+        public string AlsoProp = ""; public float AlsoX, AlsoY, AlsoZ;   // comes up on the same hook: the back wall with the left one. Empty = nothing
+    }
 }
