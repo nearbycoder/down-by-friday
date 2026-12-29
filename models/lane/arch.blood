@@ -165,8 +165,8 @@ pub fn plant_(mut m: Model, o: Green, h: Green) { join_(mut m, "foliage#C8D0A8",
 /// A tree with its foot at x, y, z: h high, w wide. Many lumps on one round crown, so that it reads as a tree and not as fruit.
 pub fn tree_(mut m: Model, x: f32, y: f32, z: f32, h: f32, w: f32, pal: [u32], seed: u64, leaves: u64, fine: u32) {
     let o = green(); let e = green(); let g = mesh(); let lean = rn(seed) * 0.04 * h; pipe(mut g, [v(x, y - 0.1, z), v(x + lean * 0.3, y + h * 0.2, z), v(x + lean, y + h * 0.55, z)], 0.034 * h, 0.016 * h, 6u64, 2u64); for s in [-1.0f32, 1.0f32] { pipe(mut g, [v(x + lean * 0.4, y + h * 0.24, z), v(x + s * w * 0.16, y + h * 0.36, z + 0.1), v(x + s * w * 0.28, y + h * 0.50, z)], 0.017 * h, 0.007 * h, 5u64, 1u64) }
-    let c = v(x + lean, y + h * 0.64, z); let n = 11u64; puff(mut o, mut e, c, v(w * 0.31, h * 0.25, w * 0.27), 0u64, 0.05 * h, pal, seed * 17 + 90, fine)
-    for i in 0..n { let d = dot3(i, n).add(wild(seed * 5 + i).mul(0.22)); if d.z < -0.55 { continue }; let r = w * (0.165 + 0.085 * rnd(seed * 3 + i)); puff(mut o, mut e, v(c.x + d.x * w * 0.33, c.y + d.y * h * 0.23, c.z + d.z * w * 0.25), v(r, r * 0.80, r * 0.9), leaves, 0.062 * h, pal, seed * 17 + i, fine) }
+    let c = v(x + lean, y + h * 0.64, z); let n = 11u64; puff(mut o, mut e, c, v(w * 0.37, h * 0.29, w * 0.30), 0u64, 0.05 * h, pal, seed * 17 + 90, fine)
+    for i in 0..n { let d = dot3(i, n).add(wild(seed * 5 + i).mul(0.22)); if d.z < -0.55 { continue }; let r = w * (0.185 + 0.10 * rnd(seed * 3 + i)); puff(mut o, mut e, v(c.x + d.x * w * 0.31, c.y + d.y * h * 0.22, c.z + d.z * w * 0.25), v(r, r * 0.80, r * 0.9), leaves, 0.062 * h, pal, seed * 17 + i, fine) }
     lay(mut m, "timber_raw#8A7458", g, |q, nn| ink(0x2A2A18, 0.35 + 0.3 * fuzz(q, 4.0))); plant_(mut m, o, e)
 }
 /// A run of hedge between two points.
