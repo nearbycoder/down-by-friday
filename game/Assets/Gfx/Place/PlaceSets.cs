@@ -17,7 +17,7 @@ namespace DBF.Game
         {
             var k = Kinds(name); if (k.Count == 0) return false; int i = rnd.Next(k.Count); float x = x0; for (int n = 0; x < x1 && n < 24; n++, i++)
             {
-                string m = k[i % k.Count]; var b = Models.Get(m).bounds; float w = b.size.x, c = x + w * .5f; if (clear >= 0 && c + w * .5f > -clear && c - w * .5f < Width + clear) { x = Mathf.Max(x + .5f, c - w * .5f < -clear ? Width + clear : x + .5f); if (x + w * .5f < Width + clear) x = Width + clear; i--; continue; }
+                string m = k[i % k.Count]; if (k.Count > 1 && (m == "t0_mid_c" || m == "t5_mid") && placed.Exists(p => p.Name == m)) continue; /* one church to a parish */ var b = Models.Get(m).bounds; float w = b.size.x, c = x + w * .5f; if (clear >= 0 && c + w * .5f > -clear && c - w * .5f < Width + clear) { x = Mathf.Max(x + .5f, c - w * .5f < -clear ? Width + clear : x + .5f); if (x + w * .5f < Width + clear) x = Width + clear; i--; continue; }
                 Model(m, new Vector3(c - b.center.x, y, z + push * F(-1, 1)), 0, 1, z < 60); placed.Add((m, c)); x += w + gap * F(.55f, 1.45f);
             }
             return true;
