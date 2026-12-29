@@ -23,7 +23,7 @@ sealed class Hand
             float best = -1; for (int k = 0; k < 60; k++) { int i = rng.Next(n); if (!Stands(s, i) || b[i].Ly + b[i].Hy < low - r * .7f || b[i].Ly - b[i].Hy > high + r) continue; float w = 1f / (3 + Math.Abs(b[i].Lx - s.TipX)) * R(.3f, 1); if (w > best) { best = w; target = i; } }
             side = R(0, 1) < .5f ? -1 : 1; if (target >= 0 && b[target].Lx < bp.Width * .3f) side = -1; else if (target >= 0 && b[target].Lx > bp.Width * .7f) side = 1; until = now + R(5, 12); wobX = R(-1f, 1f); wobY = R(-.8f, .8f); pushK = R(.55f, 1.05f); return;
         }
-        float bs = 0;
+        float bs = 0, keepX = -100, keepTop = 0; for (int i = 0; i < n; i++) if ((b[i].Flags & BlockFlags.Keep) != 0 && s.KeepIntact) { keepX = b[i].Lx; keepTop = b[i].Ly + b[i].Hy + .3f; }
         for (int i = 0; i < n; i++)
         {
             if (!Stands(s, i) || i == shunned) continue; float y = b[i].Ly, hy = MathF.Abs(MathF.Sin(b[i].La)) * b[i].Hx + MathF.Abs(MathF.Cos(b[i].La)) * b[i].Hy, hx = MathF.Abs(MathF.Cos(b[i].La)) * b[i].Hx + MathF.Abs(MathF.Sin(b[i].La)) * b[i].Hy;
@@ -34,7 +34,7 @@ sealed class Hand
                 // a free run at it from this side
                 float sd = q == 0 ? -1 : 1, run = 7; for (int j = 0; j < n; j++) { if (j == i || !Stands(s, j)) continue; if (MathF.Abs(b[j].Ly - at) > b[j].Hy + r * .8f) continue; float d = sd * (b[j].Lx - b[i].Lx) - b[j].Hx - hx; if (d > -.3f && d < run) run = Math.Max(0, d + .1f); }
                 if (run < 2 * r) continue; run -= r; float speed = Math.Min(1, .3f + run / 4.5f), sc = falls / (need / (speed * speed) + .6f + .1f * MathF.Abs(b[i].Lx - s.TipX) / 2);
-                if (sd * (sd < 0 ? b[i].Lx - bp.CraneMinX : b[i].Lx - bp.CraneMaxX) > -1.5f && false) continue;
+                if (keepX > -99 && at - r < keepTop && (keepX - b[i].Lx) * sd > 0 && MathF.Abs(keepX - b[i].Lx) < 6.5f + r) sc *= .3f;
                 sc *= R(.75f, 1.25f); if (sc > bs) { bs = sc; target = i; side = sd; }
             }
         }
@@ -82,7 +82,7 @@ static class Pace
         if (town == 4) { g.S.Job = 4; } what = string.Join(" ", got); var c = g.Crane(); if (town == 4) c.TipHeight -= g.CraneLift; c.AutoSwing = false; return c;
     }
 
-    sealed class Res { public string Id; public bool Reader; public float Shifts, Down, MaxGap, AvgGap, Far, BigFall; public int Falls, Big, Awake, HitsN, Good; public bool Keep, Done; public double MsMax, MsAvg, Ms999; public float E50, E90; public string Days = "", Kit = "", MaxAt = ""; public int Over8; }
+    sealed class Res { public string Id; public bool Reader; public float Shifts, Down, MaxGap, AvgGap, Far, BigFall; public int Falls, Big, Awake, HitsN, Good; public bool Keep, Done; public double MsMax, MsAvg, Ms999; public float E50, E90; public string By = "", Days = "", Kit = "", MaxAt = ""; public int Over8; }
 
     static int Log; static string Trace = ""; static float TraceAt;
     static Res Run(string id, bool reader, int seed, int shifts, string kit, Dictionary<string, float> set)
@@ -101,7 +101,7 @@ static class Pace
                 var inp = h.Next(s); double a = Cpu(); s.Step(inp); double z = Cpu() - a; t += 1 / 60f; if (t > 3) { ms.Add((float)z); if (z > r.MsMax) { r.MsMax = z; r.MaxAt = $"{t:0}s aw{s.ActiveBodies}"; } if (z > 8) r.Over8++; } sum += z; r.Awake = Math.Max(r.Awake, s.ActiveBodies);
                 if (Trace != "" && t >= TraceAt && t < TraceAt + .4f) { s.BallPose(0, out float qx, out float qy, out _, out _); s.BallVelocity(0, out float qvx, out float qvy); Console.WriteLine($"      {t:0.000} ball {qx:0.00},{qy:0.00} v {qvx:0.0},{qvy:0.0} tip {s.TipX:0.00} tv {s.TipVx:0.0} chain {s.ChainLength:0.00} dist {MathF.Sqrt((qx - s.TipX) * (qx - s.TipX) + (qy - s.TipY) * (qy - s.TipY)):0.00} slack {s.ChainSlack}"); }
                 if (Log > 0) foreach (var e in s.Events) if ((e.Kind == Ev.Hit && e.Mag * e.Mag * .5f / s.Crane.BallMass > bp.Swing * .1f || e.Kind == Ev.Break || e.Kind == Ev.Release) && Log-- > 0) Console.WriteLine($"{t,6:0.00} {e.Kind,-8}{e.Mat,-9}{(e.Kind == Ev.Hit ? "units " + (e.Mag * e.Mag * .5f / s.Crane.BallMass / bp.Swing).ToString("0.00") + (e.Id >= 0 ? $" left {s.SwingsLeft(e.Id):0.0}" : "") : "mass " + e.Mag.ToString("0.00"))} at {e.X:0.0},{e.Y:0.0}  down {s.Down:0.000}");
-                foreach (var e in s.Events) if (e.Kind == Ev.Hit && e.Mat != Mat.Prop) { float E = .5f * e.Mag * e.Mag / s.Crane.BallMass; r.HitsN++; if (E > bp.Swing * .3f) { es.Add(E); r.Good++; } } else if (e.Kind == Ev.Release) r.BigFall = Math.Max(r.BigFall, e.Mag / s.TotalMass);
+                foreach (var e in s.Events) if (e.Kind == Ev.Hit && e.Mat != Mat.Prop) { float E = .5f * e.Mag * e.Mag / s.Crane.BallMass; r.HitsN++; if (E > bp.Swing * .3f) { es.Add(E); r.Good++; } } else if (e.Kind == Ev.KeepLost) { s.BallPose(0, out float kx, out float ky, out _, out float kr); r.By = $"keep lost {t:0}s " + (MathF.Abs(kx - e.X) < kr + 1.6f && MathF.Abs(ky - e.Y) < kr + 1.8f ? "by ball" : "by debris"); } else if (e.Kind == Ev.Release) r.BigFall = Math.Max(r.BigFall, e.Mag / s.TotalMass);
                 s.ClearEvents();
                 float dm = s.DownMass - last; last = s.DownMass; if (dm > s.TotalMass * .0012f) { r.MaxGap = Math.Max(r.MaxGap, t - lastLoose); lastLoose = t; loose++; }
                 fall += dm; if (dm > s.TotalMass * .0005f) quiet = 0; else quiet += 1 / 60f; if (quiet > 1.2f) { if (fall > s.TotalMass * .03f) r.Falls++; if (fall > s.TotalMass * .15f) r.Big++; fall = 0; }
@@ -126,7 +126,7 @@ static class Pace
         var set = new Dictionary<string, float>(); if (O("set", "") != "") foreach (var kv in O("set", "").Split(',')) { var q = kv.Split('='); set[q[0]] = float.Parse(q[1], CultureInfo.InvariantCulture); }
         Run("shed", true, 1, 1, "arrive", new());       // warm up the compiler
         Log = int.Parse(O("log", "0")); Trace = O("trace", ""); if (Trace != "") TraceAt = float.Parse(Trace, CultureInfo.InvariantCulture); var work = new List<(string id, bool r, int seed)>(); foreach (var id in ids) foreach (var h in hands) for (int s = 0; s < seeds; s++) work.Add((id, h == 'r', s + 1)); var res = new Res[work.Count];
-        Parallel.For(0, work.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i => { try { res[i] = Run(work[i].id, work[i].r, work[i].seed, shifts, kit, set); } catch (Exception e) { Console.WriteLine(work[i].id + " " + e); res[i] = new Res { Id = work[i].id, Reader = work[i].r, Shifts = -1 }; } if (v) { var r = res[i]; Console.WriteLine($"   {r.Id,-11}{(r.Reader ? "reader  " : "careless")} #{work[i].seed} {r.Shifts,5:0.0}  {r.Days} | kit {r.Kit}"); } });
+        Parallel.For(0, work.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i => { try { res[i] = Run(work[i].id, work[i].r, work[i].seed, shifts, kit, set); } catch (Exception e) { Console.WriteLine(work[i].id + " " + e); res[i] = new Res { Id = work[i].id, Reader = work[i].r, Shifts = -1 }; } if (v) { var r = res[i]; Console.WriteLine($"   {r.Id,-11}{(r.Reader ? "reader  " : "careless")} #{work[i].seed} {r.Shifts,5:0.0}  {r.Days} {r.By} | kit {r.Kit}"); } });
         Console.WriteLine($"{"",-11}{"",-9}{"want",5}{"shifts",7}  {"range",-10}{"falls",6}{"big",5}{"wait",6}{"avg",5}{"keep",6}{"awake",6} {"hits/70s",8}{"E50",6}{"E90",6}{"far",5}{"biggest",8}   ms avg/p99.9/max");
         foreach (var id in ids) foreach (var h in hands)
             {

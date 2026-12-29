@@ -263,7 +263,7 @@ namespace DBF.Sim
         {
             float low = Math.Max(1.2f, crane.TipHeight - Math.Max(crane.ChainMin, LongestChain()) - crane.BallRadius + .35f), m = 0;
             for (int i = 0; i < n0; i++) if (blocks[i].Body == Stand && Counts(i) && wy[i] + Abs(ws[i]) * blocks[i].Hx + Abs(wc[i]) * blocks[i].Hy > low) m += blocks[i].Mass;
-            return m < totalMass * .035f;
+            return m < totalMass * .06f;
         }
 
         void Progress()
@@ -284,7 +284,7 @@ namespace DBF.Sim
                     if (dx * dx + dy * dy > .16f) CountDown(i);
                 }
             }
-            if (!isDown && totalMass > 0 && (Down >= Tuning.DownGoal || ((tick & 31) == 0 && Down > .6f && OnlyStubs())))
+            if (!isDown && totalMass > 0 && (Down >= Tuning.DownGoal || ((tick & 31) == 0 && Down > .7f && OnlyStubs())))
             {
                 isDown = true; downTick = tick;
                 Emit(Ev.Down, bp.Width * .5f, 1, downMass);

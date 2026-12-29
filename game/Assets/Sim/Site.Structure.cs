@@ -106,12 +106,14 @@ namespace DBF.Sim
             if (b >= 0) { o.NextB = firstBond[b]; firstBond[b] = bondCount; }
             float d = b >= 0 ? Abs((wx[b] - wx[a]) * nx + (wy[b] - wy[a]) * ny) : Abs(wy[a] - y); if (d < .12f) d = .12f;
             double E = 1e5 * 2 / (1 / Stiff[ma] + 1 / Stiff[mb]);
+            if (Infill(ma) || Infill(mb)) E *= .03;                     // panes and partitions fill holes, they hold nothing up
             o.Kn = E * len / d; o.Kt = o.Kn * .4; o.Kr = o.Kn * len * len / 12;
             float p = Math.Min(Pull[ma], Pull[mb]) * Math.Max(.05f, bp.BondScale);
             o.St = p; o.Ss = p * 1.6f; o.Sc = p * 14; o.Tough = Math.Min(Tuning.Tough[ma], Tuning.Tough[mb]); o.Pause = Rnd(.15f, .75f);
             bondCount++;
         }
 
+        static bool Infill(int m) { return m == (int)Mat.Glass || m == (int)Mat.Plaster || m == (int)Mat.Tile; }
         void InitStrengths()
         {
             for (int e = 0; e < bondCount; e++) bonds[e].InK = bonds[e].Alive;
