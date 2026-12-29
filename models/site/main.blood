@@ -39,6 +39,8 @@ priv fn make(name: str) -> Option<Model> {
     if name == "manhole" { return .Some(manhole()) }
     if name == "pigeon" { return .Some(pigeon()) }
     if name == "gull" { return .Some(gull()) }
+    if name == "oil_drum" { return .Some(oil_drum()) }
+    if name == "tyre_stack" { return .Some(tyre_stack()) }
     if name == "streetlamp_old" { return .Some(streetlamp_old()) }
     if name == "skip_full" { let m = Model { name: "skip_full" }; place(mut m, skip(), here()); place(mut m, skip_rubble(), here()); return .Some(m) }   // for pictures only
     // several in a row, for pictures only: "row:a,b,c"
@@ -49,5 +51,5 @@ priv fn make(name: str) -> Option<Model> {
     }
     .None
 }
-priv const ALL: [str; 38] = ["cone", "site_sign", "skip", "portaloo", "bin", "postbox", "streetlamp_new", "bollard_iron", "pallet_empty", "pallet", "barrow", "hivis", "mug", "skip_rubble", "rubble_heap", "rubble_heap_b", "broken_wall", "wall_low", "kerb_stones", "car_saloon", "hoarding", "hoarding_b", "hoarding_c", "bollard", "car_mini", "van_halloran", "lorry", "bus", "tractor", "scaffold", "railing", "bench_street", "noticeboard", "telegraph_pole", "manhole", "pigeon", "gull", "streetlamp_old"]
+priv const ALL: [str; 40] = ["cone", "site_sign", "skip", "portaloo", "bin", "postbox", "streetlamp_new", "bollard_iron", "pallet_empty", "pallet", "barrow", "hivis", "mug", "skip_rubble", "rubble_heap", "rubble_heap_b", "broken_wall", "wall_low", "kerb_stones", "car_saloon", "hoarding", "hoarding_b", "hoarding_c", "bollard", "car_mini", "van_halloran", "lorry", "bus", "tractor", "scaffold", "railing", "bench_street", "noticeboard", "telegraph_pole", "manhole", "pigeon", "gull", "streetlamp_old", "oil_drum", "tyre_stack"]
 pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }
