@@ -59,7 +59,7 @@ static class Bot
     public static int Main2(string[] args)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew(); bool quiet = args.Contains("-q"); Real = args.Contains("real"); Targets = args.Contains("targets"); string only = args.FirstOrDefault(x => players.Any(q => q.Name == x)); foreach (var x in args) if (x.StartsWith("hard=")) foreach (var l in File.ReadAllLines(x.Substring(5))) { var q = l.Split(' '); if (q.Length == 2) Hard[q[0]] = double.Parse(q[1], CultureInfo.InvariantCulture); }
-        foreach (var x in args) if (x.StartsWith("seed=")) seed0 = int.Parse(x.Substring(5)); LoadWork(args.Contains("targets")); Checks();
+        foreach (var x in args) if (x.StartsWith("seed=")) seed0 = int.Parse(x.Substring(5)); foreach (var x in args) if (x.StartsWith("saves=")) SaveDir = x.Substring(6); LoadWork(args.Contains("targets")); Checks();
         var bought = new HashSet<string>(); var keep = new Dictionary<string, double>();
         foreach (var p in players) { if (only != null && p.Name != only) continue; double m = Play(p, quiet, bought); keep[p.Name] = m; }
         double T(string k) => keep.TryGetValue(k, out var v) ? v : 200; if (T("sloppy") > 360) Fail($"sloppy player takes {T("sloppy"):0} minutes, wanted at most 360");
@@ -71,6 +71,18 @@ static class Bot
 
 #if WITH_SITE
     /// tune <file> [job ids]: walks through the game with the careful player and finds, job by job, how hard each building has to be to last as long as we want.
+    static string SaveDir = "";
+    /// fit <save dir> <seeds> <what:swing|hits|bite> <factors,..> <jobs,..>: every building from each player's own save; shifts of the careful, the sloppy and the idle one.
+    public static void Fit(string[] a)
+    {
+        Real = true; int seeds = int.Parse(a[2]); var fs = a[4].Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray(); var ids = a[5].Split(','); int n = ids.Length * fs.Length * 3 * seeds; var res = new double[n];
+        System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 12 }, i =>
+        {
+            int sd = i % seeds, pl = i / seeds % 3, f = i / seeds / 3 % fs.Length, j = i / seeds / 3 / fs.Length; var tr = new Trial { From = File.ReadAllText(Path.Combine(a[1], players[pl].Name + "-" + ids[j] + ".txt")), One = true, Seed = sd + 1 };
+            if (a[3] == "hits") tr.Hits = fs[f]; else if (a[3] == "bite") tr.Bite = fs[f]; else tr.Hard = fs[f]; Play(players[pl], true, new HashSet<string>(), tr); res[i] = tr.Shifts;
+        });
+        for (int j = 0; j < ids.Length; j++) { var jd = g0.Jobs.First(x => x.Id == ids[j]); double want = Want[jd.Town][jd.Index]; for (int f = 0; f < fs.Length; f++) { string l = $"{ids[j],-11} want {want:0.0} {a[3]} x{fs[f],-5:0.##}"; double sc = 0; for (int pl = 0; pl < 3; pl++) { var q = Enumerable.Range(0, seeds).Select(k => res[((j * fs.Length + f) * 3 + pl) * seeds + k]).ToArray(); double m = Math.Exp(q.Average(Math.Log)); double w = want * (pl == 0 ? 1 : pl == 1 ? 1.4 : 2), er = Math.Log(m / w); sc += pl == 0 ? Math.Abs(er) : .5 * Math.Max(0, Math.Abs(er) - .3); l += $" | {m,4:0.0} ({string.Join(" ", q.Select(x => x.ToString("0.0", CultureInfo.InvariantCulture)))})"; } Console.WriteLine($"{l} | score {sc:0.00}"); } }
+    }
     public static void Tune(string[] a)
     {
         Real = true; var p = players[0]; string save = new GameRules(new GameState { Seed = seed0 }).Serialize(); var o = new System.Text.StringBuilder(); int seeds = 4; foreach (var x in a) if (x.StartsWith("seeds=")) seeds = int.Parse(x.Substring(6));
@@ -132,7 +144,7 @@ static class Bot
     static void Num(double v, string what) { if (double.IsNaN(v) || double.IsInfinity(v) || v < 0) throw new Exception(what + " is " + v); }
 
     /// From = a save to start from, One = stop when this job is down, Hard = how much harder than drawn (for the tuner).
-    sealed class Trial { public string From = "", Save = ""; public bool One; public double Hard = 1, Shifts; public int Seed; public double Seconds, Yard; public bool Done, Kept; }
+    sealed class Trial { public string From = "", Save = ""; public bool One; public double Hard = 1, Hits, Bite, Shifts; public int Seed; public double Seconds, Yard; public bool Done, Kept; }
     static double Play(Player p, bool quiet, HashSet<string> boughtEver, Trial trial = null)
     {
         void Say(string x) { if (trial == null) Console.WriteLine(x); } Say($"\n==== {p.Name} ===="); void Bad(string x) { if (trial == null) Fail(x); }
@@ -150,9 +162,10 @@ static class Bot
             var job = g.CurrentJob; string twist = g.Twist; var spec = g.Crane(); Num(spec.BallMass + spec.ChainMin + spec.ChainMax + spec.TipHeight, "crane"); if (spec.ChainMax <= spec.ChainMin || spec.TipHeight - spec.ChainMax < spec.BallRadius * .8) Bad("crane geometry " + job.Id);
             FakeSite fake = null; if (site == null || g.S.JobDown <= 0)
             {
+                if (SaveDir != "" && trial == null) File.WriteAllText(Path.Combine(SaveDir, p.Name + "-" + job.Id + ".txt"), g.Serialize());
                 bool kept = rng.NextDouble() < p.Keep + (g.Active("mattress") ? .1 : 0);
 #if WITH_SITE
-                if (Real) { var bp = Blueprints.Build(job.Id, g.S.Seed); double hard = trial?.Hard ?? 1; if (Hard.TryGetValue(job.Id, out var hh)) hard *= hh; bp.Swing *= (float)hard; site = new Site(bp, spec, g.S.Seed * 31 + job.Index + (trial?.Seed ?? 0) * 101); hand = new Hand(p.Reader, g.S.Seed * 7 + g.S.JobsDone + (trial?.Seed ?? 0) * 13); } else
+                if (Real) { var bp = Blueprints.Build(job.Id, g.S.Seed); double hard = trial?.Hard ?? 1; if (Hard.TryGetValue(job.Id, out var hh)) hard *= hh; bp.Swing *= (float)hard; if (trial != null && trial.Hits > 0) bp.Hits *= (float)trial.Hits; if (trial != null && trial.Bite > 0) bp.Bite *= (float)trial.Bite; site = new Site(bp, spec, g.S.Seed * 31 + job.Index + (trial?.Seed ?? 0) * 101); hand = new Hand(p.Reader, g.S.Seed * 7 + g.S.JobsDone + (trial?.Seed ?? 0) * 13); } else
 #endif
                 site = new FakeSite(JobBook.More[job.Id].Tonnes) { Kept = kept };
             }
