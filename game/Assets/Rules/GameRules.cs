@@ -22,7 +22,7 @@ namespace DBF.Rules
         Dictionary<string, double> paid = new Dictionary<string, double>();   // what each owned thing cost, for full refunds
 
         // the shift in progress
-        double rubble, comboMoney, sortMoney, dayMoney, clock, loudest, glassQuiet, dueLater; int fallsToday, bounties, glassRun; readonly double[] tonnes = new double[(int)Mat.Count];
+        double rubble, comboMoney, sortMoney, dayMoney, clock, loudest, glassQuiet, dueLater, loudestBefore; int fallsToday, bounties, glassRun; readonly double[] tonnes = new double[(int)Mat.Count];
         double paidMass; bool baseline; float fall, biggest, quiet; double fallMoney; string found = ""; Mat lastMat = Mat.Brick;
 
         public GameState S { get; private set; }
@@ -98,14 +98,14 @@ namespace DBF.Rules
         bool Melted(Station s) => S.Melted.Contains(s);
 
         // ------------------------------------------------------------------ the machine
-        static readonly float[] BallR = { 0.55f, 0.68f, 0.84f, 1.00f, 1.16f, 1.36f, 1.55f };
-        static readonly float[] BallM = { 1.2f, 2.2f, 4.0f, 6.8f, 10.5f, 17f, 24f };
+        static readonly float[] BallR = { 0.55f, 0.68f, 0.84f, 1.00f, 1.16f, 1.36f, 1.55f, 1.70f };
+        static readonly float[] BallM = { 1.2f, 2.2f, 4.0f, 6.8f, 10.5f, 17f, 24f, 32f };
         static readonly float[] Tip = { 8f, 10.5f, 14f, 18f, 24f, 30f, 36f };
         static readonly float[] Speed = { 5f, 6.4f, 7.8f, 9.4f, 11.2f, 13f };
         static readonly float[] Accel = { 9f, 12f, 15f, 18.5f, 22f, 26f };
 
         int Tier(params string[] ids) { int n = 0; foreach (var id in ids) if (Active(id)) n++; return n; }
-        public int BallTier => Math.Min(6, Tier("ball2", "ball3", "ball4", "ball5", "ball6") + (Melted(Station.Ball) ? 1 : 0) + (Twist == "hire" ? 1 : 0));
+        public int BallTier => Math.Min(7, Tier("ball2", "ball3", "ball4", "ball5", "ball6", "ball7") + (Melted(Station.Ball) ? 1 : 0) + (Twist == "hire" ? 1 : 0));
         public int BoomTier => Math.Min(6, Tier("boom2", "boom3", "boom4", "boom5", "boom6") + (Melted(Station.Boom) ? 1 : 0));
 
         /// Meridian Tower only: how far the crane has gone up with you today, metres. Already included in Crane().TipHeight.
@@ -131,7 +131,7 @@ namespace DBF.Rules
             c.Chain = Active("bungee") ? ChainKind.Bungee : Active("bar") ? ChainKind.Bar : ChainKind.Chain;
             if (Active("magnet")) c.Ball = BallKind.Magnet; else if (Active("furnace")) c.Ball = BallKind.Furnace;
             else if (Active("piano")) c.Ball = BallKind.Piano; else if (Active("bell")) c.Ball = BallKind.Bell;
-            c.CrackSpread = Math.Min(1f, (c.Spikes ? 0.4f : 0f) + (c.Ball == BallKind.Bell ? 0.6f : 0f));
+            c.CrackSpread = Math.Min(1f, (c.Spikes ? 0.4f : 0f) + (c.Ball == BallKind.Bell ? 0.6f : 0f) + (Active("fork") ? 0.5f : 0f));
             // Without a winch the lowest ball hangs at shoulder height; the longer chain lets it down to the knees.
             float r = c.BallRadius, low = c.ExtraBalls > 0 ? r * 0.8f : r, under = c.ExtraBalls * Math.Max(1.3f, r * 2.4f);
             c.TipHeight = Math.Max(c.TipHeight, under + low + 1.35f + 2.0f + r);    // three big balls need headroom whatever the boom
@@ -182,7 +182,7 @@ namespace DBF.Rules
             for (int k = 0; k < Twists.Length; k++)
             {
                 var t = Twists[(int)((h + (uint)k) % (uint)Twists.Length)];
-                if (t.FromTown > S.Town || t.Id == "geese" && Has("goose") || t.Id == "hire" && BallTier >= 6) continue;
+                if (t.FromTown > S.Town || t.Id == "geese" && Has("goose") || t.Id == "hire" && BallTier >= 7) continue;
                 S.MondayTwist = t.Text; return;
             }
         }
@@ -190,7 +190,7 @@ namespace DBF.Rules
         // ------------------------------------------------------------------ the working day
         public void BeginShift()
         {
-            rubble = comboMoney = sortMoney = dayMoney = paidMass = clock = loudest = dueLater = 0; fallsToday = bounties = glassRun = 0; glassQuiet = 99; baseline = false; fall = biggest = quiet = 0; fallMoney = 0; found = "";
+            rubble = comboMoney = sortMoney = dayMoney = paidMass = clock = loudest = loudestBefore = dueLater = 0; fallsToday = bounties = glassRun = 0; glassQuiet = 99; encore = 0; sinceFall = 99; baseline = false; fall = biggest = quiet = 0; fallMoney = 0; found = "";
             Array.Clear(tonnes, 0, tonnes.Length);
         }
 
@@ -225,6 +225,9 @@ namespace DBF.Rules
             if (Active("belt") && clock > ShiftSeconds * 0.5) f += 1;                                       // the second half of it
             return Melted(Station.Sorting) ? 1 + (f - 1) * 2 : f;
         }
+        /// The band plays on while falls follow each other. 1 = quiet.
+        public double BandNow => Active("band") ? 1 + 0.25 * Math.Min(6, encore) : 1;
+        int encore; double sinceFall = 99;
         double dayStart = -1;
 
         double Pay(double mass, Mat m, ISite site, bool whole = true)
@@ -234,7 +237,7 @@ namespace DBF.Rules
             fall += (float)mass; if (fall > biggest) biggest = fall;
             if (m == Mat.Glass) { glassRun = glassQuiet < 4 ? glassRun + 1 : 0; glassQuiet = 0; }
             double basePay = mass / site.TotalMass * ValueOf(CurrentJob) * BasePrice[Math.Min((int)m, BasePrice.Length - 1)];
-            double sorted = basePay * (SortFactor(m, whole, before) - 1), day = (basePay + sorted) * DayBonus(m), extra = (basePay + sorted) * (ComboNow - 1), all = basePay + sorted + day + extra;
+            double sorted = basePay * (SortFactor(m, whole, before) - 1), day = (basePay + sorted) * DayBonus(m), extra = (basePay + sorted) * (ComboNow * BandNow * (Active("golden") && clock > ShiftSeconds - 15 ? 3 : 1) - 1), all = basePay + sorted + day + extra;
             if (double.IsNaN(all) || double.IsInfinity(all) || all < 0) return 0;
             rubble += basePay; sortMoney += sorted; dayMoney += day; comboMoney += extra; fallMoney += all; tonnes[(int)m] += mass;
             Earn(all); return all;
@@ -278,7 +281,7 @@ namespace DBF.Rules
         public double Tick(float dt, ISite site)
         {
             ticking = true; double got = site != null ? Flush(site) : 0;
-            quiet += Math.Max(0, dt); clock += Math.Max(0, dt); glassQuiet += Math.Max(0, dt);
+            quiet += Math.Max(0, dt); clock += Math.Max(0, dt); glassQuiet += Math.Max(0, dt); sinceFall += Math.Max(0, dt); if (fall <= 0 && sinceFall > 6) encore = 0;
             if (fall > 0 && (quiet > 2.5f || quiet > 0.9f && (site == null || site.FallingMass < 0.015f * site.TotalMass))) EndFall();
             got += dueLater; dueLater = 0; return got;
         }
@@ -287,7 +290,9 @@ namespace DBF.Rules
         {
             if (fall > S.BiggestFall) S.BiggestFall = fall;
             double share = comboTotal > 0 ? fall / comboTotal : 0; if (share > loudest) loudest = share;
-            if (share >= 0.01) { fallsToday++; if (DayId == "infants" && bounties < 10) { bounties++; double v = ValueOf(CurrentJob) * 0.02; dayMoney += v; Earn(v); dueLater += v; } }
+            bool record = fallsToday > 0 && share > loudestBefore * 1.05 && share >= 0.03; loudestBefore = Math.Max(loudestBefore, share);
+            if (record && Active("bookie")) { double v = ValueOf(CurrentJob) * 0.05; comboMoney += v; Earn(v); dueLater += v; }
+            if (share >= 0.01) { fallsToday++; encore++; sinceFall = 0; if (DayId == "infants" && bounties < 10) { bounties++; double v = ValueOf(CurrentJob) * 0.02; dayMoney += v; Earn(v); dueLater += v; } }
             fall = 0; fallMoney = 0; quiet = 0;
         }
 
@@ -303,7 +308,7 @@ namespace DBF.Rules
         public const float NearEnough = 0.78f;
         /// Days past the first Friday. A building that has been knocked about for more than a week gets tired: every blow does more and less of it has to come down. Nobody is ever stuck.
         public int DaysOver => S.Today == Day.Overtime ? Math.Max(0, S.JobShifts - 5) : 0;
-        float Near => Math.Max(0.05f, NearEnough - 0.07f * DaysOver);
+        float Near => Math.Max(0.05f, NearEnough - (Active("nightcrew") ? 0.11f : 0f) - 0.07f * DaysOver);
 
         public Tally EndShift(ISite site)
         {
@@ -324,8 +329,9 @@ namespace DBF.Rules
             if (found != "" && AddKeepsake(found)) t.KeepsakeFound = found;
             if (down)
             {
-                t.JobDone = true; t.OnTimeDone = S.Today <= Day.Friday; t.KeptIt = site.KeepIntact;
-                if (t.OnTimeDone) { t.OnTime = job.Pay; Earn(t.OnTime); t.Lines.Add(("Down " + (S.Today == Day.Friday ? "by" : "before") + " Friday", t.OnTime)); S.JobsOnTime++; }
+                t.JobDone = true; bool saturday = S.Today == Day.Overtime && S.JobShifts == 5 && Active("saturday"); t.OnTimeDone = S.Today <= Day.Friday || saturday; t.KeptIt = site.KeepIntact;
+                if (t.OnTimeDone) { t.OnTime = job.Pay; Earn(t.OnTime); t.Lines.Add((saturday ? "Down by Saturday, which counts" : "Down " + (S.Today == Day.Friday ? "by" : "before") + " Friday", t.OnTime)); S.JobsOnTime++; }
+                if (Active("clerk") && S.Today < Day.Friday) { double early = v * 0.09 * (Day.Friday - S.Today); t.OnTime += early; Earn(early); t.Lines.Add(("Days not needed: " + (Day.Friday - S.Today).ToString(CultureInfo.InvariantCulture), early)); }
                 if (t.KeptIt)
                 {
                     t.Keep = v * 0.18; Earn(t.Keep); t.Lines.Add((Cap(job.KeepNote == "" ? "it" : job.KeepNote) + (job.KeepNote.EndsWith("s", StringComparison.Ordinal) && !job.KeepNote.EndsWith("'s", StringComparison.Ordinal) ? " are" : " is") + " still there", t.Keep));
