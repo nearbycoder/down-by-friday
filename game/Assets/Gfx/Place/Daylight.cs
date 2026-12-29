@@ -46,11 +46,11 @@ namespace DBF.Game
                 20f,  .50f,.42f,.55f, .055f,.12f,.24f, .52f,.32f,.38f, .85f,.34f,.28f, .035f,.040f,.048f, .72f,.42f,.44f, .10f,.10f,.17f, .40f,.28f,.34f,.4f, .9f,.3f,.5f,.7f,.32f,
                 21.5f,.30f,.46f,.70f, .015f,.045f,.10f, .075f,.12f,.18f, .11f,.12f,.15f, .015f,.021f,.026f, .12f,.17f,.23f, .02f,.03f,.05f, .07f,.11f,.16f,.4f, .9f,1,.45f,.5f,.55f },
             new float[] { // 3 Cold Ash Works: rust haze, black steel
-                6.5f, 2.6f,1.20f,.52f, .22f,.22f,.28f, .92f,.50f,.28f, 1.35f,.52f,.18f, .09f,.07f,.055f, 1.30f,.74f,.46f, .34f,.25f,.24f, .90f,.52f,.30f,.60f, 1.7f,0,.6f,.8f,.15f,
-                9f,   3.2f,1.90f,.98f, .24f,.29f,.36f, .86f,.62f,.42f, .95f,.50f,.22f, .12f,.10f,.08f, 1.35f,.98f,.70f, .38f,.34f,.35f, .86f,.62f,.42f,.55f, 1.4f,0,.65f,.7f,.05f,
-                13f,  3.5f,2.55f,1.60f, .22f,.33f,.44f, .80f,.68f,.52f, .62f,.42f,.24f, .14f,.125f,.105f, 1.38f,1.14f,.90f, .40f,.40f,.43f, .80f,.67f,.51f,.5f, 1.2f,0,.7f,.6f,.0f,
-                16.5f,3.5f,1.75f,.72f, .22f,.25f,.33f, .98f,.56f,.29f, 1.35f,.56f,.18f, .115f,.085f,.06f, 1.50f,.86f,.50f, .36f,.28f,.29f, .98f,.56f,.29f,.6f, 1.6f,0,.65f,.8f,.05f,
-                18.4f,3.4f,1.05f,.28f, .17f,.14f,.21f, 1.05f,.38f,.14f, 1.95f,.56f,.11f, .08f,.048f,.034f, 1.60f,.56f,.24f, .26f,.15f,.17f, 1.05f,.38f,.15f,.6f, 2.0f,0,.6f,.9f,.15f,
+                6.5f, 2.6f,1.20f,.52f, .19f,.25f,.37f, .84f,.56f,.42f, 1.35f,.52f,.20f, .08f,.075f,.075f, 1.25f,.82f,.60f, .30f,.29f,.34f, .74f,.56f,.48f,.50f, 1.4f,0,.6f,.8f,.15f,
+                9f,   3.2f,1.90f,.98f, .19f,.30f,.45f, .70f,.66f,.62f, .95f,.52f,.26f, .10f,.10f,.10f, 1.30f,1.08f,.90f, .33f,.36f,.42f, .66f,.64f,.63f,.45f, 1.15f,0,.65f,.7f,.05f,
+                13f,  3.5f,2.55f,1.60f, .17f,.32f,.50f, .64f,.68f,.70f, .60f,.44f,.30f, .12f,.12f,.12f, 1.34f,1.22f,1.10f, .35f,.40f,.48f, .60f,.65f,.68f,.40f, 1.0f,0,.7f,.6f,.0f,
+                16.5f,3.5f,1.75f,.72f, .18f,.26f,.40f, .88f,.60f,.42f, 1.35f,.56f,.20f, .10f,.085f,.08f, 1.45f,.94f,.64f, .31f,.30f,.37f, .78f,.58f,.46f,.5f, 1.3f,0,.65f,.8f,.05f,
+                18.4f,3.4f,1.05f,.28f, .14f,.15f,.29f, .98f,.42f,.22f, 1.95f,.56f,.14f, .07f,.05f,.048f, 1.55f,.60f,.32f, .24f,.18f,.26f, .86f,.40f,.26f,.55f, 1.6f,0,.6f,.9f,.15f,
                 20f,  .42f,.34f,.42f, .055f,.055f,.11f, .42f,.18f,.095f, .75f,.24f,.08f, .024f,.020f,.022f, .46f,.22f,.16f, .06f,.045f,.07f, .42f,.18f,.095f,.6f, 1.9f,.2f,.5f,.7f,.42f,
                 21.5f,.26f,.34f,.52f, .022f,.026f,.050f, .15f,.080f,.052f, .22f,.095f,.045f, .014f,.014f,.017f, .17f,.11f,.09f, .025f,.022f,.032f, .15f,.080f,.052f,.6f, 1.9f,.55f,.5f,.5f,.6f },
             new float[] { // 4 The City: storm violet, sodium, neon
@@ -101,6 +101,7 @@ namespace DBF.Game
                 case 6: wet = new Vector4(.55f, .55f, 0, 0); k.Cum = 1; k.CloudD = Grey(k.CloudD, .1f, .72f); k.Sun *= 1.08f; k.Zen *= .85f; break;
                 default: if (town == 1) wet = new Vector4(.3f, .45f, 0, 0); break;
             }
+            if (town == 4 && weather != 3) { fogK *= 2.1f; fall = 75; } else if (town == 3) fall = Mathf.Max(fall, 30); // towers stand in front of paler towers, all the way up
             if (flash > 0) { var f = new Color(.75f, .8f, 1.1f) * flash; k.CloudL += f; k.CloudD += f * .5f; k.Hor += f * .35f; k.Zen += f * .5f; }
             // the script writes the sun in full colour; on walls it is whiter than in the sky, and shade takes its light from above, not from the glowing horizon
             if (hour < 19.3f) k.Sun = Grey(k.Sun, .28f); var cool = Grey(k.Zen, .35f); var ambU = cool * 1.02f + k.Hor * .20f; var ambS = cool * .72f + k.Hor * .30f; G("_DbfAmbU", ambU); G("_DbfAmbS", ambS);

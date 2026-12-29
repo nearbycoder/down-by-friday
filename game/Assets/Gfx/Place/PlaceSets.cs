@@ -17,7 +17,7 @@ namespace DBF.Game
         {
             var k = Kinds(name); if (k.Count == 0) return false; int i = rnd.Next(k.Count); float x = x0; for (int n = 0; x < x1 && n < 24; n++, i++)
             {
-                string m = k[i % k.Count]; if (k.Count > 1 && (m == "t0_mid_c" || m == "t5_mid") && placed.Exists(p => p.Name == m)) continue; /* one church to a parish */ var b = Models.Get(m).bounds; float w = b.size.x, c = x + w * .5f; if (clear >= 0 && c + w * .5f > -clear && c - w * .5f < Width + clear) { x = Mathf.Max(x + .5f, c - w * .5f < -clear ? Width + clear : x + .5f); if (x + w * .5f < Width + clear) x = Width + clear; i--; continue; }
+                string m = k[i % k.Count]; if (k.Count > 1 && (m == "t0_mid_c" || m == "t5_mid" || m == "t3_mid") && placed.Exists(p => p.Name == m)) continue; /* one church to a parish, one power station to a works */ var b = Models.Get(m).bounds; float w = b.size.x, c = x + w * .5f; if (clear >= 0 && c + w * .5f > -clear && c - w * .5f < Width + clear) { x = Mathf.Max(x + .5f, c - w * .5f < -clear ? Width + clear : x + .5f); if (x + w * .5f < Width + clear) x = Width + clear; i--; continue; }
                 Model(m, new Vector3(c - b.center.x, y, z + push * F(-1, 1)), 0, 1, z < 60); placed.Add((m, c)); x += w + gap * F(.55f, 1.45f);
             }
             return true;
@@ -39,7 +39,7 @@ namespace DBF.Game
         {
             if (!Models.Has("t0_near") || !Models.Has("t0_mid")) return false; float W = Width; Color green = K(.20f, .30f, .06f, .6f), gold = K(.52f, .44f, .12f, .6f);
             v.Grass(new Vector3(-24, 0, Kerb + .1f), new Vector3(W + 30, 0, 7), 15000, .30f, green, K(.34f, .38f, .10f, .7f), InPlot); v.Grass(new Vector3(-30, 0, 7), new Vector3(W + 36, 0, 24), 9000, .46f, green, gold); v.Grass(new Vector3(-24, .1f, -15.4f), new Vector3(W + 24, .1f, -14), 2600, .36f, green, gold);
-            Run("fence_garden fence_picket", 6.3f, -30, -3.6f, 0, 1); Run("fence_garden", 6.3f, W + 3.6f, W + 34, 0, 1); Run("fence_garden", 7.2f, -3.4f, W + 3.6f, 0, 1); Run("hedge", 8.4f, -32, W + 36);
+            Along("lawn_daisies dandelions grass_tall", -19, -26, W + 30, 2.6f, 0, 180, .8f, 2.6f);  Run("fence_garden fence_picket", 6.3f, -30, -3.6f, 0, 1); Run("fence_garden", 6.3f, W + 3.6f, W + 34, 0, 1); Run("fence_garden", 7.2f, -3.4f, W + 3.6f, 0, 1); Run("hedge", 8.4f, -32, W + 36);
             Along("cabbage_row bean_row", 10.0f, -26, W + 32, 3.5f, 0, 2, .9f, .1f); Along("bean_row sunflowers rhubarb hollyhocks", 11.7f, -26, W + 32, 3.3f, 0, 4, .9f, .2f); Along("water_butt wheel_planter scarecrow beehive bird_table flower_pots barrow", 9.2f, -24, W + 30, 7, 0, 20, .8f, .3f);
             Layer("t0_near", 15, -34, W + 40, 2.5f, 0, .6f); Along("tree_oak tree_birch", 23, -40, W + 48, 11, 0, 180, .9f, 3.5f, 0, 1.05f); Along("bush bush_flower", 19, -36, W + 42, 5.5f, 0, 180, .8f, 1.5f, 0, 1.3f);
             Layer("t0_mid", 36, -66, W + 72, 7, 0, 2.5f); Along("tree_poplar tree_oak t0_haystack", 48, -70, W + 76, 13, 0, 180, .85f, 5, 0, 1.15f); if (!Layer("t0_far", 100, -150, W + 160, -6, -1)) Hills(g, 120, 15, -1, K(.22f, .28f, .08f), .012f, 3.1f, .55f, K(.11f, .17f, .05f));

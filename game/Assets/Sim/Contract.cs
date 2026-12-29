@@ -162,7 +162,7 @@ namespace DBF.Sim
     public static class Skins
     {
         // For rooms and plaster: wallpaper. For masonry: which brick. For timber: raw, painted, varnished.
-        public const byte Plain = 0, Floral = 1, Stripe = 2, Damask = 3, Nursery = 4, BathTile = 5, Office = 6, Bare = 7, Paint1 = 8, Paint2 = 9, Paint3 = 10, Paint4 = 11;
+        public const byte Plain = 0, Floral = 1, Stripe = 2, Damask = 3, Nursery = 4, BathTile = 5, Office = 6, Bare = 7, Paint1 = 8, Paint2 = 9, Paint3 = 10, Paint4 = 11, Shell = 12;
     }
 
     public static class Props

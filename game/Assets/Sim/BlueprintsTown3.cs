@@ -162,7 +162,7 @@ namespace DBF.Sim
             // the lip
             foreach (int s in new[] { -1, 1 }) b.Box(Co, xc + s * R(H) - .6f, H + .03f, xc + s * R(H) + .6f, H + .45f, 0, 0, 2.1f);
             // the far side of the shell
-            b.Slices(6.8f, H, 1.15f, q => xc - R(q) + .1f, q => xc + R(q) - .1f, Skins.Bare); b.RoomAt(cols[0] - .6f, 0, cols[6] + .6f, 5.0f, Skins.Paint2, false);
+            b.Slices(6.8f, H, 1.15f, q => xc - R(q) + .1f, q => xc + R(q) - .1f, Skins.Shell); b.RoomAt(cols[0] - .6f, 0, cols[6] + .6f, 5.0f, Skins.Paint2, false);
             b.Put("barrel", xc - 1.6f, 0); b.Put("crate", xc + 1.6f, 0);
             b.Pipe(cols[2], 2.4f); b.Pipe(cols[4], 2.4f); b.Pipe(xc, 6.6f);
             b.Keep("tree", xc + R(0) + 8.5f, 0, "the tree");

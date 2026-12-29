@@ -53,11 +53,11 @@
     },
     "linux": {
       "file": "down-by-friday-1.0.0-linux.zip",
-      "bytes": null
+      "bytes": 119384815
     },
     "android": {
       "file": "down-by-friday-1.0.0-android.apk",
-      "bytes": null
+      "bytes": 97430854
     }
   }
 }
