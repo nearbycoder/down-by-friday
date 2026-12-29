@@ -44,7 +44,7 @@ namespace DBF.Rules
             U("ball6", "The seventeen tonner", Station.Ball, 3, 330, 5, "It has its own number plate.", "ball5", icon: "ball_iron"),
 
             U("ball7", "The thirty tonner", Station.Ball, 4, 300, 9, "It does not swing so much as arrive. Two lampposts have been moved for it.", "ball6", icon: "ball_iron"),
-            U("fork", "The tuning fork", Station.Ball, 3, 190, 9, "Bolted to the hook, out of the old chapel organ. Whatever you hit hums, and the cracks follow the note a long way.", verb: true, icon: "hook"),
+            U("fork", "The tuning fork", Station.Ball, 3, 260, 9, "Bolted to the hook, out of the old chapel organ. Whatever you hit hums, and the cracks follow the note a long way.", verb: true, icon: "hook"),
 
             // ---- the chain ----
             U("chain2", "A longer chain", Station.Chain, 0, 38, 1, "The ball hangs at knee height and takes a wall's feet away.", icon: "chain_spool"),

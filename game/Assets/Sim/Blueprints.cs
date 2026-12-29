@@ -66,10 +66,10 @@ namespace DBF.Sim
             void T(float swing, float hits, float safety = 2.2f, float spread = .5f, float low = 0, float bite = .14f) { p.Bite = bite; p.Swing = swing; p.Hits = hits; p.SafetyFactor = safety; p.Spread = spread; p.LowSwing = low; }
             switch (id)
             {
-                case "shed": T(42, 2.2f, low: 1.1f); break;
-                case "greenhouse": T(20, 3f, low: 1.1f); break;
-                case "privy": T(18, 3f, low: 1.0f); break;
-                case "garage": T(13, 4f, low: 1.1f); break;
+                case "shed": T(59, 2.2f, low: 1.1f); break;
+                case "greenhouse": T(26, 3f, low: 1.1f); break;
+                case "privy": T(23, 3f, low: 1.0f); break;
+                case "garage": T(18, 4f, low: 1.1f); break;
                 case "endhouse": T(80, 3.6f); break;
                 case "cornershop": T(130, 2.4f); break;
                 case "twodown": T(110, 5.0f); break;

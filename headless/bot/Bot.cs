@@ -61,6 +61,7 @@ static class Bot
         return i / 60.0 + (s.IsDown ? 0 : 3);
     }
 #endif
+    static string SaveDir = "";
     static Dictionary<string, double> work = new Dictionary<string, double>();
     static readonly Dictionary<string, double[]> mats = new Dictionary<string, double[]>();
     static double WorkOf(JobDef j) => work.TryGetValue(j.Blueprint, out var w) ? w : 2;
@@ -80,7 +81,6 @@ static class Bot
 
 #if WITH_SITE
     /// tune <file> [job ids]: walks through the game with the careful player and finds, job by job, how hard each building has to be to last as long as we want.
-    static string SaveDir = "";
     /// fit <save dir> <seeds> <what:swing|hits|bite> <factors,..> <jobs,..>: every building from each player's own save; shifts of the careful, the sloppy and the idle one.
     public static void Fit(string[] a)
     {
