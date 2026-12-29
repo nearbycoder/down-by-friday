@@ -10,9 +10,10 @@ pub struct GooseBody { priv k: u32 = 0u32 }
 impl bloodshot.SdfField for GooseBody { fn dist(f: GooseBody, q: bloodshot.V3) -> f32 {
     let d = goose_f(q)
     if f.k == 0u32 { let row = sn(q.x * 46.0 + 6.0 * ab(sn(q.y * 21.0 + q.z * 9.0))) ; return d - 0.0035 * row * ramp(0.06, -0.06, q.x) }
-    if f.k >= 2u32 { let s = ab(d - 0.0165) - 0.0065; let x = q.x - 0.12 * q.y; let band = if f.k == 2u32 { mn(ab(x + 0.085) - 0.016, ab(x - 0.105) - 0.016) } else { mn(ab(x + 0.137) - 0.009, ab(q.x - 0.196 - 0.25 * (q.y - 0.02)) - 0.009) }; let hole = v(q.x - 0.01, q.y - 0.105, 0.0).length() - 0.070; return cut(cut(s, band, 0.003), if ab(q.z) > 0.05 { -hole } else { -1.0f32 }, 0.004) }
+    if f.k >= 2u32 { let s = ab(d - 0.0165) - 0.0065; let x = q.x - 0.12 * q.y; let band = if f.k == 2u32 { mn(ab(x + 0.085) - 0.016, ab(x - 0.105) - 0.016) } else { mn(ab(x + 0.137) - 0.009, ab(q.x - 0.196 - 0.25 * (q.y - 0.02)) - 0.009) }; return cut(cut(s, band, 0.003), -1.0f32, 0.004) }
     // the waistcoat: a shell round the chest, open at the throat, with armholes
-    let s = ab(d - 0.012) - 0.0065; let a = mx(q.x - 0.205 - 0.25 * (q.y - 0.02), -0.145 - q.x + 0.12 * q.y); let hole = v(q.x - 0.01, q.y - 0.105, 0.0).length() - 0.066; let hole2 = if ab(q.z) > 0.05 { -hole } else { -1.0f32 }; cut(cut(s, a, 0.004), hole2, 0.004)
+    let s = ab(d - 0.012) - 0.0065; let a = mx(q.x - 0.205 - 0.25 * (q.y - 0.02), -0.145 - q.x + 0.12 * q.y); let hole2 = -1.0f32 // the folded wing lies over the armhole
+    cut(cut(s, a, 0.004), hole2, 0.004)
 } }
 pub fn goose_dressed() -> Model {
     let m = Model { name: "goose_dressed" }; let b = carve(GooseBody {}, v(-0.50, -0.28, -0.22), v(0.36, 0.30, 0.22), 0.0125, 2400); m.dyed("root", "plaster#F6F3EA", move b, |q, n| over(ink(0x8C8476u32, 0.30 * ramp(-0.05, -0.24, q.y)), ink(0xC9C3B6u32, 0.35 * ramp(0.2, 0.9, sn(q.x * 46.0 + 6.0 * ab(sn(q.y * 21.0 + q.z * 9.0)))) * ramp(0.05, -0.05, q.x))))
