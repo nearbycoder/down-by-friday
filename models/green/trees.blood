@@ -2,7 +2,7 @@
 namespace bloodshot.dbf
 
 @derive(Copy)
-pub struct Leafage { l: f32 = 0.20, w: f32 = 0.115, droop: f32 = 0.16, hang: f32 = 0.15, lift: f32 = 0.0, sprig: u64 = 5, heart: f32 = 0.60, flat: f32 = 0.88, seed: u64 = 1, tris: u64 = 10800, a: f32 = 0.84, kids: u64 = 7, back: f32 = -0.30, air: f32 = 0.0, bright: f32 = 0.0 }
+pub struct Leafage { l: f32 = 0.20, w: f32 = 0.115, droop: f32 = 0.16, hang: f32 = 0.15, lift: f32 = 0.0, sprig: u64 = 5, heart: f32 = 0.60, flat: f32 = 0.88, seed: u64 = 1, tris: u64 = 10200, a: f32 = 0.84, kids: u64 = 7, back: f32 = -0.30, air: f32 = 0.0, bright: f32 = 0.0 }
 pub fn SUN() -> bloodshot.V3 { v(-0.50, 0.70, 0.52).unit() }
 /// One twig with leaves left and right of it. `d` looks out of the crown, `t` 0..1 is how light it is.
 pub fn Green.spray(mut o: Green, p: bloodshot.V3, d: bloodshot.V3, lit: bloodshot.V3, t: f32, k: Leafage, s: u64, col: [u32], old: u32) {
@@ -22,7 +22,9 @@ pub fn crown(mut o: Green, mut h: Green, c: [bloodshot.V3], r: [f32], k: Leafage
     for b in 0..c.len {
         lc.push(c[b]); lr.push(r[b] * 0.84); own.push(b)
         for i in 0..k.kids { let s = k.seed * 131 + b * 37 + i * 5; let d = dot3(i, k.kids).add(wild(s).mul(0.45)).unit(); if d.z < -0.55 { continue }; let e = c[b].add(v(d.x, d.y * k.flat, d.z).mul(r[b] * (0.58 + 0.16 * rnd(s + 3)))); lc.push(e); lr.push(r[b] * (0.36 + 0.20 * rnd(s + 4))); own.push(b) }
-        if k.heart > 0.0 { let rb = r[b]; let sd = b.to_f32() * 2.3 + k.seed.to_f32(); h.mesh(bend(icp(rb * k.heart, 1u32), 60.0, |q| { let u = q.mul(1.0 / rb); let e = 1.0 + 0.22 * fuzz(u.add(v(sd, 0.0, 0.0)), 5.0); v(c[b].x + q.x * e, c[b].y + q.y * e * k.flat, c[b].z + q.z * e * 0.8 - rb * 0.30) }), |q, n| ink(shade(col, 0.02 + 0.13 * mx(0.0, n.dot(SUN()))), 0.93)) }
+        if k.heart > 0.0 { let rb = r[b]; let sd = b.to_f32() * 2.3 + k.seed.to_f32(); h.mesh(bend(icp(rb * k.heart, 1u32), 60.0, |q| { let u = q.mul(1.0 / rb); let e = 1.0 + 0.22 * fuzz(u.add(v(sd, 0.0, 0.0)), 5.0); v(c[b].x + q.x * e, c[b].y + q.y * e * k.flat, c[b].z + q.z * e * 0.8 - rb * 0.30) }), |q, n| ink(shade(col, 0.02 + 0.13 * mx(0.0, n.dot(SUN()))), 0.93))
+            // shade leaves over the heart, so that a gap in the crown looks into leaves
+            for i in 0..56 { let s = k.seed * 331 + b * 71 + i * 9; let d = dot3(i, 56).add(wild(s).mul(0.25)).unit(); if d.z < 0.0 { continue }; let q = c[b].add(v(d.x * rb * k.heart * 1.06, d.y * rb * k.heart * k.flat * 1.06, d.z * rb * k.heart * 0.86 - rb * 0.28)); let e = wild(s + 4); let t = e.sub(d.mul(e.dot(d))).unit().add(d.mul(0.35)).add(v(0.0, -0.25, 0.0)).unit(); let x = 0.06 + 0.16 * mx(0.0, d.dot(SUN())) + 0.10 * rnd(s + 7); o.leaf(q, t, d.add(LENS().mul(0.4)).unit(), d, k.l * 1.5, k.w * 1.8, k.droop, ink(shade(col, x), 0.88), ink(shade(col, x + 0.10), 0.88)) } }
     }
     let sp: Vec<Spot> = []
     for b in 0..lc.len() {
