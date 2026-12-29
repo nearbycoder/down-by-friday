@@ -11,3 +11,10 @@
 - **The sun always casts shadows, lamps never do.** The shaders say so instead of asking, which leaves a sixth of the variants to build. The shadow switch in the graphics lab is a number in the shader.
 - **The yard got wider**: 41 m, so the long shelf of kept things stands in the row between the crew hut and the sorting shed and can be seen from the gate.
 - **The packed models and surfaces are not in git.** They are made from `models/out` by the setup step in a minute; the scene and the render settings are in git so the project opens ready to play.
+- **A joint that is about to give uses up a "bite" first.** Each building has its own number of good swings (`Hits`) and its own bite (`Blueprints.Tune`), fitted by a bot that plays the real simulation. Tools are paid in good swings too, so a stick of dynamite is worth a few swings and not a building.
+- **A building that outlasts its week gets tired** and gives up sooner. Nobody can get stuck.
+- **A ball that jams on a wall top works itself free.** That was most of what looked like an impossible week.
+- **About every second shift has a condition** (wind, frost, a half day, a wedding), shown a day ahead in the yard, so the same building is read twice.
+- **The sea lights the front.** Caustics lie on everything along the promenade in daylight, not only round a burst pipe.
+- **Trees keep their faces to the street.** Their leaves are only modelled on the side that is seen.
+- **The browser gets lighter music and coarser surface masks** than the downloads, and models are stored so that zip can halve them. The first download matters more there.
