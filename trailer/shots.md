@@ -17,7 +17,7 @@ Film at 1920x1080, 60 frames a second, interface hidden except where it says so.
 | 8.5 | 21.4 | `09-goose.mp4` | Barbara, walking away from something falling down. Half a bar. | This is Barbara | Honk |
 | 9 | 22.9 | `10-works.mp4` | Cold Ash Works, frost and orange haze. **Dynamite at the foot of the chimney.** Half a bar. | | Boom |
 | 9.5 | 24.3 | `11-tower.mp4` | The cooling tower starts to fold. Half a bar. | | |
-| 10 | 25.7 | `12-city.mp4` | The City, storm light. Up the face of Meridian Tower to the crane at the top. | One hundred storeys | |
+| 10 | 25.7 | `12-city.mp4` | The City, storm light. Up the face of Meridian Tower to the crane at the top. | And they get taller | |
 | 11 | 28.6 | `13-pause.mp4` | One hit, seen from far off. The tower stands. Music drops to the bed. Nothing moves but dust. | Friday (painted plate) | Creak |
 | 12 | 31.4 | `14-end.mp4` | Late sun over a cleared site, the ball swinging to a stop. Not the ending of the game. | Down by Friday, Play it free, the address | Kettle, tail to 35.5 |
 

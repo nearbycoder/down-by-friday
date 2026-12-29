@@ -8,20 +8,20 @@ A=game/Assets/Audio/Resources/Audio; O=trailer/out; mkdir -p "$O/cards"; FPS="${
 BAR=2.857143; TAIL=1.2      # mus_row: 84 beats a minute, 4/4
 # clip | bars | in point in the clip | speed | card | card comes in after (s) | punch: 1 adds a short push-in on the cut
 SHOTS=(
- "01-shed|1|0.5|1|one|0.7|0"
- "02-swing|1|0.5|1|two|0.5|0"
- "03-hit|1|0.5|1|||1"
- "04-row|1|0.5|1|wall|0.5|0"
- "05-wall|1|0.5|1|wait|1.3|1"
- "06-fall|1|0.5|1|||1"
- "07-yard|1|0.5|1|yard|0.5|0"
- "08-sea|0.5|0.5|1|||1"
- "09-goose|0.5|0.5|1|goose|0.25|0"
- "10-works|0.5|0.5|1|||1"
- "11-tower|0.5|0.5|1|||0"
- "12-city|1|0.5|1|storeys|0.5|0"
- "13-pause|1|0.5|1|friday|0.9|1"
- "14-end|1|0.5|1|end|0.35|0"
+ "01-shed|1|0|1|one|0.7|0"
+ "02-swing|1|0|1|two|0.5|0"
+ "03-hit|1|0.15|1|||1"
+ "04-row|1|0|1|wall|0.5|0"
+ "05-wall|1|0.3|1|wait|1.3|1"
+ "06-fall|1|0.1|1|||1"
+ "07-yard|1|0|1|yard|0.5|0"
+ "08-sea|0.5|0.2|1|||1"
+ "09-goose|0.5|0|1|goose|0.25|0"
+ "10-works|0.5|0.2|1|||1"
+ "11-tower|0.5|0|1|||0"
+ "12-city|1|0|1|storeys|0.5|0"
+ "13-pause|1|0|1|friday|0.9|1"
+ "14-end|1|0|1|end|0.35|0"
 )
 # sound | at (s) | gain. The first file that exists is used
 SOUNDS=(

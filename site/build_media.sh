@@ -23,7 +23,7 @@ for i in 0 1 2 3 4; do f="$(find1 "$C/town-$i" "$C/town$i")"; [ -n "$f" ] && pic
 # before and after
 for n in $(seq 12); do p="$(printf %02d "$n")"; for s in off on; do f="$(find1 "$C/lab-$n-$s" "$C/lab-$p-$s")"; [ -z "$f" ] && f="$(find docs/graphics \( -name "$p*$s.*" -o -name "$n-*$s.*" \) 2>/dev/null | head -1 || true)"; [ -n "$f" ] && pic "$f" $M/lab-$n-$s.jpg 1440x810 80; done; done
 # trailer
-T="$(film trailer/out/trailer "$C/trailer")"; if [ -n "$T" ]; then vid "$T" $M/trailer.mp4 1920 23 6500k -c:a aac -b:a 160k -ac 2; P2="$(find1 "$C/trailer" trailer/out/poster)"; [ -z "$P2" ] && P2="$P"; [ -n "$P2" ] && pic "$P2" $M/trailer.jpg 1600x900 80; fi
+T="$(film trailer/out/trailer "$C/trailer")"; if [ -n "$T" ]; then vid "$T" $M/trailer.mp4 1920 24 5000k -c:a aac -b:a 160k -ac 2; P2="$(find1 "$C/trailer" trailer/out/poster)"; [ -z "$P2" ] && P2="$P"; [ -n "$P2" ] && pic "$P2" $M/trailer.jpg 1600x900 80; fi
 # share image: the game with its sign on
 if [ -n "$P" ]; then trailer/card.sh share "$W/share.png" 1200x630 "${SHARE:-$P}" && pic "$W/share.png" $M/share.jpg 1200x630 86; fi
 # sizes
