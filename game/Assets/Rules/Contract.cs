@@ -77,6 +77,8 @@ namespace DBF.Rules
     /// The whole rulebook. Implemented by GameRules (Rules/GameRules.cs).
     public interface IRules
     {
+        /// The line about this morning, and what it does. Empty on an ordinary day.
+        string DayNote { get; } string DayHelp { get; }
         GameState S { get; }
         IReadOnlyList<UpgradeDef> Upgrades { get; }
         IReadOnlyList<JobDef> Jobs { get; }
