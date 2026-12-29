@@ -77,9 +77,9 @@ namespace Kit.EditorTools
         static void Textures(bool phone)
         {
             EditorUserBuildSettings.webGLBuildSubtarget = phone ? WebGLTextureSubtarget.ASTC : WebGLTextureSubtarget.DXT; int n = 0;
-            foreach (var g in AssetDatabase.FindAssets("t:Texture", new[] { "Assets" }))
+            foreach (var at in AssetDatabase.GetAllAssetPaths().Where(a => a.StartsWith("Assets/")))      // a search for t:Texture leaves out texture arrays
             {
-                if (!(AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(g)) is TextureImporter i)) continue; var s = i.GetPlatformTextureSettings("WebGL"); string f = s.format.ToString();
+                if (!(AssetImporter.GetAtPath(at) is TextureImporter i)) continue; var s = i.GetPlatformTextureSettings("WebGL"); string f = s.format.ToString();
                 if (!s.overridden || f == "Automatic")
                 {   // the subtarget alone does not bring these in again when it changes between two builds of one session
                     if (i.textureCompression == TextureImporterCompression.Uncompressed) continue; if (!s.overridden) s.maxTextureSize = i.maxTextureSize; s.overridden = true; s.compressionQuality = 80; f = i.textureType == TextureImporterType.NormalMap || i.DoesSourceTextureHaveAlpha() && i.alphaSource != TextureImporterAlphaSource.None ? "ASTC_6x6" : "ASTC_8x8"; if (phone) f = f == "ASTC_6x6" ? "DXT5" : "DXT1";

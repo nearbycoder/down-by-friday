@@ -18,3 +18,6 @@
 - **The sea lights the front.** Caustics lie on everything along the promenade in daylight, not only round a burst pipe.
 - **Trees keep their faces to the street.** Their leaves are only modelled on the side that is seen.
 - **The browser gets lighter music and coarser surface masks** than the downloads, and models are stored so that zip can halve them. The first download matters more there.
+- **1.0.1: the browser starts with one town's music.** The other towns' music and air come two seconds after the start, in a file of their own. If it never arrives the game plays on without them.
+- **Two sets of textures for the browser**, one for computers and one for phones. The page picks. The wrong set still works, but takes about twice the memory.
+- **Cooling towers are bare concrete inside.** No skirting boards, no rugs.
