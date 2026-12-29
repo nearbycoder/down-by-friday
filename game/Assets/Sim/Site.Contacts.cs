@@ -428,7 +428,7 @@ namespace DBF.Sim
             BallSpecial(k, i, px, py, app, power);
             if ((blocks[i].Flags & BlockFlags.Gone) != 0) { c.N = 0; return; }
             if (IsKeepsake(i)) { FoundProp(i); return; }
-            if ((blocks[i].Flags & BlockFlags.Keep) != 0 && power > Math.Max(1.2f, swing * .04f)) LoseKeep(i);
+            if ((blocks[i].Flags & BlockFlags.Keep) != 0 && power > Math.Max(3f, swing * .1f)) LoseKeep(i);
             if (blocks[i].Body == Pile) { if (app > 1f) { DigPile(px, py, B.Vx, B.Vy, bmass, ballR[k]); if (blocks[i].Body != Pile) { ref Body bb = ref bodies[FirstBall + k]; bb.Vx *= .97f; bb.Vy *= .97f; c.N = 0; } } return; }
             float spread = crane.CrackSpread + (crane.Spikes ? .5f : 0);
             if (Firm(i)) { StrikeFirm(ref c, ref A, ref B, k, i, ci, px, py, app, K, power, spread, dirx, diry); return; }
@@ -544,7 +544,7 @@ namespace DBF.Sim
         void PropKnock(int i, float e, float app)
         {
             if (IsKeepsake(i)) { if (app > 1.8f) FoundProp(i); return; }
-            if ((blocks[i].Flags & BlockFlags.Keep) != 0) { if (e > Math.Max(4f, swing * .05f)) LoseKeep(i); return; }
+            if ((blocks[i].Flags & BlockFlags.Keep) != 0) { if (e > Math.Max(7f, swing * .11f)) LoseKeep(i); return; }
             if (e > BreakCost(i) * .6f && (blocks[i].Flags & BlockFlags.Gone) == 0 && brokenThisTick < 30) { ref Body o = ref bodies[blocks[i].Body]; Shatter(i, o.Vx, o.Vy, o.W, o.X, o.Y, 0, 0); }
         }
 

@@ -11,6 +11,6 @@ if [ "${SYNC:-1}" != 0 ]; then
   rsync -a --delete --exclude '/Resources/Models/***' --exclude '/Resources/Surfaces/***' --exclude '/Scenes/***' --filter 'P *.meta' "$R/game/Assets/" "$L/Assets/"
   rsync -a "$R/game/Packages/" "$L/Packages/"; rsync -a --ignore-existing "$R/game/ProjectSettings/" "$L/ProjectSettings/"; cp "$R/game/kit.json" "$L/"
 fi
-export NICE="${NICE-0}" KIT_NICE="${NICE-0}" POOL="${POOL-editor}" SLOTS="${SLOTS-2}"   # the one main editor runs at normal priority
+export NICE="${NICE-0}" KIT_NICE="${NICE-0}" POOL="${POOL-editor}" SLOTS="${SLOTS-2}" EDITORS="${EDITORS-5}"   # the one main editor runs at normal priority
 N=$(echo "${1:--}" | tr -c 'A-Za-z0-9._\n' _); PROJ="$L" LOG="${LOG:-$R/scratch/lab/$N.log}" "$R/tools/heavy.sh" "$R/tools/unity.sh" "$@" 8>&-; C=$?
 [ "$L" = "$HOME/idle8/work-dbf/lab" ] && metas; exit $C

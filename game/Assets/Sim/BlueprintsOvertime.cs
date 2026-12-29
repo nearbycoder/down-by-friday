@@ -6,7 +6,11 @@ namespace DBF.Sim
 {
     public static partial class Blueprints
     {
-        public static Blueprint Overtime(int level, int seed) => DrawOvertime(level, seed).P;
+        public static Blueprint Overtime(int level, int seed)
+        {
+            // whoever gets here owns the whole workshop: a good swing is worth 1200 kJ
+            var p = DrawOvertime(level, seed).P; p.Swing = 1200; p.Hits = 3.5f + .16f * Math.Min(Math.Max(1, level), 24); p.Spread = 1.2f; return p;
+        }
 
         static readonly string[] OtHome = { "floral*:bed,chair", "stripe:wardrobe,chair", "damask*:sofa,floor_lamp", "nursery:bed", "tile*:bathtub,toilet", "tile:cooker,sink,chair", "p1*:table+telly,armchair", "p2:bed", "p3*:armchair,floor_lamp", "stripe*:table,chair,chair", "bare:crate,barrel", "damask:bookcase,armchair" };
         static readonly string[] OtWork = { "office*:desk,chair,plant", "office:filing_cabinet,desk", "office*:server,server", "p2*:sofa,plant", "office*:control_desk", "bare*:boiler,barrel", "bare:crate+crate,barrel", "p4*:arcade,arcade", "tile:toilet,sink", "p1*:vending,table", "office*:desk+telly,chair" };

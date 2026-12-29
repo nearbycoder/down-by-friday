@@ -110,6 +110,8 @@ namespace DBF.Sim
             events.Clear(); looseCheck = true; DropUnanchored(); events.Clear(); RebuildStatic(); RebuildPile();
             SyncK(); factorAt = 0; Factor(long.MaxValue); factoring = false; structChanged = false; factorFrom = rows; SolveLoads(); loadsChanged = true; stressLive = true;
             for (int i = 0; i < bodyCount; i++) backStrain[i & 511] = 0;
+            // what stood wounded last night stands in the morning: how far each joint was trusted is not in the save, so work it out again
+            proofDue = true; fellAt = -9999; Proof();
             return true;
         }
         bool ReadPose(BinaryReader r, int i)
