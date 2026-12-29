@@ -1,0 +1,41 @@
+/// Backdrops for Nether Wallop Lane and Tanner's Row.
+namespace bloodshot.dbf
+
+priv fn make(name: str) -> Option<Model> {
+    if name == "t0_near" { return .Some(t0_near()) }
+    if name == "t0_near_b" { return .Some(t0_near_b()) }
+    if name == "t0_near_c" { return .Some(t0_near_c()) }
+    if name == "t0_mid" { return .Some(t0_mid()) }
+    if name == "t0_mid_b" { return .Some(t0_mid_b()) }
+    if name == "t0_mid_c" { return .Some(t0_mid_c()) }
+    if name == "t0_far" { return .Some(hills(0u64)) }
+    if name == "t0_far_b" { return .Some(hills(1u64)) }
+    if name == "t0_oak" { return .Some(t0_oak()) }
+    if name == "t0_haystack" { return .Some(t0_haystack()) }
+    if name == "t1_near" { return .Some(t1_near()) }
+    if name == "t1_near_b" { return .Some(t1_near_b()) }
+    if name == "t1_near_c" { return .Some(t1_near_c()) }
+    if name == "t1_mid" { return .Some(t1_mid()) }
+    if name == "t1_mid_b" { return .Some(t1_mid_b()) }
+    if name == "t1_mid_c" { return .Some(t1_mid_c()) }
+    if name == "t1_far" { return .Some(moors(0u64)) }
+    if name == "t1_far_b" { return .Some(moors(1u64)) }
+    // pictures only: variants above one another
+    if name == "sheet_near0" { let m = Model { name: "s" }; place(mut m, t0_near(), o0()); place(mut m, t0_near_b(), at(0.0, 3.6, 0.0)); place(mut m, t0_near_c(), at(0.0, 7.2, 0.0)); return .Some(m) }
+    if name == "sheet_mid0" { let m = Model { name: "s" }; place(mut m, t0_mid(), o0()); place(mut m, t0_mid_b(), at(27.0, 0.0, 0.0)); place(mut m, t0_mid_c(), at(55.0, 0.0, 0.0)); return .Some(m) }
+    if name == "sheet_far0" { let m = Model { name: "s" }; place(mut m, hills(0u64), o0()); place(mut m, hills(1u64), at(0.0, 36.0, 0.0)); return .Some(m) }
+    if name == "sheet_bits0" { let m = Model { name: "s" }; place(mut m, t0_oak(), o0()); place(mut m, t0_haystack(), at(6.5, 0.0, 2.0)); return .Some(m) }
+    if name == "sheet_near1" { let m = Model { name: "s" }; place(mut m, t1_near(), o0()); place(mut m, t1_near_b(), at(20.6, 0.0, 0.0)); place(mut m, t1_near_c(), at(41.2, 0.0, 0.0)); return .Some(m) }
+    if name == "sheet_mid1" { let m = Model { name: "s" }; place(mut m, t1_mid(), o0()); place(mut m, t1_mid_b(), at(35.0, 0.0, 0.0)); place(mut m, t1_mid_c(), at(70.0, 0.0, 0.0)); return .Some(m) }
+    if name == "sheet_far1" { let m = Model { name: "s" }; place(mut m, moors(0u64), o0()); place(mut m, moors(1u64), at(0.0, 42.0, 0.0)); return .Some(m) }
+    .None
+}
+priv const ALL: [str; 18] = ["t0_near", "t0_near_b", "t0_near_c", "t0_mid", "t0_mid_b", "t0_mid_c", "t0_far", "t0_far_b", "t0_oak", "t0_haystack", "t1_near", "t1_near_b", "t1_near_c", "t1_mid", "t1_mid_b", "t1_mid_c", "t1_far", "t1_far_b"]
+/// `set0` and `set1` in place of a name write a whole town in one go.
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let args = std.os.args()
+        if args.len() == 2 && args[1].starts_with("set") { for n in ALL { if (args[1] == "set0") == n.starts_with("t0") { match make(n) { .Some { value } => write_model(args[0], value), .None => {} } } }; return 0 }
+        workshop(ALL, make)
+    }
+}
