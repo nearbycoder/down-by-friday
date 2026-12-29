@@ -2,7 +2,7 @@
 namespace bloodshot.dbf
 
 @derive(Copy)
-pub struct Leafage { l: f32 = 0.20, w: f32 = 0.115, droop: f32 = 0.16, hang: f32 = 0.15, lift: f32 = 0.0, sprig: u64 = 5, heart: f32 = 0.60, flat: f32 = 0.88, seed: u64 = 1, tris: u64 = 10200, a: f32 = 0.84, kids: u64 = 7, back: f32 = -0.30, air: f32 = 0.0, bright: f32 = 0.0 }
+pub struct Leafage { l: f32 = 0.20, w: f32 = 0.115, droop: f32 = 0.16, hang: f32 = 0.15, lift: f32 = 0.0, sprig: u64 = 5, heart: f32 = 0.60, flat: f32 = 0.88, seed: u64 = 1, tris: u64 = 10200, a: f32 = 0.84, kids: u64 = 7, back: f32 = -0.30, air: f32 = 0.0, bright: f32 = 0.06 }
 pub fn SUN() -> bloodshot.V3 { v(-0.50, 0.70, 0.52).unit() }
 /// One twig with leaves left and right of it. `d` looks out of the crown, `t` 0..1 is how light it is.
 pub fn Green.spray(mut o: Green, p: bloodshot.V3, d: bloodshot.V3, lit: bloodshot.V3, t: f32, k: Leafage, s: u64, col: [u32], old: u32) {
