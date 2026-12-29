@@ -124,12 +124,12 @@ pub fn donkey_sign() -> Model {
 
 /// Railing: 3 m of it, every bay the same, so it runs on for ever. Three shells between two bars.
 pub fn prom_rail() -> Model {
-    let m = Model { name: "prom_rail" }; let g = mesh(); for (y, r) in [(1.045f32, 0.040f32), (0.90, 0.018), (0.16, 0.022)] { tb(mut g, v(-1.5, y, 0.0), v(1.5, y, 0.0), r, r, 10u64) }
-    for x in [-0.75f32, 0.75] { put(mut g, lathe([p(0.0, 1.20), p(0.022, 1.195), p(0.050, 1.165), p(0.055, 1.135), p(0.035, 1.10), p(0.060, 1.085), p(0.060, 1.01), p(0.038, 0.99), p(0.036, 0.95), p(0.052, 0.93), p(0.052, 0.88), p(0.034, 0.86), p(0.040, 0.60), p(0.055, 0.56), p(0.055, 0.52), p(0.040, 0.48), p(0.046, 0.22), p(0.075, 0.18), p(0.080, 0.10), p(0.105, 0.05), p(0.110, 0.0)], 14u32), at(x, 0.0, 0.0)) }
+    let m = Model { name: "prom_rail" }; let g = mesh(); for (y, r) in [(1.045f32, 0.040f32), (0.90, 0.018), (0.16, 0.022)] { tb(mut g, v(-1.5, y, 0.0), v(1.5, y, 0.0), r, r, 7u64) }
+    for x in [-0.75f32, 0.75] { put(mut g, lathe([p(0.0, 1.20), p(0.022, 1.195), p(0.050, 1.165), p(0.055, 1.135), p(0.035, 1.10), p(0.060, 1.085), p(0.060, 1.01), p(0.038, 0.99), p(0.036, 0.95), p(0.052, 0.93), p(0.052, 0.88), p(0.034, 0.86), p(0.040, 0.60), p(0.055, 0.56), p(0.055, 0.52), p(0.040, 0.48), p(0.046, 0.22), p(0.075, 0.18), p(0.080, 0.10), p(0.105, 0.05), p(0.110, 0.0)], 10u32), at(x, 0.0, 0.0)) }
     // shells: a fan of ribs in a scalloped rim, one and a half on each side of every post
     for x in [-1.125f32, -0.375, 0.375, 1.125] { let c = v(x, 0.24, 0.0); let k = 8u64; let last = c
-        for i in 0..(k + 1) { let a = PI * (0.06 + 0.88 * i.to_f32() / k.to_f32()); let e = v(x + cs(a) * 0.335, 0.24 + sn(a) * 0.60, 0.0); tb(mut g, v(x + cs(a) * 0.05, 0.24 + sn(a) * 0.05, 0.0), e, 0.013, 0.016, 5u64); if i > 0 { let am = PI * (0.06 + 0.88 * (i.to_f32() - 0.5) / k.to_f32()); let mid = v(x + cs(am) * 0.365, 0.24 + sn(am) * 0.655, 0.0); tb(mut g, last, mid, 0.017, 0.017, 5u64); tb(mut g, mid, e, 0.017, 0.017, 5u64) }; last = e }
-        put(mut g, lathe([p(0.0, 0.030), p(0.045, 0.022), p(0.062, 0.0), p(0.045, -0.022), p(0.0, -0.030)], 12u32), turn(v(1.0, 0.0, 0.0), 90.0, v(x, 0.235, 0.0))); hoop(mut g, v(x, 0.84, 0.0), 0.030, 0.010, 8u64, 4u64)
+        for i in 0..(k + 1) { let a = PI * (0.06 + 0.88 * i.to_f32() / k.to_f32()); let e = v(x + cs(a) * 0.335, 0.24 + sn(a) * 0.60, 0.0); tb(mut g, v(x + cs(a) * 0.05, 0.24 + sn(a) * 0.05, 0.0), e, 0.013, 0.016, 4u64); if i > 0 { let am = PI * (0.06 + 0.88 * (i.to_f32() - 0.5) / k.to_f32()); let mid = v(x + cs(am) * 0.365, 0.24 + sn(am) * 0.655, 0.0); tb(mut g, last, mid, 0.018, 0.018, 3u64); tb(mut g, mid, e, 0.018, 0.018, 3u64) }; last = e }
+        put(mut g, lathe([p(0.0, 0.030), p(0.045, 0.022), p(0.062, 0.0), p(0.045, -0.022), p(0.0, -0.030)], 8u32), turn(v(1.0, 0.0, 0.0), 90.0, v(x, 0.235, 0.0)))
     }
     lay(mut m, IRONT, g, |q, n| over(ink(0x9A5226, 0.85 * ramp(0.45, 0.8, fuzz(q, 11.0)) + 0.35 * ramp(0.25, 0.1, q.y)), over(ink(0xE8F2EA, 0.30 * mx(0.0, n.y)), salt(q, n, 0.05, 0.8)))); let h = mesh(); for x in [-0.75f32, 0.75] { put(mut h, bloodshot.Mesh3D.icosphere(0.020, 1u32), at(x, 1.20, 0.0)) }; lay(mut m, "brass#FFFFFF", h, |q, n| 0u32); m
 }

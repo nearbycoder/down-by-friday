@@ -7,7 +7,7 @@ pub const DUCK: str = "timber_paint#8FB3A6"
 pub const ROPE: str = "fabric#C9AE7C"
 pub const BR: str = "brick_red#FFFFFF"
 pub const ST: str = "stone#EDE6D6"
-pub const IVY: str = "foliage#5E8A3A"
+pub const IVY: str = "foliage#A6CC6A"
 /// Chain for looking at from a little way off: eight pieces to a link, three sides each.
 pub fn chain_lo(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, pitch: f32, roll: f32) {
     let d = b.sub(a); let n = mx(1.0, d.length() / pitch + 0.5).to_u64(); let k = link_lo(pitch, pitch * 0.25); let u = d.unit(); let s = if ab(u.y) > 0.9 { X() } else { Y() }; let e0 = u.cross(s).unit(); let f0 = e0.cross(u); let e = e0.mul(cs(roll)).add(f0.mul(sn(roll))); let f = e.cross(u)

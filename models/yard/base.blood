@@ -1,9 +1,9 @@
 /// What everything in the yard is made of: weathered timber, tin with rust on it, painted boards, tins and jars, lamps.
 namespace bloodshot.dbf
 
-pub const OAK: str = "timber_raw#B3A48C"
-pub const TAR: str = "timber_raw#75685C"
-pub const DEAL: str = "timber_raw#E3D2B0"
+pub const OAK: str = "timber_raw#D6C6AA"
+pub const TAR: str = "timber_raw#A09080"
+pub const DEAL: str = "timber_raw#F2E2C2"
 pub const GREEN: str = "timber_paint#2E5D4B"
 pub const CREAMW: str = "timber_paint#EADFC2"
 pub const TIN: str = "steel_paint#8E9C99"
@@ -97,4 +97,4 @@ pub fn weeds(mut m: Model, x0: f32, x1: f32, z0: f32, z1: f32, y: f32, h: f32, n
     lay(mut m, tint, g, |q, n| over(ink(0xC2C860u32, 0.30 * ramp(y + h * 0.5, y + h, q.y)), ink(0x18260Eu32, 0.60 * ramp(y + h * 0.6, y, q.y) + 0.12 * fuzz(q, 5.0))))
 }
 /// Half sunk in the grass: blades only.
-pub fn grass(mut m: Model, x0: f32, x1: f32, z0: f32, z1: f32, y: f32, h: f32, n: u64, seed: u64) { let g = mesh(); for i in 0..n { let s = seed * 131 + i * 5; let b = v(x0 + (x1 - x0) * rnd(s), y, z0 + (z1 - z0) * rnd(s + 1)); let k = h * (0.45 + 0.6 * rnd(s + 2)); let l = v((rnd(s + 3) - 0.5) * 0.7 * k, k, (rnd(s + 4) - 0.3) * 0.5 * k); let e = v(0.010 + 0.006 * rnd(s + 9), 0.0, 0.004); let nn = v(l.x, 0.5, 0.8).unit(); let c = b.add(l.mul(0.55)).add(v(0.0, 0.05 * k, 0.0)); smooth3(mut g, b.sub(e), b.add(e), c.add(e.mul(0.6)), nn, nn, nn); smooth3(mut g, b.sub(e), c.add(e.mul(0.6)), c.sub(e.mul(0.6)), nn, nn, nn); smooth3(mut g, c.sub(e.mul(0.6)), c.add(e.mul(0.6)), b.add(l), nn, nn, nn) }; lay(mut m, "foliage#A8B060", g, |q, n| ink(0x1E2A12u32, 0.7 * ramp(y + h * 0.6, y, q.y))) }
+pub fn grass(mut m: Model, x0: f32, x1: f32, z0: f32, z1: f32, y: f32, h: f32, n: u64, seed: u64) { let g = mesh(); for i in 0..n { let s = seed * 131 + i * 5; let b = v(x0 + (x1 - x0) * rnd(s), y, z0 + (z1 - z0) * rnd(s + 1)); let k = h * (0.45 + 0.6 * rnd(s + 2)); let l = v((rnd(s + 3) - 0.5) * 0.7 * k, k, (rnd(s + 4) - 0.3) * 0.5 * k); let e = v(0.010 + 0.006 * rnd(s + 9), 0.0, 0.004); let nn = v(l.x, 0.5, 0.8).unit(); let c = b.add(l.mul(0.55)).add(v(0.0, 0.05 * k, 0.0)); smooth3(mut g, b.sub(e), b.add(e), c.add(e.mul(0.6)), nn, nn, nn); smooth3(mut g, b.sub(e), c.add(e.mul(0.6)), c.sub(e.mul(0.6)), nn, nn, nn); smooth3(mut g, c.sub(e.mul(0.6)), c.add(e.mul(0.6)), b.add(l), nn, nn, nn) }; lay(mut m, "foliage#DCE890", g, |q, n| ink(0x1E2A12u32, 0.7 * ramp(y + h * 0.6, y, q.y))) }
