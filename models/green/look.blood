@@ -1,0 +1,165 @@
+/// The green group's copy of the photo studio: a low sun from behind the side, and leaves that let it through (it replaces models/look.blood in this group's build).
+/// The photo studio. Path-traces any Model on a cyclorama: warm key, cool fill, rim light, camera framed from its bounds, 900x700.
+///   models/build.sh <group> look <name> <out.png> [azimuth elevation zoom]      degrees; 0 0 looks straight at the front (+Z). Default 28 14 1.
+///   LOOK_SIZE=1600x1200 and LOOK_SPP=96 for a finer picture. LOOK_FLOOR=0 leaves the floor out (things that hang). LOOK_PLAIN=1 is faster: no baked surfaces, no weathering.
+///
+/// How to use it in your group: copy models/crane/main.blood, change `make` and `ALL`. Its main() is one line:
+///   pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }
+/// which gives you `list`, `look <name> <out.png>` and writing <dir>/<name>.bsm.
+///
+/// What a material name means here (the same as in the game): "<layer>#RRGGBB+E": a layer from docs/DESIGN.md, a tint in sRGB, a glow.
+/// The dye goes over the tint as paint: mix(tint, dye.rgb, dye.a). If models/out/tex/<layer>_albedo.png exists it is laid on from three sides, else a plausible stand-in is used.
+namespace bloodshot.dbf
+
+/// name, colour of the bare layer (sRGB, white when it is meant to be tinted), roughness, metal, mottle, bump, bump scale
+@derive(Copy)
+priv struct Layer { rgb: u32 = 0xFFFFFFu32, rough: f32 = 0.6, metal: f32 = 0.0, mottle: f32 = 0.15, bump: f32 = 0.1, scale: f32 = 9.0, coat: f32 = 0.0, tile: f32 = 1.5 }
+priv fn layer(n: str) -> Layer {
+    match n {
+        "brick_red" => Layer { rgb: 0x9A4A38u32, rough: 0.88, mottle: 0.45, bump: 0.5, scale: 16.0 }
+        "brick_stock" => Layer { rgb: 0xB79A66u32, rough: 0.88, mottle: 0.45, bump: 0.5, scale: 16.0 }
+        "brick_white" => Layer { rgb: 0xE6E0D4u32, rough: 0.7, mottle: 0.2, bump: 0.25 }
+        "plaster" => Layer { rough: 0.9, mottle: 0.12, bump: 0.12 }
+        "timber_raw" => Layer { rgb: 0xB08A5Cu32, rough: 0.78, mottle: 0.4, bump: 0.3, scale: 14.0 }
+        "timber_varnish" => Layer { rgb: 0x7A4A26u32, rough: 0.35, mottle: 0.35, bump: 0.12, coat: 0.5 }
+        "timber_paint" => Layer { rough: 0.5, mottle: 0.12, bump: 0.12 }
+        "concrete" => Layer { rgb: 0xA9A69Eu32, rough: 0.9, mottle: 0.4, bump: 0.35, scale: 11.0 }
+        "concrete_wet" => Layer { rgb: 0x6B6963u32, rough: 0.35, mottle: 0.4, bump: 0.25 }
+        "steel_paint" => Layer { rough: 0.42, mottle: 0.14, bump: 0.05, scale: 7.0, coat: 0.25 }
+        "steel_rust" => Layer { rgb: 0x8A4A26u32, rough: 0.9, metal: 0.15, mottle: 0.65, bump: 0.5, scale: 13.0 }
+        "steel_bare" => Layer { rgb: 0xB8B9BBu32, rough: 0.34, metal: 1.0, mottle: 0.25, bump: 0.06, scale: 15.0 }
+        "iron_cast" => Layer { rgb: 0x55524Fu32, rough: 0.6, metal: 0.75, mottle: 0.45, bump: 0.45, scale: 18.0 }
+        "brass" => Layer { rgb: 0xC99A4Au32, rough: 0.3, metal: 1.0, mottle: 0.35, bump: 0.08 }
+        "slate" => Layer { rgb: 0x59616Bu32, rough: 0.6, mottle: 0.4, bump: 0.35 }
+        "tile_clay" => Layer { rgb: 0xB0603Cu32, rough: 0.75, mottle: 0.4, bump: 0.3 }
+        "stone" => Layer { rgb: 0xC2B69Cu32, rough: 0.85, mottle: 0.35, bump: 0.35 }
+        "marble" => Layer { rgb: 0xE8E4DCu32, rough: 0.18, mottle: 0.2, bump: 0.0, coat: 0.3 }
+        "enamel" => Layer { rough: 0.16, mottle: 0.05, bump: 0.02, coat: 0.8 }
+        "glass" => Layer { rough: 0.03, mottle: 0.0, bump: 0.0 }
+        "fabric" => Layer { rough: 0.95, mottle: 0.15, bump: 0.35, scale: 40.0 }
+        "leather" => Layer { rough: 0.5, mottle: 0.2, bump: 0.3, scale: 34.0 }
+        "rubber" => Layer { rough: 0.72, mottle: 0.15, bump: 0.12 }
+        "paper" => Layer { rough: 0.9, mottle: 0.08, bump: 0.04 }
+        "wall_floral" => Layer { rgb: 0xD9CBB0u32, rough: 0.88, mottle: 0.1, bump: 0.03, tile: 1.2 }
+        "wall_stripe" => Layer { rgb: 0xCFC4A8u32, rough: 0.88, mottle: 0.1, bump: 0.03, tile: 1.2 }
+        "wall_damask" => Layer { rgb: 0x9A4A4Au32, rough: 0.8, mottle: 0.1, bump: 0.03, tile: 1.2 }
+        "wall_nursery" => Layer { rgb: 0xC9DCE2u32, rough: 0.88, mottle: 0.1, bump: 0.03, tile: 1.2 }
+        "wall_tile" => Layer { rgb: 0xDDE6E2u32, rough: 0.2, mottle: 0.05, bump: 0.03, coat: 0.5, tile: 1.2 }
+        "asphalt" => Layer { rgb: 0x4A4A4Cu32, rough: 0.9, mottle: 0.4, bump: 0.6, scale: 30.0, tile: 2.0 }
+        "earth" => Layer { rgb: 0x6E5238u32, rough: 0.95, mottle: 0.6, bump: 0.7, scale: 12.0, tile: 2.0 }
+        "foliage" => Layer { rgb: 0x6B8A3Cu32, rough: 0.7, mottle: 0.4, bump: 0.2, scale: 14.0, tile: 2.0 }
+        _ => Layer { rgb: 0xFF00FFu32 }
+    }
+}
+/// sRGB hex to linear light.
+pub fn hue(hex: u32) -> bloodshot.V3 { bloodshot.V3.srgb(((hex >> 16u32) & 255u32).to_u8(), ((hex >> 8u32) & 255u32).to_u8(), (hex & 255u32).to_u8()) }
+/// Another model, moved, as parts of this one: for pictures of things put together.
+pub fn Model.join(mut m: Model, o: Model, x: bloodshot.Transform3D) {
+    for q in o.parts { let k = mesh(); put(mut k, q.mesh, x); m.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move k, dye: q.dye.clone() }) }
+}
+@derive(Copy)
+priv struct Said { cut: u64, tint: u32, glow: f32 }
+/// Reads "<layer>#RRGGBB+E".
+priv fn said(mat: str) -> Said {
+    let b = std.bytes.of_str(mat); let n = b.len(); let cut = n; let tint = 0xFFFFFFu32; let glow = 0.0f32; let i = 0u64
+    while i < n {
+        let c = b[i]
+        if c == 35u8 { cut = i; tint = 0u32; i += 1; let k = 0u64; while k < 6 && i < n { let h = b[i].to_u32(); tint = tint * 16u32 + (if h >= 97u32 { h - 87u32 } else if h >= 65u32 { h - 55u32 } else { h - 48u32 }); i += 1; k += 1 }; continue }
+        if c == 43u8 { if cut == n { cut = i }; i += 1; let f = 0.0f32; while i < n { let h = b[i]; if h == 46u8 { f = 1.0 } else if f == 0.0 { glow = glow * 10.0 + (h.to_f32() - 48.0) } else { f *= 0.1; glow += (h.to_f32() - 48.0) * f }; i += 1 }; continue }
+        i += 1
+    }
+    Said { cut, tint, glow }
+}
+
+@derive(Copy)
+priv struct Shown { mesh: bloodshot.MeshId, mat: u64 }
+pub struct Studio { parts: Vec<Shown>, mats: Vec<bloodshot.Material3D>, sweep: bloodshot.MeshId, card: bloodshot.MeshId, mid: bloodshot.V3, half: f32, low: f32, eye: bloodshot.V3, fov: f32, spp: u32, floor: bool, k: f32 }
+
+impl bloodshot.Painter for Studio {
+    fn draw(r: Studio, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("model", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let k = r.k; let m = r.mid
+            let cam = bloodshot.Camera3D { eye: r.eye, target: m, fov_y_deg: r.fov, focus_distance: r.eye.sub(m).length(), lens_radius: 0.0 }
+            stage.scene3d.begin(cam, bloodshot.Trace3D { spp: r.spp, bounces: 5u32, sample_key: .Some(7u64), denoise_passes: 3u32, environment: bloodshot.v3(0.13, 0.145, 0.17), zenith: bloodshot.v3(0.26, 0.30, 0.36), exposure: 1.0, firefly_limit: 6.0, coverage_filter: 0.6 })
+            for q in r.parts { stage.scene3d.instance(q.mesh, bloodshot.Transform3D {}, r.mats[q.mat]) }
+            if r.floor { stage.scene3d.instance(r.sweep, bloodshot.Transform3D { x: bloodshot.v3(k, 0.0, 0.0), y: bloodshot.v3(0.0, k, 0.0), z: bloodshot.v3(0.0, 0.0, k), origin: bloodshot.v3(m.x, r.low, m.z) }, bloodshot.Material3D { albedo: bloodshot.v3(0.30, 0.285, 0.26), roughness: 0.8 }) }
+            let up = bloodshot.v3(0.0, 1.0, 0.0); let e = k * k
+            stage.scene3d.area_light(r.card, m.add(bloodshot.v3(-3.4, 4.4, 4.2).mul(k)), m, up, 2.6 * k, 2.6 * k, bloodshot.v3(430.0, 390.0, 320.0).mul(e))
+            stage.scene3d.area_light(r.card, m.add(bloodshot.v3(5.2, 1.6, 3.6).mul(k)), m, up, 3.4 * k, 3.4 * k, bloodshot.v3(70.0, 96.0, 140.0).mul(e))
+            stage.scene3d.area_light(r.card, m.add(bloodshot.v3(-5.2, 3.0, -3.4).mul(k)), m, up, 1.6 * k, 1.6 * k, bloodshot.v3(1500.0, 1120.0, 640.0).mul(e))
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { log_contrast: 1.05, bloom_threshold: 1.6, bloom_intensity: 0.05, bloom_radius_px: 16.0, vignette: 0.12 })
+        }
+    }
+}
+
+priv fn env(n: str) -> str needs { std.sys.Env } { match std.sys.Env.var(n) { .Some(s) => s, .None => "" } }
+priv fn image(mut g: bloodshot.Geometry3D, path: str) -> bloodshot.Map3D needs { std.sys.Fs } { try { let b = std.sys.Fs.read(path)?; g.encoded_image(b.view_of())? } catch { _ => bloodshot.Map3D {} } }
+priv fn number(s: str, d: f32) -> f32 { try { std.num.parse_f64(s)?.to_f32() } catch { _ => d } }
+
+/// Photographs a model. args: out.png [azimuth elevation zoom]
+pub fn photograph(m: Model, args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock, ui.WindowHost, bloodshot.Host, bloodshot.TextHost } {
+    {
+        let home = env("OLDPWD"); let root = if env("DBF_ROOT") != "" { env("DBF_ROOT") } else { home.clone() }
+        let out = if args.len() > 0 { args[0].clone() } else { "look.png" }; if !out.starts_with("/") && home != "" { out = "${home}/${out}" }
+        let az = if args.len() > 1 { number(args[1], 28.0) } else { 28.0 }; let el = if args.len() > 2 { number(args[2], 14.0) } else { 14.0 }; let zoom = if args.len() > 3 { number(args[3], 1.0) } else { 1.0 }
+        let plain = env("LOOK_PLAIN") == "1"
+        let g = bloodshot.Geometry3D {}; let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9)
+        for q in m.parts { for a in q.mesh.positions { lo = lo.min(a); hi = hi.max(a) } }
+        let mid = lo.add(hi).mul(0.5); let half = hi.sub(lo).length() * 0.5
+        let names: Vec<str> = []; let mats: Vec<bloodshot.Material3D> = []; let shown: Vec<Shown> = []
+        try {
+            for q in m.parts {
+                if q.mesh.indices.len() == 0 { continue }
+                let s = said(q.mat); let at_ = names.len(); for i in 0..names.len() { if names[i] == q.mat { at_ = i } }
+                let nm = q.mat[0..s.cut].clone(); let l = layer(nm)
+                if at_ == names.len() {
+                    names.push(q.mat.clone()); let kk = 1.0 / mx(0.3, half)
+                    let x = bloodshot.Material3D { albedo: v(1.0, 1.0, 1.0), roughness: l.rough, metallic: l.metal, clearcoat: l.coat, coat_roughness: 0.16 }
+                    if nm == "glass" { x = bloodshot.Material3D { albedo: hue(s.tint), roughness: 0.02, ior: 1.5, thin_thickness: 0.006, transparent_shadows: true } }
+                    if nm == "foliage" || nm == "paper" { x.diffuse_transmission = 0.42 }
+                    if s.glow > 0.0 { x.emission = hue(s.tint).mul(s.glow) }
+                    if !plain && nm != "glass" {
+                        let tex = "${root}/models/out/tex/${nm}"; let a = image(mut g, "${tex}_albedo.png")
+                        if a.index > 0u32 { x.albedo_map = a; x.normal_map = image(mut g, "${tex}_normal.png"); let k = image(mut g, "${tex}_mask.png"); x.roughness_map = k; x.roughness = 1.0; x.triplanar_scale = 1.0 / l.tile; x.weather = bloodshot.Weathering { ao_strength: 0.55, ao_radius: half * 0.07 } }
+                        else { x.weather = bloodshot.Weathering { ao_strength: 0.6, ao_radius: half * 0.07, mottle: l.mottle, roughness_breakup: mn(0.5, l.mottle), micro_bump: l.bump, scale: l.scale } }
+                    }
+                    mats.push(x)
+                }
+                let mapped = mats[at_].albedo_map.index > 0u32
+                let base = if mapped { hue(s.tint) } else { let a = hue(s.tint); let b = hue(l.rgb); v(a.x * b.x, a.y * b.y, a.z * b.z) }
+                let k = mesh(); put(mut k, q.mesh, at(0.0, 0.0, 0.0)); while k.uvs.len() < k.positions.len() { k.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }
+                let paint: Vec<bloodshot.Paint3D> = []; let dyed = q.dye.len() == q.mesh.positions.len()
+                for i in 0..k.positions.len() { let c = base; if dyed { c = base.lerp(hue(q.dye[i] & 0xFFFFFFu32), (q.dye[i] >> 24u32).to_f32() / 255.0) }; paint.push(bloodshot.Paint3D { tint: v(mn(1.0, c.x), mn(1.0, c.y), mn(1.0, c.z)), source: k.positions[i] }) }
+                shown.push(Shown { mesh: g.painted_mesh(move k, paint.view_of())?, mat: at_ })
+            }
+            let a = az * 0.017453292; let e = el * 0.017453292; let fov = 24.0f32; let dir = v(sn(a) * cs(e), sn(e), cs(a) * cs(e))
+            // framed by what the camera really sees of the box, not by its sphere
+            let right = v(cs(a), 0.0, -sn(a)); let top = dir.cross(right); let w = 0.0f32; let h = 0.0f32; let near = 0.0f32
+            for i in 0..8 { let c = v(if i % 2 == 0 { lo.x } else { hi.x }, if (i / 2) % 2 == 0 { lo.y } else { hi.y }, if i / 4 == 0 { lo.z } else { hi.z }).sub(mid); w = mx(w, std.f32.abs(c.dot(right))); h = mx(h, std.f32.abs(c.dot(top))); near = mx(near, c.dot(dir)) }
+            let size = if env("LOOK_SIZE") != "" { env("LOOK_SIZE") } else { "900x700" }
+            let far = near * 0.75 + mx(h, w / 1.286) * 1.12 / std.f32.tan(fov * 0.5 * 0.017453292) / zoom
+            let rig = Studio { parts: move shown, mats: move mats, sweep: g.add(bloodshot.Mesh3D.cyclorama(60.0, 14.0, -9.0, 5.0, 26.0)), card: g.add(bloodshot.Mesh3D.panel()), mid, half, low: lo.y - half * 0.002, eye: mid.add(dir.mul(far)), fov, spp: number(env("LOOK_SPP"), 26.0).to_u32(), floor: env("LOOK_FLOOR") != "0", k: half * 0.62 }
+            let seq = bloodshot.Seq.new(); let _ = seq.beat("still"); seq.seek(bloodshot.ms(100))
+            let scene = bloodshot.Scene<Studio> { title: "look", duration_ns: bloodshot.ms(100), rig: move rig, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: [] }
+            let av: Vec<str> = ["--still", out.clone(), "--at", "f0", "--size", size.clone(), "--scale", "1"]
+            let params = bloodshot.FilmParams.parse(av)?
+            match params.finish()? { .Some(o) => bloodshot.run_scene_cli(scene, o), .None => 1u8 }
+        } catch { e => { std.sys.Stdio.eprintln("look: could not photograph ${m.name}"); 1u8 } }
+    }
+}
+
+/// The whole of a group's main(): list, look, write.
+pub fn workshop(all: [str], make: fn(str) -> Option<Model>) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock, ui.WindowHost, bloodshot.Host, bloodshot.TextHost } {
+    let args = std.os.args()
+    if args.len() > 1 && args[0] == "look" {
+        let rest: Vec<str> = []; for i in 2..args.len() { rest.push(args[i].clone()) }
+        return match make(args[1]) { .Some { value } => photograph(value, rest), .None => 2u8 }
+    }
+    {
+        let dir = if args.len() > 0 { args[0].clone() } else { "." }; let want: Vec<str> = []
+        if args.len() > 1 { for i in 1..args.len() { want.push(args[i].clone()) } } else { for n in all { want.push(n.clone()) } }
+        if want.len() == 1 && want[0] == "list" { for n in all { std.sys.Stdio.eprintln(n.clone()) }; return 0u8 }
+        for n in want { match make(n) { .Some { value } => write_model(dir, value), .None => std.sys.Stdio.eprintln("no such model: ${n}") } }
+        0u8
+    }
+}
