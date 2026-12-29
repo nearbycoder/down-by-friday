@@ -8,7 +8,7 @@
   "dimensions": "2D",
   "view": "2D physics seen from the street, with real depth",
   "engine": "Unity 7000.0.0b2",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "licence": "MIT",
   "price": "Free",
   "colours": {
@@ -40,24 +40,24 @@
     "site": "https://nearbycoder.github.io/down-by-friday/",
     "play": "https://nearbycoder.github.io/down-by-friday/play/",
     "repo": "https://github.com/nearbycoder/down-by-friday",
-    "release": "https://github.com/nearbycoder/down-by-friday/releases/tag/v1.0.1"
+    "release": "https://github.com/nearbycoder/down-by-friday/releases/tag/v1.0.2"
   },
   "downloads": {
     "windows": {
-      "file": "down-by-friday-1.0.1-windows.zip",
-      "bytes": 113762049
+      "file": "down-by-friday-1.0.2-windows.zip",
+      "bytes": 113761304
     },
     "mac": {
-      "file": "down-by-friday-1.0.1-mac.zip",
-      "bytes": 105923227
+      "file": "down-by-friday-1.0.2-mac.zip",
+      "bytes": 105922269
     },
     "linux": {
-      "file": "down-by-friday-1.0.1-linux.zip",
-      "bytes": 114220677
+      "file": "down-by-friday-1.0.2-linux.zip",
+      "bytes": 114220368
     },
     "android": {
-      "file": "down-by-friday-1.0.1-android.apk",
-      "bytes": 94518326
+      "file": "down-by-friday-1.0.2-android.apk",
+      "bytes": 93912014
     }
   }
 }
