@@ -41,8 +41,8 @@ priv fn saloon_top(f: Hull, q: bloodshot.V3) -> f32 {
 }
 /// Panes with a chrome frame round each, laid into the hollows.
 pub fn glaze(mut m: Model, f: Hull, w: Vec<Vec<bloodshot.Point2>>, from: From, pane: str, frame: str, wide: f32) {
-    let even = Hull { k: f.k, side: f.side.clone() } // the saloon's panes lie true, whatever the hollow does at its edge
-    for p in w { if f.k == 1u32 { bare(mut m, pane, onto(plate(p.view_of()), even, from, 0.12, -0.010)) } else { bare(mut m, pane, onto(plate(p.view_of()), f, from, 0.12, 0.003)) }; let g = grown(p.view_of(), wide * 0.35); lay(mut m, frame, onto(line_round(g.view_of(), wide), f, from, 0.10, 0.007), |q, n| ink(0x4A4038, 0.12)) }
+    let even = Hull { k: f.k, side: f.side.clone() } // the panes lie true, whatever the hollow does at its edge
+    for p in w { let sink = if f.k == 1u32 { 0.010f32 } else if f.k == 3u32 { 0.010 } else if f.k == 5u32 { 0.011 } else if f.k == 6u32 { 0.017 } else { 0.0 }; if sink > 0.0 { bare(mut m, pane, onto(plate(p.view_of()), even, from, 0.12, -sink)) } else { bare(mut m, pane, onto(plate(p.view_of()), f, from, 0.12, 0.003)) }; let g = grown(p.view_of(), wide * 0.35); lay(mut m, frame, onto(line_round(g.view_of(), wide), f, from, 0.10, 0.007), |q, n| ink(0x4A4038, 0.12)) }
 }
 /// A rolled trim round the wheel arches, on both sides.
 pub fn lips(mut m: Model, mat: str, f: Hull, ar: [(f32, f32, f32)], lo: f32, r: f32) {
@@ -69,7 +69,7 @@ pub fn car_saloon() -> Model {
     let sh = mesh(); for a in [hollow([(-0.10, 1.064), (0.17, 1.064), (0.175, 1.235), (0.10, 1.290), (-0.02, 1.270), (-0.08, 1.16)], 0.05), hollow([(0.70, 1.064), (0.97, 1.064), (0.86, 1.19), (0.78, 1.235), (0.72, 1.19)], 0.04), hollow([(-0.44, 1.064), (-0.32, 1.064), (-0.23, 1.200), (-0.26, 1.215)], 0.01)] { put(mut sh, onto(plate(a.view_of()), Hull { k: 1u32, side: top.side.clone() }, .Front, 0.10, -0.006), here()) }; bare(mut m, SHADE, sh); let qb = onto(line_along([pt(-0.330, 1.055), pt(-0.225, 1.395)], 0.016), top, .Front, 0.1, 0.010); bare(mut m, CHROME, qb)
     // where the doors shut, bonnet and boot
     let se = mesh(); for s in [From.Front, From.Back] { for l in [[pt(-0.66, 1.015), pt(-0.70, 0.80), pt(-0.70, 0.34)], [pt(0.225, 1.02), pt(0.225, 0.62), pt(0.225, 0.34)], [pt(1.02, 1.015), pt(0.98, 0.84), pt(0.80, 0.62)], [pt(0.80, 0.62), pt(0.755, 0.50), pt(0.755, 0.34)], [pt(-0.70, 0.345), pt(0.225, 0.345), pt(0.755, 0.345)]] { put(mut se, onto(line_along(l, 0.010), low, s, 0.11, 0.0045), here()) } }; put(mut se, onto(line_along([pt(-0.50, -0.90), pt(0.0, -0.93), pt(0.50, -0.90)], 0.010), low, .Above, 0.12, 0.005), here()); bare(mut m, SEAM, se)
-    lips(mut m, CHROME, low, ar, 0.25, 0.015)
+    lips(mut m, CHROME, low, ar, 0.25, 0.018)
     // gutter over the windows
     let gu = mesh(); for s in [From.Front, From.Back] { put(mut gu, onto(line_along([pt(-0.70, 1.115), pt(-0.52, 1.300), pt(-0.33, 1.425), pt(-0.10, 1.450), pt(0.42, 1.455), pt(0.74, 1.425), pt(0.94, 1.300), pt(1.13, 1.090)], 0.016), top, s, 0.12, 0.011), here()) }; put(mut gu, onto(line_along([pt(-0.80, 1.025), pt(0.0, 1.030), pt(1.22, 1.020)], 0.022), top, .Front, 0.15, 0.010), here()); bare(mut m, CHROME, gu)
     // bumpers with overriders
