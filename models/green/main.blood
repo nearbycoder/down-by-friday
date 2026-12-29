@@ -1,0 +1,10 @@
+/// Everything that grows, what gardeners leave about, and small life.
+namespace bloodshot.dbf
+
+priv fn make(name: str) -> Option<Model> {
+    if name == "tree_oak" { return .Some(tree_oak(false)) }
+    if name == "tree_oak_b" { return .Some(tree_oak(true)) }
+    .None
+}
+priv const ALL: [str; 2] = ["tree_oak", "tree_oak_b"]
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

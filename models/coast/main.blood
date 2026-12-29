@@ -1,0 +1,27 @@
+/// The backdrops of Saltby-on-Sea and of Cold Ash Works:  models/build.sh coast [names]
+namespace bloodshot.dbf
+
+priv fn make(name: str) -> Option<Model> {
+    if name == "t2_near" { return .Some(huts()) }
+    if name == "t2_near_b" { return .Some(bandstand()) }
+    if name == "t2_near_c" { return .Some(helter()) }
+    if name == "prom_rail" { return .Some(prom_rail()) }
+    if name == "prom_lamp" { return .Some(prom_lamp()) }
+    if name == "deckchair" { return .Some(deckchair(0)) }
+    if name == "donkey_sign" { return .Some(donkey_sign()) }
+    if name == "t2_mid" { return .Some(pier()) }
+    if name == "t2_boat" { return .Some(boat()) }
+    if name == "t2_buoy" { return .Some(buoy()) }
+    if name == "t2_far" { return .Some(headland()) }
+    if name == "t2_far_b" { return .Some(bay()) }
+    if name == "t3_near" { return .Some(pipes()) }
+    if name == "t3_near_b" { return .Some(coalyard()) }
+    if name == "t3_near_c" { return .Some(substation()) }
+    if name == "t3_mid" { return .Some(boilers()) }
+    if name == "t3_mid_b" { return .Some(pylons()) }
+    if name == "t3_far" { return .Some(towers()) }
+    if name == "t3_far_b" { return .Some(chimney()) }
+    .None
+}
+priv const ALL: [str; 19] = ["t2_near", "t2_near_b", "t2_near_c", "prom_rail", "prom_lamp", "deckchair", "donkey_sign", "t2_mid", "t2_boat", "t2_buoy", "t2_far", "t2_far_b", "t3_near", "t3_near_b", "t3_near_c", "t3_mid", "t3_mid_b", "t3_far", "t3_far_b"]
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

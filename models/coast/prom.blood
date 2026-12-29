@@ -1,0 +1,144 @@
+/// The promenade at Saltby: beach huts, bandstand, shelter and helter-skelter, and the ironwork between them.
+namespace bloodshot.dbf
+
+pub const TURQ: str = "timber_paint#4FB0AA"
+pub const CREAM: str = "timber_paint#F3E7C9"
+pub const CORAL: str = "timber_paint#E27C60"
+pub const SUNNY: str = "timber_paint#EBC468"
+pub const WHITE: str = "timber_paint#F6F1E6"
+pub const SKYB: str = "timber_paint#8FBFD0"
+pub const IRONT: str = "steel_paint#3E9C97"
+pub const IRONW: str = "steel_paint#F1EBDC"
+
+/// The slab everything stands on, with the sea wall behind it and sand blown over it.
+pub fn prom(mut m: Model, x0: f32, x1: f32) {
+    let g = mesh(); patch4(mut g, v(x0, 0.07, 1.55), v(x1, 0.07, 1.55), v(x1, 0.07, -3.7), v(x0, 0.07, -3.7), 18u64, 6u64); patch4(mut g, v(x0, -0.05, 1.62), v(x1, -0.05, 1.62), v(x1, 0.07, 1.55), v(x0, 0.07, 1.55), 18u64, 1u64)
+    lay(mut m, "concrete#E6D9BE", g, |q, n| over(ink(0xE9CF98, 0.75 * ramp(0.05, 0.7, fuzz(q, 0.9))), ink(0x6A5A44, 0.18 + 0.2 * fuzz(q, 3.7))))
+    let w = mesh(); hull(mut w, x0, -2.2, -4.05, x1, -0.12, -3.62, 14u64, 2u64); lay(mut m, "stone#D9CDB4", w, |q, n| salt(q, n, -2.0, 1.0)); let k = ((x1 - x0) / 1.4).to_u64(); let s = (x1 - x0) / k.to_f32(); let c = mesh(); for i in 0..k { bar(mut c, v(x0 + s * i.to_f32() + 0.01, -0.13, -4.12), v(x0 + s * (i + 1).to_f32() - 0.01, 0.17, -3.56), 0.035) }; lay(mut m, "stone#F0E6D0", c, |q, n| salt(q, n, -0.1, 0.8))
+}
+/// A drift of blown sand against something.
+pub fn drift(mut m: Model, x: f32, z: f32, rx: f32, rz: f32, h: f32) {
+    let g = sheet(12u64, 4u64, false, 80.0, |a, b| { let t = a * 2.0 * PI; let r = 1.0 - b; let k = 1.0 + 0.16 * sn(t * 3.0 + x) + 0.10 * sn(t * 5.0 + x * 2.0); v(x + cs(t) * rx * r * k, 0.065 + h * (1.0 - r * r) * (1.0 - r * r * 0.3), z - sn(t) * rz * r * k) }); lay(mut m, "plaster#E8D09C", g, |q, n| ink(0xB08C58, 0.25 + 0.25 * fuzz(q, 5.0)))
+}
+/// One board from y0 up to yl on its left and yr on its right, with its edges turned in.
+priv fn board(mut g: bloodshot.Mesh3D, x0: f32, x1: f32, y0: f32, yl: f32, yr: f32, z: f32) {
+    let e = 0.014f32; let a = x0 + e; let b = x1 - e; for j in 0..4 { let s = j.to_f32() / 4.0; let t = (j + 1).to_f32() / 4.0; quad4(mut g, v(a, y0 + (yl - y0) * s, z), v(b, y0 + (yr - y0) * s, z), v(b, y0 + (yr - y0) * t, z), v(a, y0 + (yl - y0) * t, z)) }
+    quad4(mut g, v(b, y0, z), v(x1, y0, z - 0.03), v(x1, yr, z - 0.03), v(b, yr, z)); quad4(mut g, v(x0, y0, z - 0.03), v(a, y0, z), v(a, yl, z), v(x0, yl, z - 0.03))
+}
+/// The board that hangs under the edge of a gable, with a scalloped lower edge.
+pub fn barge(mut m: Model, mat: str, x: f32, o: f32, ye: f32, yr: f32, z0: f32, z1: f32, deep: f32, k: u64, y0: f32) {
+    for s in [-1.0f32, 1.0f32] {
+        let a = v(x, yr, 0.0); let b = v(x + s * o, ye, 0.0); let d = b.sub(a); let n = v(d.y, -d.x, 0.0).unit().mul(if s > 0.0 { 1.0 } else { -1.0 }); let pts: Vec<(f32, f32)> = []; pts.push((a.x, a.y)); pts.push((b.x, b.y))
+        for i in 0..k { for j in 0..4 { let t = 1.0 - (i.to_f32() + j.to_f32() / 4.0) / k.to_f32(); let h = deep * (0.58 + 0.42 * sn(PI * j.to_f32() / 4.0)); let q = a.add(d.mul(t)).add(n.mul(h)); pts.push((if s > 0.0 { mx(q.x, x) } else { mn(q.x, x) }, q.y)) } }
+        pts.push((x, yr - deep * 0.9)); lay(mut m, mat, front(pts.view_of(), z0, z1), |q, n| salt(q, n, y0, 0.7))
+    }
+}
+/// Half a pair of hut doors: hinged at the origin, w wide to the right, facing the street.
+priv fn leaf_(mut m: Model, mat: str, trim: str, w: f32, h: f32, x: bloodshot.Transform3D) {
+    let g = mesh(); let k = 3u64; let s = w / k.to_f32(); for i in 0..k { board(mut g, s * i.to_f32(), s * (i + 1).to_f32(), 0.0, h, h, 0.0) }; quad4(mut g, v(w, 0.0, -0.045), v(0.0, 0.0, -0.045), v(0.0, h, -0.045), v(w, h, -0.045)); quad4(mut g, v(w, 0.0, -0.03), v(w, 0.0, -0.045), v(w, h, -0.045), v(w, h, -0.03)); quad4(mut g, v(0.0, 0.0, -0.045), v(0.0, 0.0, -0.03), v(0.0, h, -0.03), v(0.0, h, -0.045))
+    let t = mesh(); for y in [0.12f32, h * 0.52, h - 0.22] { bar(mut t, v(0.01, y, -0.005), v(w - 0.01, y + 0.11, 0.028), 0.008) }; strut(mut t, v(0.05, 0.22, 0.010), v(w - 0.06, h * 0.52, 0.010), 0.09, 0.03); strut(mut t, v(0.05, h * 0.52 + 0.10, 0.010), v(w - 0.06, h - 0.22, 0.010), 0.09, 0.03)
+    let i = mesh(); for y in [0.175f32, h - 0.165] { bar(mut i, v(0.0, y - 0.02, 0.026), v(w * 0.62, y + 0.02, 0.040), 0.0) }; let a = mesh(); put(mut a, g, x); let b = mesh(); put(mut b, t, x); let c = mesh(); put(mut c, i, x); let y0 = x.origin.y; lay(mut m, mat, a, |q, n| salt(q, n, y0, 1.0)); lay(mut m, trim, b, |q, n| salt(q, n, y0, 0.8)); lay(mut m, "iron_cast#4A4440", c, |q, n| ink(0x8A4A22, 0.5 + 0.4 * fuzz(q, 9.0)))
+}
+/// A beach hut standing on the origin, its doors at z = 0. kind picks what is going on.
+priv fn hut(a: str, b: str, door: str, tiles: str, trim: str, w: f32, h: f32, rise: f32, kind: u64) -> Model {
+    let m = Model { name: "hut" }; let d = 2.5f32; let y = 0.44f32; let hw = w * 0.5; let dw = 0.60 * w; let dh = 1.78f32; let open = kind == 3
+    let n = 10u64; let s = w / n.to_f32(); let ga = mesh(); let gb = mesh()
+    for i in 0..n {
+        let x0 = -hw + s * i.to_f32(); let x1 = x0 + s; let lo = if i > 1 && i < 8 { y + dh } else { y }; let yl = y + h + rise * (1.0 - ab(x0) / hw); let yr = y + h + rise * (1.0 - ab(x1) / hw)
+        if i % 2 == 0 { board(mut ga, x0, x1, lo, yl, yr, 0.0) } else { board(mut gb, x0, x1, lo, yl, yr, 0.0) }
+    }
+    let peel = if kind == 4 { 0.75f32 } else { 0.18f32 }; let bare = |q: bloodshot.V3, n: bloodshot.V3| -> u32 { over(ink(0x8C7656, peel * ramp(0.25, 0.60, fuzz(v(q.x * 2.0, q.y * 0.6, q.z), 6.1) + 0.35 * ramp(1.4, 0.4, q.y))), salt(q, n, y, 1.0)) }
+    lay(mut m, a, ga, |q, n| bare(q, n)); lay(mut m, b, gb, |q, n| bare(q, n))
+    // the sides, lapped boards; the back and the floor
+    let sd = mesh(); let k = 9u64; for i in 0..k { let y0 = y + h * i.to_f32() / k.to_f32(); let y1 = y + h * (i + 1).to_f32() / k.to_f32(); for s in [-1.0f32, 1.0f32] { let o = hw + 0.022; if s > 0.0 { quad4(mut sd, v(o, y0, -0.03), v(o, y0, -d), v(hw, y1, -d), v(hw, y1, -0.03)); quad4(mut sd, v(hw, y0, -0.03), v(hw, y0, -d), v(o, y0, -d), v(o, y0, -0.03)) } else { quad4(mut sd, v(-o, y0, -d), v(-o, y0, -0.03), v(-hw, y1, -0.03), v(-hw, y1, -d)); quad4(mut sd, v(-hw, y0, -d), v(-hw, y0, -0.03), v(-o, y0, -0.03), v(-o, y0, -d)) } } }
+    quad4(mut sd, v(hw, y, -d), v(-hw, y, -d), v(-hw, y + h, -d), v(hw, y + h, -d)); flat3(mut sd, v(hw, y + h, -d), v(-hw, y + h, -d), v(0.0, y + h + rise, -d)); lay(mut m, a, sd, |q, n| salt(q, n, y, 1.1))
+    let t = mesh(); for s in [-1.0f32, 1.0f32] { bar(mut t, v(s * hw - 0.05, y - 0.02, -0.04), v(s * hw + 0.05, y + h - 0.02, 0.035), 0.010); bar(mut t, v(s * dw * 0.5 - 0.04, y, -0.04), v(s * dw * 0.5 + 0.04, y + dh + 0.07, 0.040), 0.010) }; bar(mut t, v(-dw * 0.5 - 0.08, y + dh, -0.04), v(dw * 0.5 + 0.08, y + dh + 0.10, 0.055), 0.012); lay(mut m, trim, t, |q, n| salt(q, n, y, 0.8))
+    // roof, barge boards, finial
+    let o = hw + 0.20; let e = y + h - 0.20 * rise / hw + 0.05; let r = y + h + rise + 0.06; let zf = if kind % 2 == 0 { 0.30f32 } else { 0.42 }
+    lay(mut m, tiles, front([(o, e), (0.0, r), (-o, e), (-o, e - 0.06), (0.0, r - 0.07), (o, e - 0.06)], -d - 0.12, zf), |q, n| salt(q, n, 0.0, 0.9)); barge(mut m, trim, 0.0, o - 0.01, e - 0.03, r - 0.03, zf - 0.03, zf + 0.02, 0.17, 7u64, y); let rg = mesh(); rod(mut rg, v(0.0, r, -d - 0.13), v(0.0, r, zf + 0.03), 0.045); lay(mut m, tiles, rg, |q, n| salt(q, n, 0.0, 0.7))
+    if kind != 5 { let f = mesh(); put(mut f, lathe([p(0.0, 0.40), p(0.012, 0.36), p(0.020, 0.30), p(0.052, 0.27), p(0.056, 0.23), p(0.020, 0.19), p(0.030, 0.0), p(0.036, -0.18), p(0.0, -0.22)], 8u32), at(0.0, r - 0.02, zf - 0.01)); lay(mut m, trim, f, |q, n| salt(q, n, y, 0.6)) }
+    // deck and steps, on stumps
+    let dk = mesh(); for i in 0..5 { let z = 0.04 + 0.155 * i.to_f32(); bar(mut dk, v(-hw - 0.02, y - 0.06, z), v(hw + 0.02, y - 0.01 - 0.004 * (i % 2).to_f32(), z + 0.143), 0.008) }; for (yy, z) in [(0.27f32, 0.82f32), (0.13, 1.04)] { bar(mut dk, v(-0.52, yy - 0.04, z), v(0.52, yy, z + 0.21), 0.010) }; for s in [-0.46f32, 0.46] { strut(mut dk, v(s, 0.38, 0.76), v(s, 0.06, 1.22), 0.05, 0.14) }; lay(mut m, "timber_raw#D8C4A0", dk, |q, n| salt(q, n, 0.0, 0.9))
+    let st = mesh(); for x in [-hw + 0.1, 0.0, hw - 0.1] { for z in [0.68f32, -0.1, -1.2, -2.35] { bar(mut st, v(x - 0.06, 0.0, z - 0.06), v(x + 0.06, y - 0.05, z + 0.06), 0.0) } }; bar(mut st, v(-hw, y - 0.16, 0.70), v(hw, y - 0.05, 0.755), 0.0); bar(mut st, v(-hw, y - 0.12, -d), v(hw, y - 0.01, 0.0), 0.0); lay(mut m, "timber_raw#8A7458", st, |q, n| salt(q, n, 0.0, 1.2))
+    if !open {
+        leaf_(mut m, door, trim, dw * 0.5 - 0.045, dh - 0.02, at(-dw * 0.5 + 0.04, y + 0.01, 0.012)); leaf_(mut m, door, trim, dw * 0.5 - 0.045, dh - 0.02, bloodshot.Transform3D { x: v(-1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), z: v(0.0, 0.0, 1.0), origin: v(dw * 0.5 - 0.04, y + 0.01, 0.012) })
+        let l = mesh(); bar(mut l, v(-0.06, y + 0.98, 0.03), v(0.06, y + 1.02, 0.055), 0.0); bar(mut l, v(-0.035, y + 0.88, 0.04), v(0.035, y + 0.96, 0.075), 0.01); lay(mut m, "brass#FFFFFF", l, |q, n| ink(0x4A5A40, 0.4))
+    } else {
+        leaf_(mut m, door, trim, dw * 0.5 - 0.045, dh - 0.02, turn(v(0.0, 1.0, 0.0), -118.0, v(-dw * 0.5 + 0.03, y + 0.01, 0.04))); let q = turn(v(0.0, 1.0, 0.0), 104.0, v(dw * 0.5 - 0.03, y + 0.01, 0.04)); leaf_(mut m, door, trim, dw * 0.5 - 0.045, dh - 0.02, bloodshot.Transform3D { x: q.x.mul(-1.0), y: q.y, z: q.z, origin: q.origin })
+        // inside, with the lamp on
+        let i = mesh(); quad4(mut i, v(-hw + 0.03, y, -1.5), v(hw - 0.03, y, -1.5), v(hw - 0.03, y + dh + 0.1, -1.5), v(-hw + 0.03, y + dh + 0.1, -1.5)); quad4(mut i, v(-hw + 0.04, y, -0.05), v(-hw + 0.04, y, -1.5), v(-hw + 0.04, y + dh + 0.1, -1.5), v(-hw + 0.04, y + dh + 0.1, -0.05)); quad4(mut i, v(hw - 0.04, y, -1.5), v(hw - 0.04, y, -0.05), v(hw - 0.04, y + dh + 0.1, -0.05), v(hw - 0.04, y + dh + 0.1, -1.5)); lay(mut m, "timber_paint#F6DDA6+0.55", i, |q, n| ink(0xA86A3A, 0.55 * ramp(0.9, 0.0, v(q.x, q.y - 1.95, 0.0).length() * 0.45 + 0.1) * 0.0 + 0.45 * ramp(0.5, 1.6, v(q.x, q.y - 1.95, 0.0).length())))
+        let fl = mesh(); quad4(mut fl, v(-hw, y + 0.005, 0.0), v(hw, y + 0.005, 0.0), v(hw, y + 0.005, -1.5), v(-hw, y + 0.005, -1.5)); quad4(mut fl, v(-hw, y + dh + 0.1, -1.5), v(hw, y + dh + 0.1, -1.5), v(hw, y + dh + 0.1, 0.0), v(-hw, y + dh + 0.1, 0.0)); lay(mut m, "timber_raw#D0B080", fl, |q, n| ink(0x6A4A2A, 0.3)); let lb = mesh(); put(mut lb, bloodshot.Mesh3D.icosphere(0.055, 1u32), at(0.05, y + 1.60, -0.55)); lay(mut m, "glass#FFDC9A+9", lb, |q, n| 0u32); let sh = mesh(); put(mut sh, lathe([p(0.03, 0.12), p(0.17, 0.0), p(0.165, 0.0), p(0.028, 0.11)], 12u32), at(0.05, y + 1.62, -0.55)); lay(mut m, "enamel#3E9C97", sh, |q, n| 0u32)
+        // a shelf of tins, a table with the kettle on, a towel, a bucket and spade
+        let w_ = mesh(); bar(mut w_, v(-0.60, y + 1.24, -1.5), v(0.22, y + 1.27, -1.28), 0.0); bar(mut w_, v(-0.12, y + 0.66, -1.35), v(0.55, y + 0.70, -0.80), 0.01); for x in [-0.08f32, 0.51] { bar(mut w_, v(x - 0.02, y, -0.88), v(x + 0.02, y + 0.66, -0.84), 0.0) }; lay(mut m, "timber_raw#C09868", w_, |q, n| ink(0x5A3A1E, 0.2))
+        let tins: [str; 4] = ["enamel#E27C60", "enamel#F3E7C9", "enamel#4FB0AA", "enamel#EBC468"]; for i in 0..6 { let tg = mesh(); let hh = 0.10 + 0.09 * rnd(i * 5 + 1); cone(mut tg, v(-0.53 + 0.13 * i.to_f32(), y + 1.27, -1.38), v(-0.53 + 0.13 * i.to_f32(), y + 1.27 + hh, -1.38), 0.045, 0.045, 8u64); lay(mut m, tins[i % 4], tg, |q, n| 0u32) }
+        let ke = mesh(); put(mut ke, lathe([p(0.0, 0.17), p(0.02, 0.17), p(0.025, 0.145), p(0.07, 0.13), p(0.105, 0.06), p(0.10, 0.0), p(0.0, 0.0)], 14u32), at(0.32, y + 0.70, -1.05)); pipe(mut ke, [v(0.41, y + 0.75, -1.05), v(0.46, y + 0.79, -1.05), v(0.49, y + 0.85, -1.05)], 0.020, 0.012, 6u64, 2u64); pipe(mut ke, [v(0.24, y + 0.80, -1.05), v(0.26, y + 0.93, -1.05), v(0.38, y + 0.93, -1.05), v(0.40, y + 0.80, -1.05)], 0.010, 0.010, 5u64, 2u64); lay(mut m, "enamel#C8483A", ke, |q, n| 0u32)
+        let tw = mesh(); patch4(mut tw, v(-0.62, y + 0.42, -0.70), v(-0.59, y + 0.42, -0.36), v(-0.60, y + 1.30, -0.38), v(-0.60, y + 1.30, -0.68), 1u64, 6u64); lay(mut m, "fabric#F2E8D4+0.15", tw, |q, n| ink(0xD2604A, if sn(q.y * 24.0) > 0.2 { 0.8 } else { 0.0 }))
+    }
+    if kind == 0 { // a life ring
+        let g = bloodshot.mesh_torus(0.23, 0.062, 20u32, 8u32); let k = mesh(); put(mut k, g, turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, y + h + 0.24, 0.10))); lay(mut m, "rubber#F4EEE0", k, |q, n| { let a = (q.x) * (q.y - y - h - 0.24); if ab(q.x) > 0.13 && ab(q.y - y - h - 0.24) > 0.13 && a != 0.0 { ink(0xD0442E, 0.9) } else { ink(0x8A7A60, 0.2) } })
+    }
+    if kind == 1 { word(mut m, "enamel#2C4A5A", "DUNPADDLIN", 0.0, y + dh + 0.24, 0.05, 0.135, 0.02); let pl = mesh(); bar(mut pl, v(-0.72, y + dh + 0.17, 0.0), v(0.72, y + dh + 0.44, 0.035), 0.012); lay(mut m, WHITE, pl, |q, n| salt(q, n, y, 0.7)) }
+    if kind == 2 { let g = mesh(); fill(mut g, arch(0.0, y + h + 0.02, 0.44, 0.46, 8u64).view_of(), 0.014); lay(mut m, "glass#FFC98A+1.5", g, |q, n| 0u32); let f = mesh(); rim(mut f, arch(0.0, y + h + 0.02, 0.44, 0.46, 8u64).view_of(), 0.055, 0.0, 0.045); bar(mut f, v(-0.012, y + h + 0.02, 0.01), v(0.012, y + h + 0.46, 0.03), 0.0); lay(mut m, trim, f, |q, n| salt(q, n, y, 0.5)) }
+    if kind == 4 { // nobody has been here for years: a plank across the doors
+        let g = mesh(); strut(mut g, v(-0.66, y + 1.18, 0.075), v(0.64, y + 1.40, 0.075), 0.16, 0.03); strut(mut g, v(-0.63, y + 0.72, 0.080), v(0.66, y + 0.60, 0.080), 0.15, 0.03); lay(mut m, "timber_raw#B8A078", g, |q, n| salt(q, n, 0.0, 1.0)) }
+    if kind == 5 { // oars against the wall, a starfish on the door
+        let g = mesh(); for (x, k) in [(0.80f32, 0.10f32), (0.93, 0.02)] { rod(mut g, v(x, 0.45, 0.42), v(x - k, y + 1.95, 0.06), 0.022); put(mut g, slab([pt(-0.03, 0.0), pt(0.03, 0.0), pt(0.075, 0.30), pt(0.06, 0.62), pt(-0.06, 0.62), pt(-0.075, 0.30)], 0.022, 0.006), turn(v(1.0, 0.0, 0.0), -9.0, v(x - k, y + 1.86, 0.075))) }; lay(mut m, "timber_varnish#E8B878", g, |q, n| ink(0xF3E7C9, if q.y > y + 2.15 { 0.85 } else { 0.0 })) }
+    m
+}
+pub fn huts() -> Model {
+    let m = Model { name: "t2_near" }; prom(mut m, -7.2, 7.2)
+    let set = [(-6.05f32, 0.0f32, -0.6f32), (-3.68, -0.10, 0.8), (-1.32, 0.02, 0.0), (1.08, -0.05, 0.0), (3.52, 0.06, 1.3), (5.93, -0.02, -0.7)]
+    let all: Vec<Model> = []; all.push(hut(TURQ, CREAM, CREAM, "slate#C8D4D8", WHITE, 2.02, 2.02, 0.90, 0)); all.push(hut(CORAL, WHITE, CORAL, "tile_clay#E8B090", CREAM, 2.06, 1.94, 0.98, 1)); all.push(hut(SUNNY, SUNNY, TURQ, "slate#B8C0C4", WHITE, 2.00, 2.16, 0.84, 2)); all.push(hut(WHITE, TURQ, TURQ, "timber_paint#D8745A", WHITE, 2.10, 2.04, 1.00, 3)); all.push(hut("timber_paint#B8C4B4", "timber_paint#C8CFBC", "timber_paint#9DB0A8", "slate#A0A4A0", "timber_paint#DAD4C0", 2.04, 1.90, 0.88, 4)); all.push(hut(SKYB, WHITE, CORAL, "slate#C4CCD4", WHITE, 2.02, 2.10, 0.92, 5))
+    for i in 0..6 { let (x, z, a) = set[i]; let t = turn(v(0.0, 1.0, 0.0), a, v(x, 0.05, z - 0.25)); place(mut m, all[i], t) }
+    // what lies about in front of them
+    place(mut m, deckchair(0), turn(v(0.0, 1.0, 0.0), 20.0, v(2.42, 0.07, 1.02))); place(mut m, deckchair(1), turn(v(0.0, 1.0, 0.0), -24.0, v(-0.10, 0.07, 1.00)))
+    let b = mesh(); put(mut b, lathe([p(0.0, 0.02), p(0.095, 0.02), p(0.135, 0.25), p(0.145, 0.25), p(0.145, 0.235), p(0.10, 0.0), p(0.0, 0.0)], 14u32), at(1.02, 0.07, 1.28)); lay(mut m, "enamel#D2543E", b, |q, n| ink(0xF3E7C9, if q.y > 0.17 && q.y < 0.24 { 0.9 } else { 0.0 })); let sp = mesh(); rod(mut sp, v(1.05, 0.12, 1.26), v(1.16, 0.62, 1.20), 0.012); rod(mut sp, v(1.10, 0.62, 1.20), v(1.22, 0.60, 1.20), 0.014); lay(mut m, "timber_raw#E0C090", sp, |q, n| 0u32)
+    drift(mut m, 4.9, 1.0, 0.95, 0.42, 0.17); drift(mut m, -4.75, 1.05, 0.8, 0.35, 0.13); drift(mut m, 3.5, 1.15, 0.6, 0.25, 0.09); drift(mut m, -6.7, 0.9, 0.5, 0.4, 0.16)
+    gull(mut m, v(3.52, 3.43, -0.7), -1.0, 12.0); gull(mut m, v(-3.68, 3.45, -1.3), 1.0, -15.0); cat_(mut m, "fabric#C8783C", v(0.52, 0.50, 0.55), 24.0)
+    flags(mut m, v(-6.05, 3.25, 0.16), v(-3.68, 3.25, 0.14), 0.22, 11); flags(mut m, v(-3.68, 3.25, 0.14), v(-1.32, 3.30, 0.10), 0.26, 11); swag(mut m, v(-1.32, 3.32, 0.12), v(1.08, 3.38, 0.18), 0.24, 9, 0.045, 0.007, 0); swag(mut m, v(1.08, 3.38, 0.18), v(3.52, 3.14, 0.16), 0.24, 9, 0.045, 0.007, 1); swag(mut m, v(3.52, 3.14, 0.16), v(5.93, 3.35, 0.16), 0.28, 9, 0.045, 0.007, 2)
+    // windbreak rolled up against the first hut, and its poles
+    let wb = mesh(); for i in 0..4 { rod(mut wb, v(-4.95 + 0.06 * i.to_f32(), 0.07, 0.75), v(-4.86 + 0.05 * i.to_f32(), 1.45 + 0.05 * i.to_f32(), 0.12), 0.018) }; lay(mut m, "timber_raw#D8B888", wb, |q, n| 0u32); for i in 0..5 { let g = mesh(); let t0 = 0.16 + 0.13 * i.to_f32(); let a = v(-4.86, 0.07, 0.75).lerp(v(-4.78, 1.5, 0.12), t0); let c = v(-4.86, 0.07, 0.75).lerp(v(-4.78, 1.5, 0.12), t0 + 0.13); tb(mut g, a, c, 0.085, 0.085, 8u64); lay(mut m, if i % 2 == 0 { "fabric#E27C60" } else { "fabric#F3E7C9" }, g, |q, n| ink(0x8A7A60, 0.2)) }
+    m
+}
+/// A deck chair facing the street. Its cloth is the second colour if asked.
+pub fn deckchair(kind: u64) -> Model {
+    let m = Model { name: "deckchair" }; let g = mesh(); let w = 0.29f32
+    for s in [-1.0f32, 1.0f32] { let x = s * w; strut(mut g, v(x, 0.02, 0.50), v(x, 0.98, -0.40), 0.030, 0.048); strut(mut g, v(x * 0.88, 0.02, -0.46), v(x * 0.88, 0.40, 0.44), 0.030, 0.048); strut(mut g, v(x * 1.10, 0.62, -0.06), v(x * 1.10, 0.10, -0.34), 0.022, 0.036) }
+    rod(mut g, v(-w - 0.02, 0.98, -0.40), v(w + 0.02, 0.98, -0.40), 0.020); rod(mut g, v(-w, 0.40, 0.44), v(w, 0.40, 0.44), 0.020); rod(mut g, v(-w, 0.03, 0.49), v(w, 0.03, 0.49), 0.016); rod(mut g, v(-w, 0.04, -0.45), v(w, 0.04, -0.45), 0.016); rod(mut g, v(-w * 1.15, 0.13, -0.32), v(w * 1.15, 0.13, -0.32), 0.014); lay(mut m, "timber_varnish#E6BE86", g, |q, n| ink(0x5A4028, 0.2 + 0.4 * ramp(0.15, 0.0, q.y)))
+    let line = |t: f32| -> bloodshot.V3 { along([v(0.0, 0.985, -0.41), v(0.0, 0.70, -0.27), v(0.0, 0.40, -0.06), v(0.0, 0.29, 0.14), v(0.0, 0.33, 0.32), v(0.0, 0.415, 0.45)], t) }
+    let k = 7u64; for i in 0..k { let x0 = -0.255 + 0.51 * i.to_f32() / k.to_f32(); let x1 = x0 + 0.51 / k.to_f32(); let c = sheet(1u64, 10u64, true, 60.0, |a, b| { let q = line(1.0 - b); let x = x0 + (x1 - x0) * a; v(x, q.y - 0.02 * (1.0 - 14.0 * x * x) * sn(b * PI), q.z) }); lay(mut m, if i % 2 == 1 { "fabric#F4EAD2+0.06" } else if kind == 0 { "fabric#38A09A+0.06" } else { "fabric#DE6A50+0.06" }, c, |q, n| ink(0x7A6A50, 0.14 + 0.14 * fuzz(q, 6.0))) }
+    m
+}
+/// DONKEYS, and one of them.
+pub fn donkey_sign() -> Model {
+    let m = Model { name: "donkey_sign" }; let g = mesh(); for s in [-1.0f32, 1.0f32] { bar(mut g, v(s * 0.78 - 0.045, -0.05, -0.045), v(s * 0.78 + 0.045, 1.98, 0.045), 0.012); put(mut g, lathe([p(0.0, 0.11), p(0.045, 0.085), p(0.055, 0.05), p(0.03, 0.01), p(0.05, 0.0), p(0.0, 0.0)], 10u32), at(s * 0.78, 1.98, 0.0)) }; lay(mut m, WHITE, g, |q, n| salt(q, n, 0.0, 1.2))
+    let top = |x: f32| -> f32 { 1.80 + 0.17 * cs(x * 2.05) }; let o: Vec<(f32, f32)> = []; o.push((-0.72, 0.66)); o.push((0.72, 0.66)); for i in 0..13 { let x = 0.72 - 1.44 * i.to_f32() / 12.0; o.push((x, top(x))) }; let b = front(o.view_of(), -0.022, 0.022); lay(mut m, CREAM, dice(b, 0.25), |q, n| over(ink(0xD8B070, 0.35 * ramp(0.1, 0.8, fuzz(q, 4.0))), salt(q, n, 0.6, 1.0)))
+    let r: Vec<bloodshot.Point2> = []; for (x, y) in o { r.push(pt(x * 0.955, 1.26 + (y - 1.26) * 0.94)) }; let l = mesh(); put(mut l, line_round(r.view_of(), 0.028), at(0.0, 0.0, 0.026)); lay(mut m, "enamel#2F8E8A", l, |q, n| ink(0xF3E7C9, 0.5 * ramp(0.3, 0.8, fuzz(q, 11.0))))
+    word(mut m, "enamel#D2543E", "DONKEYS", 0.0, 1.60, 0.027, 0.185, 0.012); word(mut m, "enamel#2C4A5A", "6D A RIDE", 0.33, 0.80, 0.027, 0.105, 0.010); word(mut m, "enamel#2C4A5A", "NOT SUNDAYS", 0.33, 0.715, 0.027, 0.058, 0.008)
+    // the donkey, looking right, patient
+    let d: [(f32, f32); 40] = [(-0.60, 0.74), (-0.555, 0.74), (-0.545, 0.93), (-0.49, 1.00), (-0.30, 1.005), (-0.245, 0.96), (-0.235, 0.74), (-0.19, 0.74), (-0.175, 0.98), (-0.145, 1.09), (-0.115, 1.17), (-0.075, 1.17), (0.00, 1.085), (0.045, 1.075), (0.07, 1.105), (0.06, 1.15), (-0.005, 1.245), (-0.045, 1.31), (-0.02, 1.40), (-0.03, 1.475), (-0.065, 1.455), (-0.085, 1.36), (-0.105, 1.35), (-0.115, 1.45), (-0.145, 1.475), (-0.165, 1.44), (-0.155, 1.33), (-0.19, 1.285), (-0.26, 1.225), (-0.36, 1.205), (-0.50, 1.215), (-0.575, 1.21), (-0.62, 1.16), (-0.645, 1.05), (-0.665, 0.95), (-0.685, 0.90), (-0.66, 0.90), (-0.635, 0.98), (-0.61, 1.04), (-0.60, 0.94)]; let dp: Vec<(f32, f32)> = []; for (x, y) in d { dp.push((x + 0.06, y)) }
+    lay(mut m, "enamel#6E6A66", front(dp.view_of(), 0.020, 0.034), |q, n| if q.x > 0.09 && q.y < 1.16 { ink(0xE8E0D0, 0.9) } else { ink(0x3A3430, 0.3 * ramp(1.0, 0.75, q.y)) }); let sd = mesh(); fill(mut sd, [pt(-0.40, 1.03), pt(-0.22, 1.03), pt(-0.215, 1.205), pt(-0.41, 1.205)], 0.037); lay(mut m, "enamel#D2543E", sd, |q, n| 0u32); let ey = mesh(); fill(mut ey, [pt(0.005, 1.235), pt(0.022, 1.235), pt(0.022, 1.252), pt(0.005, 1.252)], 0.038); lay(mut m, "enamel#17130F", ey, |q, n| 0u32)
+    let ar = mesh(); fill(mut ar, [pt(0.14, 1.20), pt(0.42, 1.20), pt(0.42, 1.13), pt(0.60, 1.25), pt(0.42, 1.37), pt(0.42, 1.30), pt(0.14, 1.30)], 0.028); lay(mut m, "enamel#D2543E", ar, |q, n| ink(0xF3E7C9, 0.4 * ramp(0.2, 0.8, fuzz(q, 12.0)))); gull(mut m, v(0.30, 1.94, 0.0), 1.0, -20.0); m
+}
+
+/// Railing: 3 m of it, every bay the same, so it runs on for ever. Three shells between two bars.
+pub fn prom_rail() -> Model {
+    let m = Model { name: "prom_rail" }; let g = mesh(); for (y, r) in [(1.045f32, 0.040f32), (0.90, 0.018), (0.16, 0.022)] { tb(mut g, v(-1.5, y, 0.0), v(1.5, y, 0.0), r, r, 10u64) }
+    for x in [-0.75f32, 0.75] { put(mut g, lathe([p(0.0, 1.20), p(0.022, 1.195), p(0.050, 1.165), p(0.055, 1.135), p(0.035, 1.10), p(0.060, 1.085), p(0.060, 1.01), p(0.038, 0.99), p(0.036, 0.95), p(0.052, 0.93), p(0.052, 0.88), p(0.034, 0.86), p(0.040, 0.60), p(0.055, 0.56), p(0.055, 0.52), p(0.040, 0.48), p(0.046, 0.22), p(0.075, 0.18), p(0.080, 0.10), p(0.105, 0.05), p(0.110, 0.0)], 14u32), at(x, 0.0, 0.0)) }
+    // shells: a fan of ribs in a scalloped rim, one and a half on each side of every post
+    for x in [-1.125f32, -0.375, 0.375, 1.125] { let c = v(x, 0.24, 0.0); let k = 8u64; let last = c
+        for i in 0..(k + 1) { let a = PI * (0.06 + 0.88 * i.to_f32() / k.to_f32()); let e = v(x + cs(a) * 0.335, 0.24 + sn(a) * 0.60, 0.0); tb(mut g, v(x + cs(a) * 0.05, 0.24 + sn(a) * 0.05, 0.0), e, 0.013, 0.016, 5u64); if i > 0 { let am = PI * (0.06 + 0.88 * (i.to_f32() - 0.5) / k.to_f32()); let mid = v(x + cs(am) * 0.365, 0.24 + sn(am) * 0.655, 0.0); tb(mut g, last, mid, 0.017, 0.017, 5u64); tb(mut g, mid, e, 0.017, 0.017, 5u64) }; last = e }
+        put(mut g, lathe([p(0.0, 0.030), p(0.045, 0.022), p(0.062, 0.0), p(0.045, -0.022), p(0.0, -0.030)], 12u32), turn(v(1.0, 0.0, 0.0), 90.0, v(x, 0.235, 0.0))); hoop(mut g, v(x, 0.84, 0.0), 0.030, 0.010, 8u64, 4u64)
+    }
+    lay(mut m, IRONT, g, |q, n| over(ink(0x9A5226, 0.85 * ramp(0.45, 0.8, fuzz(q, 11.0)) + 0.35 * ramp(0.25, 0.1, q.y)), over(ink(0xE8F2EA, 0.30 * mx(0.0, n.y)), salt(q, n, 0.05, 0.8)))); let h = mesh(); for x in [-0.75f32, 0.75] { put(mut h, bloodshot.Mesh3D.icosphere(0.020, 1u32), at(x, 1.20, 0.0)) }; lay(mut m, "brass#FFFFFF", h, |q, n| 0u32); m
+}
+/// A lamp for the promenade: a fluted column, two arms, a globe, and bulbs on a wire from hook to hook.
+pub fn prom_lamp() -> Model {
+    let m = Model { name: "prom_lamp" }; let o = lathe([p(0.0, 3.98), p(0.045, 3.97), p(0.050, 3.92), p(0.085, 3.90), p(0.085, 3.84), p(0.045, 3.80), p(0.042, 3.60), p(0.070, 3.57), p(0.070, 3.49), p(0.044, 3.45), p(0.052, 2.20), p(0.085, 2.16), p(0.085, 2.06), p(0.056, 2.02), p(0.064, 1.10), p(0.110, 1.04), p(0.120, 0.92), p(0.095, 0.86), p(0.120, 0.44), p(0.160, 0.38), p(0.165, 0.28), p(0.140, 0.24), p(0.190, 0.10), p(0.225, 0.07), p(0.225, 0.0)], 18u32)
+    for i in 0..10 { let a = i.to_f32() * 0.6283; strut(mut o, v(sn(a) * 0.056, 3.42, cs(a) * 0.056), v(sn(a) * 0.064, 2.22, cs(a) * 0.064), 0.014, 0.014); strut(mut o, v(sn(a) * 0.105, 0.84, cs(a) * 0.105), v(sn(a) * 0.126, 0.46, cs(a) * 0.126), 0.024, 0.024) }
+    for s in [-1.0f32, 1.0f32] { pipe(mut o, [v(0.03 * s, 3.52, 0.0), v(0.34 * s, 3.60, 0.0), v(0.66 * s, 3.80, 0.0), v(0.88 * s, 3.78, 0.0), v(0.93 * s, 3.62, 0.0), v(0.83 * s, 3.54, 0.0), v(0.77 * s, 3.62, 0.0)], 0.028, 0.014, 7u64, 3u64); let c: Vec<bloodshot.V3> = []; for i in 0..13 { let a = 2.6 - i.to_f32() * 0.52; let r = 0.155 * (1.0 - i.to_f32() * 0.066); c.push(v(s * (0.26 - cs(a) * r * 0.9), 3.36 + sn(a) * r, 0.0)) }; pipe(mut o, c.view_of(), 0.017, 0.009, 6u64, 2u64); put(mut o, bloodshot.Mesh3D.icosphere(0.030, 1u32), at(0.05 * s, 3.36, 0.0)) }
+    lay(mut m, IRONT, o, |q, n| over(ink(0x9A5226, 0.8 * ramp(0.50, 0.82, fuzz(q, 9.0))), over(ink(0xE8F2EA, 0.25 * mx(0.0, n.y)), salt(q, n, 0.0, 0.8)))); let bd = mesh(); for y in [0.90f32, 2.11, 3.53] { ringf(mut bd, v(0.0, y, 0.0), if y < 1.0 { 0.118 } else if y < 3.0 { 0.088 } else { 0.073 }, 0.012, 14u64, 5u64) }; lay(mut m, "steel_paint#F1E4BC", bd, |q, n| salt(q, n, 0.0, 0.4))
+    let gl = mesh(); put(mut gl, lathe([p(0.0, 0.40), p(0.06, 0.39), p(0.125, 0.345), p(0.168, 0.27), p(0.178, 0.20), p(0.160, 0.12), p(0.115, 0.05), p(0.07, 0.015), p(0.0, 0.0)], 20u32), at(0.0, 3.97, 0.0)); lay(mut m, "glass#FFE2AE+3.2", gl, |q, n| 0u32); let cp = mesh(); put(mut cp, lathe([p(0.0, 0.58), p(0.012, 0.56), p(0.022, 0.50), p(0.010, 0.47), p(0.030, 0.45), p(0.075, 0.42), p(0.135, 0.355), p(0.150, 0.33), p(0.140, 0.33), p(0.0, 0.40)], 18u32), at(0.0, 3.97, 0.0)); lay(mut m, IRONT, cp, |q, n| salt(q, n, 0.0, 0.6))
+    for i in 0..2 { let s = if i == 0 { -1.0f32 } else { 1.0 }; swag(mut m, v(0.80 * s, 3.53, 0.0), v(0.055 * s, 3.02, 0.0), 0.17, 6, 0.042, 0.006, i); let d = mesh(); tb(mut d, v(0.87 * s, 3.55, 0.0), v(0.87 * s, 3.30, 0.0), 0.006, 0.006, 4u64); lay(mut m, "rubber#202022", d, |q, n| 0u32); let b = mesh(); put(mut b, lathe([p(0.0, 0.12), p(0.022, 0.115), p(0.030, 0.085), p(0.062, 0.05), p(0.066, 0.015), p(0.045, -0.025), p(0.0, -0.045)], 12u32), at(0.87 * s, 3.22, 0.0)); lay(mut m, "glass#FFB648+5", b, |q, n| 0u32) }
+    m
+}

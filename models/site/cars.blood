@@ -1,0 +1,82 @@
+/// The saloon, the small car and the firm's van. All face -X; the player sees the passenger side.
+namespace bloodshot.dbf
+
+pub const CHROME: str = "steel_bare#F4F6F8"
+pub const PANE: str = "glass#2A3138"
+pub const SHADE: str = "glass#0E1216"
+pub const SEAM: str = "rubber#16181A"
+pub const TYRE: str = "rubber#232324"
+
+/// What the coachbuilders beat out. k says which body; side is its outline from the side; the windows are pressed in from the side, the front and the back.
+pub struct Hull { pub k: u32, pub side: Vec<bloodshot.Point2> = [], pub wins: Vec<Vec<bloodshot.Point2>> = [], pub fore: Vec<Vec<bloodshot.Point2>> = [], pub aft: Vec<Vec<bloodshot.Point2>> = [] }
+impl bloodshot.SdfField for Hull {
+    fn dist(f: Hull, q: bloodshot.V3) -> f32 {
+        if f.k == 0u32 { saloon_low(f, q) } else if f.k == 1u32 { saloon_top(f, q) } else if f.k == 2u32 { mini_low(f, q) } else if f.k == 3u32 { mini_top(f, q) } else if f.k == 4u32 { van_low(f, q) } else if f.k == 5u32 { van_top(f, q) } else if f.k == 6u32 { lorry_cab(f, q) } else if f.k == 7u32 { lorry_nose(f, q) } else if f.k == 8u32 { lorry_wings(f, q) } else { bus_body(f, q) }
+    }
+}
+/// How deep the windows are pressed in here.
+pub fn sunk(w: Vec<Vec<bloodshot.Point2>>, x: f32, y: f32, deep: f32, edge: f32) -> f32 { let d = 0.0f32; for p in w { d = mx(d, deep * ramp(edge, -edge, poly(p.view_of(), x, y))) }; d }
+/// Opens a wheel arch in a side that stands at w, with a rolled lip.
+pub fn arch(d: f32, m: bloodshot.V3, w: f32, x: f32, y: f32, r: f32, deep: f32, lo: f32) -> f32 {
+    let c = sq((m.x - x) * (m.x - x) + (m.y - y) * (m.y - y)) - r; let a = c - 0.008; let b = m.z - w + 0.006; let lip = mx(sq(a * a + b * b) - 0.018, lo - m.y); cut(un(d, lip, 0.025), -mx(c, deep - m.z), 0.010)
+}
+pub fn hollow(p: [(f32, f32)], r: f32) -> Vec<bloodshot.Point2> { let q: Vec<bloodshot.Point2> = []; for (x, y) in p { q.push(pt(x, y)) }; soft(q.view_of(), r) }
+
+// ------------------------------------------------------------------ the saloon: a 1956 family car in duck egg and cream, 4.2 m
+priv const SA: [(f32, f32, f32); 2] = [(-1.27, 0.32, 0.385), (1.20, 0.32, 0.375)]
+priv fn saloon_w(x: f32, y: f32) -> f32 { 0.775 - 0.045 * ramp(-1.2, -2.1, x) - 0.060 * ramp(1.0, 2.1, x) - 0.055 * ramp(0.60, 0.24, y) - 0.050 * ramp(0.68, 1.04, y) }
+priv fn saloon_low(f: Hull, q: bloodshot.V3) -> f32 {
+    let m = v(q.x, q.y, ab(q.z)); let t = m.z / 0.72; let fr = ramp(-0.62, -1.05, q.x); let re = ramp(1.28, 1.62, q.x)
+    let dip = 0.075 * fr * ramp(0.20, 0.0, ab(m.z - 0.43)) + 0.055 * re * ramp(0.60, 0.42, m.z); let xe = q.x - 0.10 * t * t * ramp(-1.3, -2.0, q.x) + 0.07 * t * t * ramp(1.4, 2.0, q.x)
+    let s = poly(f.side.view_of(), xe, q.y + dip); let w = saloon_w(q.x, q.y); let d = cut(s, m.z - w, 0.17)
+    d = un(d, cap(m, v(-1.965, 0.735, 0.590), v(-1.10, 0.800, 0.600), 0.128, 0.120), 0.09)
+    d = un(d, ell(m, v(1.24, 0.640, 0.665), v(0.70, 0.330, 0.125)), 0.09)
+    d = un(d, cap(m, v(1.10, 0.930, 0.635), v(2.03, 0.955, 0.630), 0.035, 0.052), 0.08)
+    d = arch(d, m, w + 0.012, -1.27, 0.32, 0.385, 0.40, 0.24); arch(d, v(m.x, m.y * 1.05 - 0.016, m.z), w + 0.022, 1.20, 0.32, 0.375, 0.40, 0.24)
+}
+priv fn saloon_top(f: Hull, q: bloodshot.V3) -> f32 {
+    let az = ab(q.z); let t = az / 0.6; let xe = q.x - 0.13 * t * t * ramp(0.1, -0.5, q.x) + 0.10 * t * t * ramp(0.4, 1.0, q.x)
+    let w = 0.690 - 0.155 * ramp(0.95, 1.62, q.y) * 1.25; let d = cut(poly(f.side.view_of(), xe, q.y + 0.045 * t * t), az - w, 0.15)
+    if az > 0.42 { d += sunk(f.wins, q.x, q.y, 0.016, 0.012) }; if q.x < -0.2 { d += sunk(f.fore, q.z, q.y, 0.014, 0.012) }; if q.x > 0.75 { d += sunk(f.aft, q.z, q.y, 0.014, 0.012) }; d
+}
+/// Panes with a chrome frame round each, laid into the hollows.
+priv fn glaze(mut m: Model, f: Hull, w: Vec<Vec<bloodshot.Point2>>, from: From, pane: str, frame: str, wide: f32) {
+    for p in w { bare(mut m, pane, onto(plate(p.view_of()), f, from, 0.12, 0.003)); let g = grown(p.view_of(), wide * 0.35); lay(mut m, frame, onto(line_round(g.view_of(), wide), f, from, 0.10, 0.007), |q, n| ink(0x4A4038, 0.12)) }
+}
+/// A headlamp that looks to -X: bowl, ring and glass.
+pub fn headlamp(mut m: Model, c: bloodshot.V3, r: f32, ring: str, glow: str) {
+    let x = turn(Z(), 90.0, c); let g = mesh(); put(mut g, lathe([p(r * 1.02, -0.05), p(r * 1.16, -0.01), p(r * 1.18, 0.012), p(r * 1.08, 0.030), p(r * 0.97, 0.026), p(r * 0.95, 0.010)], 22u32), x); lay(mut m, ring, g, |q, n| ink(0x4A4038, 0.10)); let l = mesh(); put(mut l, lathe([p(r * 0.98, 0.012), p(r * 0.90, 0.034), p(r * 0.66, 0.056), p(r * 0.34, 0.068), p(0.0, 0.072)], 18u32), x); bare(mut m, glow, l)
+}
+pub fn car_saloon() -> Model {
+    let m = Model { name: "car_saloon" }; let blue = "enamel#8FB3B4"; let cream = "enamel#EFE6CF"
+    let low = Hull { k: 0u32, side: round_([(-2.00, 0.33), (-2.075, 0.46), (-2.08, 0.62), (-2.03, 0.78), (-1.88, 0.885), (-1.50, 0.955), (-1.00, 1.005), (-0.70, 1.030), (0.0, 1.030), (0.8, 1.020), (1.25, 1.010), (1.70, 0.965), (2.00, 0.890), (2.085, 0.75), (2.085, 0.55), (2.03, 0.38), (1.88, 0.27), (1.0, 0.235), (0.0, 0.230), (-1.0, 0.235), (-1.86, 0.265)], 4u64) }
+    let top = Hull { k: 1u32, side: round_([(-0.86, 0.94), (-0.76, 1.03), (-0.56, 1.24), (-0.38, 1.40), (-0.20, 1.475), (0.10, 1.515), (0.42, 1.515), (0.70, 1.470), (0.90, 1.380), (1.06, 1.22), (1.22, 1.03), (1.30, 0.94), (0.8, 0.90), (0.0, 0.90), (-0.5, 0.90)], 4u64)
+        wins: [hollow([(-0.615, 1.060), (0.185, 1.060), (0.185, 1.395), (-0.255, 1.388)], 0.05), hollow([(0.265, 1.060), (1.005, 1.060), (0.830, 1.330), (0.700, 1.395), (0.265, 1.395)], 0.05)]
+        fore: [hollow([(-0.545, 1.075), (0.545, 1.075), (0.470, 1.385), (-0.470, 1.385)], 0.07)], aft: [hollow([(-0.520, 1.080), (0.520, 1.080), (0.430, 1.360), (-0.430, 1.360)], 0.08)] }
+    let ar = SA; lay(mut m, blue, carve(low, v(-2.22, 0.16, -0.90), v(2.22, 1.12, 0.90), 0.030, 3300), |q, n| coach(q, n, ar, 0.735, 0.24, 1.0))
+    lay(mut m, cream, carve(top, v(-1.05, 0.86, -0.80), v(1.45, 1.60, 0.80), 0.022, 2300), |q, n| over(ink(0x6A5A44, 0.10 * (0.5 + 0.5 * fuzz(q, 5.0))), ink(0xF8F0DC, 0.10 * mx(0.0, n.y))))
+    // the cream flash down the side, chrome above and below it
+    let flash = [pt(-1.60, 0.858), pt(-0.6, 0.905), pt(0.6, 0.912), pt(1.6, 0.900), pt(2.02, 0.885), pt(2.035, 0.800), pt(1.60, 0.765), pt(1.10, 0.755), pt(0.90, 0.765), pt(0.2, 0.800), pt(-0.8, 0.838)]
+    for s in [From.Front, From.Back] { lay(mut m, cream, onto(plate(flash), low, s, 0.10, 0.0035), |q, n| coach(q, n, ar, 0.0, 0.24, 0.8)); let c = mesh(); put(mut c, onto(line_along([pt(-1.60, 0.858), pt(-0.6, 0.905), pt(0.6, 0.912), pt(1.6, 0.900), pt(2.02, 0.885)], 0.017), low, s, 0.12, 0.009), here()); put(mut c, onto(line_along([pt(-1.60, 0.858), pt(-0.8, 0.838), pt(0.2, 0.800), pt(0.90, 0.765), pt(1.10, 0.755), pt(1.60, 0.765), pt(2.035, 0.800)], 0.017), low, s, 0.12, 0.009), here()); put(mut c, onto(line_along([pt(-0.84, 0.300), pt(0.78, 0.300)], 0.022), low, s, 0.2, 0.008), here()); lay(mut m, CHROME, c, |q, n| ink(0x4A4038, 0.12)) }
+    glaze(mut m, top, top.wins, .Front, PANE, CHROME, 0.022); glaze(mut m, top, top.wins, .Back, PANE, CHROME, 0.022); glaze(mut m, top, top.fore, .Left, PANE, CHROME, 0.026); glaze(mut m, top, top.aft, .Right, PANE, CHROME, 0.024)
+    // behind the glass: seats, a hat left on the shelf; in front of it a bar for the quarterlight
+    let sh = mesh(); for a in [hollow([(-0.10, 1.064), (0.17, 1.064), (0.175, 1.235), (0.10, 1.290), (-0.02, 1.270), (-0.08, 1.16)], 0.05), hollow([(0.70, 1.064), (0.97, 1.064), (0.86, 1.19), (0.78, 1.235), (0.72, 1.19)], 0.04), hollow([(-0.44, 1.064), (-0.32, 1.064), (-0.23, 1.200), (-0.26, 1.215)], 0.01)] { put(mut sh, onto(plate(a.view_of()), top, .Front, 0.10, 0.005), here()) }; bare(mut m, SHADE, sh); let qb = onto(line_along([pt(-0.330, 1.055), pt(-0.225, 1.395)], 0.016), top, .Front, 0.1, 0.010); bare(mut m, CHROME, qb)
+    // where the doors shut, bonnet and boot
+    let se = mesh(); for s in [From.Front, From.Back] { for l in [[pt(-0.66, 1.015), pt(-0.70, 0.80), pt(-0.70, 0.34)], [pt(0.225, 1.02), pt(0.225, 0.62), pt(0.225, 0.34)], [pt(1.02, 1.015), pt(0.98, 0.84), pt(0.80, 0.62)], [pt(0.80, 0.62), pt(0.755, 0.50), pt(0.755, 0.34)], [pt(-0.70, 0.345), pt(0.225, 0.345), pt(0.755, 0.345)]] { put(mut se, onto(line_along(l, 0.010), low, s, 0.11, 0.0045), here()) } }; put(mut se, onto(line_along([pt(-0.50, -0.90), pt(0.0, -0.93), pt(0.50, -0.90)], 0.010), low, .Above, 0.12, 0.005), here()); bare(mut m, SEAM, se)
+    // gutter over the windows
+    let gu = mesh(); for s in [From.Front, From.Back] { put(mut gu, onto(line_along([pt(-0.70, 1.115), pt(-0.52, 1.300), pt(-0.33, 1.425), pt(-0.10, 1.450), pt(0.42, 1.455), pt(0.74, 1.425), pt(0.94, 1.300), pt(1.13, 1.090)], 0.016), top, s, 0.12, 0.011), here()) }; put(mut gu, onto(line_along([pt(-0.80, 1.025), pt(0.0, 1.030), pt(1.22, 1.020)], 0.022), top, .Front, 0.15, 0.010), here()); bare(mut m, CHROME, gu)
+    // bumpers with overriders
+    let sec = [(-0.012f32, -0.055f32), (0.014, -0.055), (0.030, -0.028), (0.036, 0.0), (0.030, 0.028), (0.014, 0.055), (-0.012, 0.055)]; let ch = mesh()
+    put(mut ch, rail(curve([v(-1.66, 0.42, -0.800), v(-1.98, 0.42, -0.775), v(-2.13, 0.42, -0.60), v(-2.185, 0.42, 0.0), v(-2.13, 0.42, 0.60), v(-1.98, 0.42, 0.775), v(-1.66, 0.42, 0.800)], 20).view_of(), sec, 40.0), here()); put(mut ch, rail(curve([v(1.70, 0.43, 0.770), v(2.00, 0.43, 0.745), v(2.12, 0.43, 0.56), v(2.165, 0.43, 0.0), v(2.12, 0.43, -0.56), v(2.00, 0.43, -0.745), v(1.70, 0.43, -0.770)], 20).view_of(), sec, 40.0), here())
+    for (x, z) in [(-2.20f32, 0.40f32), (-2.20, -0.40), (2.18, 0.38), (2.18, -0.38)] { put(mut ch, bloodshot.Mesh3D.slab_segs(v(0.055, 0.170, 0.055), 0.024, 2), at(x, 0.44, z)) }
+    // grille: a wide mouth with bars; badge; handles; aerial; wing mirror; lamps
+    let mouth = hollow([(-0.40, 0.520), (0.40, 0.520), (0.46, 0.640), (0.36, 0.735), (-0.36, 0.735), (-0.46, 0.640)], 0.05); bare(mut m, SEAM, onto(plate(mouth.view_of()), low, .Left, 0.12, 0.004)); put(mut ch, onto(line_round(mouth.view_of(), 0.026), low, .Left, 0.10, 0.016), here()); for y in [0.565f32, 0.605, 0.645, 0.685] { put(mut ch, onto(line_along([pt(-0.40, y), pt(0.0, y), pt(0.40, y)], 0.014), low, .Left, 0.14, 0.012), here()) }
+    pipe(mut ch, [v(-2.05, 0.860, 0.0), v(-1.86, 0.940, 0.0), v(-1.70, 0.968, 0.0)], 0.013, 0.008, 6u64, 6u64); for (x, y) in [(0.075f32, 0.950f32), (0.880, 0.945)] { let a = meet(low, v(x, y, 3.0), v(0.0, 0.0, -1.0), 0.0); pipe(mut ch, [a, a.add(v(0.012, 0.0, 0.028)), a.add(v(0.115, 0.0, 0.028)), a.add(v(0.127, 0.0, 0.0))], 0.010, 0.010, 6u64, 6u64) }
+    let mi = meet(low, v(-1.02, 3.0, 0.60), v(0.0, -1.0, 0.0), 0.0); rod(mut ch, mi, mi.add(v(0.0, 0.095, 0.02)), 0.007); put(mut ch, lathe([p(0.0, -0.035), p(0.030, -0.028), p(0.052, -0.006), p(0.054, 0.004), p(0.0, 0.006)], 16u32), turn(Z(), -90.0, mi.add(v(0.0, 0.115, 0.02)))); tube(mut ch, v(-0.80, 1.00, -0.62), v(-0.62, 1.86, -0.66), 0.0035, 5u64)
+    for z in [-0.590f32, 0.590f32] { headlamp(mut m, v(-2.062, 0.735, z), 0.088, CHROME, "glass#FFF2D2+0.9"); let l = mesh(); put(mut l, lathe([p(0.030, 0.0), p(0.028, 0.014), p(0.0, 0.022)], 12u32), turn(Z(), 90.0, v(-2.075, 0.535, z * 0.95))); bare(mut m, "enamel#FF9A2A+0.7", l); let t = mesh(); put(mut t, lathe([p(0.0, -0.075), p(0.026, -0.062), p(0.036, -0.02), p(0.034, 0.03), p(0.018, 0.062), p(0.0, 0.070)], 12u32), at(2.068, 0.835, z * 1.068)); bare(mut m, "enamel#E3261A+0.9", t); put(mut ch, lathe([p(0.040, 0.0), p(0.044, 0.010), p(0.040, 0.020)], 12u32), at(2.066, 0.745, z * 1.068)) }
+    lay(mut m, CHROME, ch, |q, n| ink(0x3A3028, 0.08 + 0.20 * ramp(0.50, 0.36, q.y)))
+    let pl = mesh(); box_c(mut pl, v(-2.222, 0.385, 0.0), v(0.012, 0.115, 0.50), 0.003); box_c(mut pl, v(2.150, 0.590, 0.0), v(0.012, 0.115, 0.50), 0.003); bare(mut m, "enamel#1A1B1D", pl); let nu = mesh(); put(mut nu, words("DBF 51", 0.075, 0.0, 0.0, 0.0), turn(Y(), -90.0, v(-2.230, 0.350, 0.0))); put(mut nu, words("DBF 51", 0.075, 0.0, 0.0, 0.0), turn(Y(), 90.0, v(2.158, 0.555, 0.0))); bare(mut m, "enamel#E9E7DC", nu)
+    // running gear
+    let ty = mesh(); let ri = mesh(); let hc = mesh(); let ww = mesh(); for (x, _, _) in SA { wheel(mut ty, mut ri, mut hc, v(x, 0.315, 0.655), 0.315, 0.165, 1.0, true); wheel(mut ty, mut ri, mut hc, v(x, 0.315, -0.655), 0.315, 0.165, -1.0, false); put(mut ww, lathe([p(0.250, 0.0825), p(0.216, 0.0815)], 28u32), turn(X(), 90.0, v(x, 0.315, 0.657))) }; let un_ = mesh(); bx(mut un_, -1.9, 0.20, -0.55, 1.9, 0.34, 0.55, 0.0); for (x, _, _) in SA { rod(mut un_, v(x, 0.315, -0.60), v(x, 0.315, 0.60), 0.04) }; tube(mut un_, v(1.4, 0.215, 0.36), v(2.20, 0.235, 0.36), 0.022, 8u64)
+    lay(mut m, TYRE, ty, |q, n| ink(0x7A6A54, 0.12 + 0.30 * ramp(0.10, 0.0, q.y) + 0.12 * fuzz(q, 9.0))); lay(mut m, blue, ri, |q, n| ink(0x3A2C20, 0.25 + 0.15 * fuzz(q, 14.0))); lay(mut m, CHROME, hc, |q, n| ink(0x4A3A2A, 0.12)); lay(mut m, "enamel#ECE5D4", ww, |q, n| ink(0x6A5A46, 0.22 + 0.2 * fuzz(q, 8.0))); bare(mut m, "rubber#121212", un_); m
+}

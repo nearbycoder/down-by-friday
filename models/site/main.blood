@@ -1,0 +1,9 @@
+/// The building site and what stands in the street round it.  models/build.sh site [names]
+namespace bloodshot.dbf
+
+priv fn make(name: str) -> Option<Model> {
+    if name == "car_saloon" { return .Some(car_saloon()) }
+    .None
+}
+priv const ALL: [str; 1] = ["car_saloon"]
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

@@ -1,0 +1,10 @@
+namespace bloodshot.dbf
+priv fn st(f: Hull, q: bloodshot.V3) -> f32 { q.length() - 1.0 }
+pub fn mini_low(f: Hull, q: bloodshot.V3) -> f32 { st(f, q) }
+pub fn mini_top(f: Hull, q: bloodshot.V3) -> f32 { st(f, q) }
+pub fn van_low(f: Hull, q: bloodshot.V3) -> f32 { st(f, q) }
+pub fn van_top(f: Hull, q: bloodshot.V3) -> f32 { st(f, q) }
+pub fn lorry_cab(f: Hull, q: bloodshot.V3) -> f32 { st(f, q) }
+pub fn lorry_nose(f: Hull, q: bloodshot.V3) -> f32 { st(f, q) }
+pub fn lorry_wings(f: Hull, q: bloodshot.V3) -> f32 { st(f, q) }
+pub fn bus_body(f: Hull, q: bloodshot.V3) -> f32 { st(f, q) }

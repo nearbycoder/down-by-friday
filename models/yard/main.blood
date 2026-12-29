@@ -1,0 +1,9 @@
+/// The yard:  models/build.sh yard [names]
+namespace bloodshot.dbf
+
+priv fn make(name: str) -> Option<Model> {
+    if name == "tea_table" { let m = Model { name: "tea_table" }; tin_can(mut m, 0.0, 0.0, 0.0, 0.1, 0.2, "enamel#FFFFFF", "paper#FF8800"); shade(mut m, v(0.0, 0.6, 0.0), 0.2, "enamel#2E5D4B"); return .Some(m) }
+    .None
+}
+priv const ALL: [str; 1] = ["tea_table"]
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

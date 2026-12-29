@@ -1,0 +1,55 @@
+/// Trees. A crown is a handful of clumps on real boughs; every clump is sprigs of leaves with the light painted in, over a dark heart so that no sky shows where it should not.
+namespace bloodshot.dbf
+
+@derive(Copy)
+pub struct Leafage { l: f32 = 0.24, w: f32 = 0.15, droop: f32 = 0.18, hang: f32 = 0.15, sprig: u64 = 5, open: f32 = 0.55, heart: f32 = 0.78, lift: f32 = 0.0, flat: f32 = 0.86, seed: u64 = 1, each: f32 = 90.0, a: f32 = 0.78 }
+/// The clumps: middle and radius. Colours run from the dark inside to the tips in the sun.
+pub fn crown(mut o: Green, mut h: Green, c: [bloodshot.V3], r: [f32], k: Leafage, col: [u32], old: u32) {
+    let m = v(0.0, 0.0, 0.0); let hi = -1.0e9f32; let lo = 1.0e9f32; let tw = 0.0f32; for i in 0..c.len { m = m.add(c[i].mul(r[i])); tw += r[i]; hi = mx(hi, c[i].y + r[i]); lo = mn(lo, c[i].y - r[i]) }; m = m.mul(1.0 / tw)
+    let sun = v(-0.50, 0.70, 0.52).unit()
+    for b in 0..c.len {
+        let rb = r[b]; let sd = b.to_f32() * 2.3 + k.seed.to_f32()
+        h.mesh(bend(icp(rb * k.heart, 1u32), 60.0, |q| { let u = q.mul(1.0 / rb); let e = 1.0 + 0.20 * fuzz(u.add(v(sd, 0.0, 0.0)), 5.0) + 0.12 * fuzz(u.add(v(0.0, sd, 0.0)), 12.0); v(c[b].x + q.x * e, c[b].y + q.y * e * k.flat, c[b].z + q.z * e) }), |q, n| { let t = 0.10 + 0.22 * mx(0.0, n.dot(sun)) + 0.12 * (q.y - lo) / (hi - lo); ink(shade(col, t), 0.86) })
+        let sprigs = (k.each * rb * rb).to_u64() + 4
+        for i in 0..sprigs {
+            let s = k.seed * 7919 + b * 1013 + i * 17; let d = dot3(i, sprigs).add(wild(s).mul(0.28)).unit(); if d.z < -0.52 { continue }
+            let depth = rnd(s + 5); let p = c[b].add(v(d.x, d.y * k.flat, d.z).mul(rb * (0.74 + 0.34 * depth))); let buried = 0.0f32; for e in 0..c.len { if e != b { let g = p.sub(c[e]); let q = v(g.x, g.y / k.flat, g.z).length() / r[e]; if q < 0.80 { buried = 9.0 } else { buried += mx(0.0, 1.12 - q) } } }; if buried > 1.0 { continue }
+            let out = p.sub(m).unit(); let lit = d.mul(0.62).add(out.mul(0.46)).add(v(0.0, 0.10, 0.0)).unit(); let sunny = lit.dot(sun) * 0.5 + 0.5; let high = (p.y - lo) / (hi - lo); let w = wild(s + 31); let twig = d.mul(0.85).add(w.mul(0.45)).add(v(0.0, k.lift - k.hang * 0.8, 0.0)).unit()
+            let sx = twig.cross(v(0.21, 0.35, 0.91)).unit(); let sz = sx.cross(twig); let hue_ = rnd(s + 9); let turning = rnd(s + 13) > 0.965
+            for j in 0..k.sprig {
+                let q = s * 5 + j * 3; let a = j.to_f32() * 6.28318 / k.sprig.to_f32() + hue_ * 6.0 + 0.5 * rn(q); let side_ = sx.mul(cs(a)).add(sz.mul(sn(a))); let dir = twig.mul(k.open + 0.30 * rn(q + 1)).add(side_).add(v(0.0, -k.hang, 0.0)).unit(); let n = twig.sub(side_.mul(0.35)).add(v(0.0, 0.25, 0.12)).add(wild(q + 3).mul(0.25)).unit()
+                let z = 0.72 + 0.56 * rnd(q + 7); let base = p.add(side_.mul(k.l * 0.10)).sub(twig.mul(k.l * 0.25 * rnd(q + 8))); let light = lit.mul(0.80).add(n.mul(0.34)).unit(); let t = 0.10 + 0.52 * sunny * sunny + 0.20 * high * sunny + 0.20 * depth - 0.10 - 0.45 * mn(0.6, buried) + 0.13 * rn(q + 11) + 0.10 * (hue_ - 0.5)
+                let c1 = if turning { old } else { shade(col, t + 0.09) }; let c0 = shade(col, t - 0.12); o.leaf(base, dir, n, light, k.l * z, k.w * z, k.droop, ink(c0, k.a), ink(c1, k.a))
+            }
+        }
+    }
+}
+/// Boughs from a fork to the clumps, with a few twigs that show at the edges.
+pub fn limbs(mut w: bloodshot.Mesh3D, from: [bloodshot.V3], c: [bloodshot.V3], r: [f32], thick: f32, seed: u64) {
+    for i in 0..c.len { let best = 0u64; let bd = 1.0e9f32; for j in 0..from.len { let g = c[i].sub(from[j]); let d = g.length() + (if g.y < 0.2 { 2.0 } else { 0.0 }); if d < bd { bd = d; best = j } }
+        let a = from[best]; let d = c[i].sub(a); let e = v(d.x * 0.28, d.y * 0.50, d.z * 0.28).add(wild(seed + i).mul(0.10 * d.length())); let f = v(d.x * 0.70, d.y * 0.76, d.z * 0.70).add(wild(seed + i + 40).mul(0.07 * d.length())); let k = thick * (0.55 + 0.45 * r[i]); bough(mut w, [a, a.add(e), a.add(f), a.add(d)], [k, k * 0.74, k * 0.50, k * 0.26], 6u64, 3u64)
+        for j in 0..3 { let s = seed * 11 + i * 7 + j; let g = wild(s).add(d.unit().mul(0.6)).add(v(0.0, 0.3, 0.3)).unit(); let q = a.add(d.mul(0.86)); bough(mut w, [q, q.add(g.mul(r[i] * 0.55)).add(v(0.0, r[i] * 0.06, 0.0)), q.add(g.mul(r[i] * 1.0))], [k * 0.28, k * 0.18, k * 0.06], 4u64, 2u64) } }
+}
+/// A foot of roots that hold the ground.
+pub fn roots(mut w: bloodshot.Mesh3D, r: f32, n: u64, seed: u64) { for i in 0..n { let a = i.to_f32() * 6.28318 / n.to_f32() + 0.5 * rn(seed + i) + 0.4; let l = r * (2.1 + 0.9 * rnd(seed + i + 9)); bough(mut w, [v(sn(a) * r * 0.45, r * 1.7, cs(a) * r * 0.45), v(sn(a) * r * 0.95, r * 0.50, cs(a) * r * 0.95), v(sn(a + 0.1) * l * 0.75, r * 0.08, cs(a + 0.1) * l * 0.75), v(sn(a + 0.2) * l, -r * 0.18, cs(a + 0.2) * l)], [r * 0.42, r * 0.36, r * 0.22, r * 0.08], 6u64, 3u64) } }
+/// Gives a trunk its furrows and bumps.
+pub fn gnarl(w: bloodshot.Mesh3D, k: f32, furrows: f32) -> bloodshot.Mesh3D { let o = mesh(); put(mut o, w, here()); for i in 0..o.positions.len() { let p = o.positions[i]; let n = o.normals[i]; let a = std.f32.atan2(p.x, p.z); o.positions[i] = p.add(n.mul(k * (0.5 * sn(a * furrows + p.y * 1.9 + 1.5 * fuzz(p, 2.0)) + 0.8 * fuzz(p, 5.0)) * ramp(4.5, 1.0, p.y))) }; o.creased_normals(75.0) }
+
+priv const OAK: [u32; 6] = [0x1C2A10u32, 0x34491Bu32, 0x56702Au32, 0x7E9438u32, 0xA9B24Cu32, 0xD2CC6Cu32]
+/// The oak: wide, low, heavy boughs.
+pub fn tree_oak(b: bool) -> Model {
+    let m = Model { name: if b { "tree_oak_b" } else { "tree_oak" } }; let w = mesh(); let g = green(); let h = green()
+    let c: Vec<bloodshot.V3> = []; let r: Vec<f32> = []; let fork: Vec<bloodshot.V3> = []
+    if b {
+        bough(mut w, [v(0.05, -0.1, 0.0), v(0.02, 0.35, 0.0), v(-0.10, 1.2, 0.04), v(0.06, 2.1, 0.06), v(0.30, 2.9, 0.0)], [0.44, 0.33, 0.27, 0.26, 0.24], 11u64, 4u64); bough(mut w, [v(0.02, 1.9, 0.05), v(-0.6, 2.6, 0.15), v(-1.2, 3.2, 0.2)], [0.20, 0.155, 0.12], 8u64, 4u64); bough(mut w, [v(0.28, 2.7, 0.0), v(0.55, 3.6, -0.05), v(0.45, 4.7, -0.1)], [0.22, 0.16, 0.11], 8u64, 4u64)
+        for q in [v(-1.2, 3.2, 0.2), v(0.45, 4.7, -0.1), v(0.30, 2.9, 0.0), v(0.55, 3.6, -0.05)] { fork.push(q) }
+        for (x, y, z, s) in [(-2.15f32, 3.75f32, 0.25f32, 1.02f32), (-1.35, 4.65, 0.55, 1.05), (-2.55, 4.70, -0.35, 0.78), (0.05, 5.35, 0.65, 1.08), (-0.75, 6.05, -0.15, 1.00), (0.75, 6.75, 0.05, 1.05), (1.60, 5.60, 0.30, 1.05), (2.35, 4.55, 0.10, 0.98), (1.35, 4.10, 0.90, 0.88), (2.75, 3.60, 0.45, 0.66), (0.10, 3.95, 0.95, 0.70)] { c.push(v(x, y, z)); r.push(s) }
+    } else {
+        bough(mut w, [v(0.0, -0.1, 0.0), v(0.0, 0.35, 0.0), v(0.08, 1.1, 0.0), v(0.0, 1.9, 0.0), v(-0.10, 2.5, 0.0)], [0.50, 0.38, 0.31, 0.31, 0.27], 12u64, 4u64); bough(mut w, [v(0.02, 1.75, 0.0), v(0.75, 2.35, 0.12), v(1.55, 2.75, 0.2)], [0.23, 0.17, 0.12], 8u64, 4u64); bough(mut w, [v(-0.08, 2.1, 0.0), v(-0.7, 2.9, 0.1), v(-1.25, 3.45, 0.1)], [0.22, 0.165, 0.12], 8u64, 4u64); bough(mut w, [v(-0.09, 2.4, 0.0), v(0.10, 3.5, -0.1), v(0.02, 4.7, -0.1)], [0.24, 0.17, 0.11], 8u64, 4u64)
+        for q in [v(1.55, 2.75, 0.2), v(-1.25, 3.45, 0.1), v(0.02, 4.7, -0.1), v(0.10, 3.5, -0.1)] { fork.push(q) }
+        for (x, y, z, s) in [(2.45f32, 3.45f32, 0.30f32, 0.98f32), (1.45, 3.95, 0.85, 0.92), (2.30, 4.75, -0.15, 1.02), (1.15, 5.45, 0.35, 1.12), (-0.05, 6.55, 0.05, 1.22), (-1.35, 5.75, 0.10, 1.10), (-0.25, 5.00, 0.95, 0.95), (-2.35, 4.60, 0.20, 1.05), (-1.45, 4.05, 0.85, 0.90), (-2.75, 3.45, 0.10, 0.70), (0.10, 3.90, 1.05, 0.62)] { c.push(v(x, y, z)); r.push(s) }
+    }
+    limbs(mut w, fork.view_of(), c.view_of(), r.view_of(), 0.075, 5u64); roots(mut w, 0.34, 6u64, if b { 31u64 } else { 3u64 })
+    crown(mut g, mut h, c.view_of(), r.view_of(), Leafage { each: 78.0, seed: if b { 9u64 } else { 2u64 } }, OAK, 0xC08A34u32)
+    m.dyed("root", "leather#7A6450", gnarl(w, 0.035, 9.0), |q, n| bark(q, n, 0x2A2018u32, 0xB4A284u32, 0.7)); m.grow("foliage#D8E0B8", move h); m.grow("foliage#F2F4D8", move g); m
+}

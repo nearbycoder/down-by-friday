@@ -1,0 +1,86 @@
+/// Helpers of the building site: parts by material, outlines, rails swept along a path, wheels, flat words.
+namespace bloodshot.dbf
+
+pub fn lay(mut m: Model, mat: str, g: bloodshot.Mesh3D, f: (bloodshot.V3, bloodshot.V3) -> u32) {
+    let k = m.parts.len(); for i in 0..m.parts.len() { if m.parts[i].mat == mat { k = i } }
+    if k == m.parts.len() { m.parts.push(Part { node: "root", mat: mat.clone(), mesh: mesh() }) }
+    let base = m.parts[k].mesh.positions.len().to_u32()
+    for i in 0..g.positions.len() { let p = g.positions[i]; let n = g.normals[i]; m.parts[k].mesh.positions.push(p); m.parts[k].mesh.normals.push(n); m.parts[k].mesh.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }); m.parts[k].dye.push(f(p, n)) }
+    for i in g.indices { m.parts[k].mesh.indices.push(i + base) }
+}
+pub fn bare(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, g, |q, n| 0u32) }
+/// All of one model set down inside another, sharing materials.
+pub fn place(mut m: Model, o: Model, x: bloodshot.Transform3D) {
+    for q in o.parts {
+        let g = mesh(); put(mut g, q.mesh, x); let k = m.parts.len(); for i in 0..m.parts.len() { if m.parts[i].mat == q.mat { k = i } }
+        if k == m.parts.len() { m.parts.push(Part { node: "root", mat: q.mat.clone(), mesh: mesh() }) }
+        let base = m.parts[k].mesh.positions.len().to_u32(); let dyed = q.dye.len() == q.mesh.positions.len()
+        for i in 0..g.positions.len() { m.parts[k].mesh.positions.push(g.positions[i]); m.parts[k].mesh.normals.push(g.normals[i]); m.parts[k].mesh.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }); m.parts[k].dye.push(if dyed { q.dye[i] } else { 0u32 }) }
+        for i in g.indices { m.parts[k].mesh.indices.push(i + base) }
+    }
+}
+pub fn moved(g: bloodshot.Mesh3D, x: f32, y: f32, z: f32) -> bloodshot.Mesh3D { let o = mesh(); put(mut o, g, at(x, y, z)); o }
+pub fn turned_by(g: bloodshot.Mesh3D, axis: bloodshot.V3, deg: f32, c: bloodshot.V3) -> bloodshot.Mesh3D { let o = mesh(); put(mut o, g, turn(axis, deg, c)); o }
+/// An outline of x and height drawn out along depth.
+pub fn front(pts: [(f32, f32)], z0: f32, z1: f32, b: f32) -> bloodshot.Mesh3D { let q: Vec<bloodshot.Point2> = []; for (x, y) in pts { q.push(pt(x, y)) }; let o = mesh(); put(mut o, slab(q.view_of(), z1 - z0, b), at(0.0, 0.0, (z0 + z1) * 0.5)); o }
+/// Only the triangles that look roughly this way.
+pub fn facing(m: bloodshot.Mesh3D, d: bloodshot.V3, least: f32) -> bloodshot.Mesh3D {
+    let o = mesh(); let i = 0u64
+    while i + 2 < m.indices.len() { let a = m.indices[i].to_u64(); let b = m.indices[i + 1].to_u64(); let c = m.indices[i + 2].to_u64(); i += 3; let n = m.positions[b].sub(m.positions[a]).cross(m.positions[c].sub(m.positions[a])).unit(); if n.dot(d) > least { smooth3(mut o, m.positions[a], m.positions[b], m.positions[c], m.normals[a], m.normals[b], m.normals[c]) } }
+    o
+}
+/// Painted words: flat faces only. Centred on x, standing on y.
+pub fn words(s: str, h: f32, x: f32, y: f32, z: f32) -> bloodshot.Mesh3D { moved(facing(text(s, h, 0.004, 0.0), Z(), 0.5), x, y, z - 0.002) }
+/// A closed curve through these points, evenly smooth however far apart they are.
+pub fn round_(pts: [(f32, f32)], each: u64) -> Vec<bloodshot.Point2> {
+    let o: Vec<bloodshot.Point2> = []; let n = pts.len
+    for i in 0..n {
+        let (ax, ay) = pts[(i + n - 1) % n]; let (bx_, by) = pts[i]; let (cx, cy) = pts[(i + 1) % n]; let (dx, dy) = pts[(i + 2) % n]; let a = v(ax, ay, 0.0); let b = v(bx_, by, 0.0); let c = v(cx, cy, 0.0); let d = v(dx, dy, 0.0)
+        let l0 = mx(0.001, b.sub(a).length()); let l1 = mx(0.001, c.sub(b).length()); let l2 = mx(0.001, d.sub(c).length())
+        let m1 = b.sub(a).mul(1.0 / l0 * l1 / (l0 + l1)).add(c.sub(b).mul(1.0 / l1 * l0 / (l0 + l1))).mul(l1); let m2 = c.sub(b).mul(1.0 / l1 * l2 / (l1 + l2)).add(d.sub(c).mul(1.0 / l2 * l1 / (l1 + l2))).mul(l1)
+        for j in 0..each { let t = j.to_f32() / each.to_f32(); let t2 = t * t; let t3 = t2 * t; let r = b.mul(2.0 * t3 - 3.0 * t2 + 1.0).add(m1.mul(t3 - 2.0 * t2 + t)).add(c.mul(3.0 * t2 - 2.0 * t3)).add(m2.mul(t3 - t2)); o.push(pt(r.x, r.y)) }
+    }
+    o
+}
+/// A section swept along a level path. In the section the first number is outwards (to the right hand of... the +Z side when the path runs along +X), the second is up.
+pub fn rail(path: [bloodshot.V3], prof: [(f32, f32)], crease: f32) -> bloodshot.Mesh3D {
+    let a = 0.0f32; let k = prof.len; for i in 0..k { let (x, y) = prof[i]; let (x2, y2) = prof[(i + 1) % k]; a += x * y2 - x2 * y }
+    let rows: Vec<Vec<bloodshot.V3>> = []; let n = path.len
+    for i in 0..n {
+        let t = path[if i + 1 < n { i + 1 } else { n - 1 }].sub(path[if i > 0 { i - 1 } else { 0u64 }]); t = v(t.x, 0.0, t.z).unit(); let o = t.cross(Y()); let r: Vec<bloodshot.V3> = []
+        for j in 0..k { let (x, y) = prof[if a > 0.0 { j } else { k - 1 - j }]; r.push(path[i].add(o.mul(x)).add(v(0.0, y, 0.0))) }; rows.push(move r)
+    }
+    let m = mesh(); for i in 0..(n - 1) { for j in 0..k { let e = (j + 1) % k; quad(mut m, rows[i][j], rows[i + 1][j], rows[i + 1][e], rows[i][e]) } }
+    for j in 1..(k - 1) { flat3(mut m, rows[0][0], rows[0][j], rows[0][j + 1]); flat3(mut m, rows[n - 1][0], rows[n - 1][j + 1], rows[n - 1][j]) }
+    m.creased_normals(crease)
+}
+/// Smooth points along a path.
+pub fn curve(p: [bloodshot.V3], n: u64) -> Vec<bloodshot.V3> { let o: Vec<bloodshot.V3> = []; for i in 0..(n + 1) { o.push(along(p, i.to_f32() / n.to_f32())) }; o }
+/// Where a line of sight meets a sculpture.
+pub fn meet<F: bloodshot.SdfField>(f: F, a: bloodshot.V3, dir: bloodshot.V3, proud: f32) -> bloodshot.V3 { let t = 0.0f32; for i in 0..80 { let e = f.dist(a.add(dir.mul(t))) - proud; if e < 0.0004 { break }; t += e * 0.8; if t > 12.0 { break } }; a.add(dir.mul(t)) }
+/// A wheel: s is the side it shows (+1 towards the player). near ones get tread and a dished rim.
+pub fn wheel(mut ty: bloodshot.Mesh3D, mut rim: bloodshot.Mesh3D, mut cap_: bloodshot.Mesh3D, c: bloodshot.V3, r: f32, w: f32, s: f32, near: bool) {
+    let x = turn(X(), 90.0 * s, c); let q: Vec<bloodshot.Profile3D> = []
+    if near { for (a, b) in [(0.60f32, -0.40f32), (0.86, -0.50), (0.97, -0.42), (1.0, -0.24), (1.0, 0.22), (0.982, 0.24), (0.985, 0.36), (0.955, 0.45), (0.90, 0.50), (0.80, 0.515), (0.70, 0.48), (0.64, 0.42), (0.62, 0.34)] { q.push(p(r * a, w * b)) } } else { for (a, b) in [(0.0f32, -0.45f32), (0.86, -0.48), (0.98, -0.36), (0.98, 0.36), (0.86, 0.48), (0.0, 0.40)] { q.push(p(r * a, w * b)) } }
+    put(mut ty, lathe(q.view_of(), if near { 28u32 } else { 14u32 }), x); if !near { return }
+    put(mut rim, lathe([p(r * 0.665, w * 0.40), p(r * 0.655, w * 0.46), p(r * 0.62, w * 0.45), p(r * 0.585, w * 0.30), p(r * 0.52, w * 0.24), p(r * 0.44, w * 0.32), p(r * 0.30, w * 0.36), p(0.0, w * 0.36)], 24u32), x)
+    put(mut cap_, lathe([p(r * 0.405, w * 0.33), p(r * 0.40, w * 0.40), p(r * 0.36, w * 0.455), p(r * 0.24, w * 0.54), p(r * 0.13, w * 0.565), p(r * 0.115, w * 0.60), p(0.0, w * 0.61)], 20u32), x)
+}
+/// Paint on a car that is used: road dirt low down and behind the wheels, dust on top, black inside the arches.
+pub fn coach(q: bloodshot.V3, n: bloodshot.V3, arches: [(f32, f32, f32)], w: f32, lo: f32, k: f32) -> u32 {
+    let f = fuzz(q, 3.1) * 0.5 + 0.5; let g = fuzz(q, 9.0) * 0.5 + 0.5; let spray = 0.0f32
+    for (x, y, r) in arches { let d = sq((q.x - x) * (q.x - x) + (q.y - y) * (q.y - y)); if d < r - 0.004 && ab(q.z) < w { return ink(0x0C0B0A, 0.97) }; spray = mx(spray, ramp(r + 0.34, r, d) * ramp(-0.1, 0.25, q.x - x)) }
+    let low = ramp(lo + 0.42, lo, q.y); if n.y < -0.5 { return ink(0x15120F, 0.8) }
+    over(ink(0x5E4A34, k * mn(0.75, 0.55 * low * (0.4 + 0.6 * f) + 0.40 * spray * (0.3 + 0.7 * g) + 0.05 + 0.06 * g)), ink(0xEDE2CC, k * 0.14 * mx(0.0, n.y)))
+}
+pub fn dust(q: bloodshot.V3, n: bloodshot.V3, k: f32) -> u32 { let g = fuzz(q, 6.0) * 0.5 + 0.5; if n.y < -0.6 { ink(0x14100C, 0.6) } else { ink(0x5A4A38, k * (0.15 + 0.45 * g)) } }
+/// Timber out in the rain: silver on top, green and black low down, dark end grain.
+pub fn plank(q: bloodshot.V3, n: bloodshot.V3, lo: f32, k: f32) -> u32 { let f = fuzz(v(q.x * 0.6, q.y * 3.0, q.z * 3.0), 4.0) * 0.5 + 0.5; let low = ramp(lo + 0.5, lo, q.y); if n.y < -0.6 { return ink(0x1A130D, 0.65) }; over(ink(0x2E2A1A, k * (0.45 * low + 0.25 * f)), ink(0x8E8A80, k * 0.4 * (1.0 - f))) }
+/// Loose numbers in -1..1.
+pub fn jit(i: u64) -> f32 { rnd(i) * 2.0 - 1.0 }
+/// A rough lump of something, r across, not round.
+pub fn lump(r: bloodshot.V3, seed: u64, fine: u32) -> bloodshot.Mesh3D { let s = seed.to_f32() * 1.37; bend(bloodshot.Mesh3D.icosphere(1.0, fine), 34.0, |q| { let k = 1.0 + 0.30 * fuzz(q.add(v(s, 0.0, s)), 2.3) + 0.12 * fuzz(q.add(v(0.0, s, 0.0)), 6.1); v(q.x * r.x * k, q.y * r.y * k, q.z * r.z * k) }) }
+/// One brick, 215 x 65 x 102, a corner of it possibly gone.
+pub fn brick_at(mut m: bloodshot.Mesh3D, x: bloodshot.Transform3D, part: f32, bev: f32) { let g = mesh(); if bev > 0.0 { bar(mut g, v(-0.1075, -0.0325, -0.051), v(-0.1075 + 0.215 * part, 0.0325, 0.051), bev) } else { bar(mut g, v(-0.1075, -0.0325, -0.051), v(-0.1075 + 0.215 * part, 0.0325, 0.051), 0.0) }; put(mut m, g, x) }
+/// Tumbled any way up.
+pub fn tumble(seed: u64, c: bloodshot.V3) -> bloodshot.Transform3D { let ax = v(jit(seed * 3 + 1), jit(seed * 3 + 2) * 1.6, jit(seed * 3 + 3)).unit(); turn(ax, rnd(seed * 7 + 5) * 360.0, c) }

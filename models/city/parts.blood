@@ -1,0 +1,139 @@
+/// City parts: walls with real window openings, rooms behind them, light patterns, neon tube, water tanks, aerials, stairs.
+namespace bloodshot.dbf
+
+pub fn sq(x: f32) -> f32 { std.f32.sqrt(x) }
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+/// A place on a wall: x runs along it, y up, z out of it. 0 faces the street, 90 the right (origin at the front corner), -90 the left (origin at the back corner).
+pub fn on(x: f32, y: f32, z: f32, deg: f32) -> bloodshot.Transform3D { turn(v(0.0, 1.0, 0.0), deg, v(x, y, z)) }
+pub fn putlay(mut m: Model, mat: str, g: bloodshot.Mesh3D, t: bloodshot.Transform3D, f: (bloodshot.V3, bloodshot.V3) -> u32) { if g.positions.len() == 0 { return }; let o = mesh(); put(mut o, g, t); lay(mut m, mat, o, f) }
+pub fn none(q: bloodshot.V3, n: bloodshot.V3) -> u32 { 0u32 }
+pub fn quad(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) { flat3(mut m, a, b, c); flat3(mut m, a, c, d) }
+pub fn bx(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32) { bar(mut m, v(x0, y0, z0), v(x1, y1, z1), 0.0) }
+/// A box seen from the street: front, top, bottom and ends, no back.
+pub fn led(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32) {
+    face(mut m, x0, y0, x1, y1, z1); quad(mut m, v(x0, y1, z1), v(x1, y1, z1), v(x1, y1, z0), v(x0, y1, z0)); quad(mut m, v(x0, y0, z0), v(x1, y0, z0), v(x1, y0, z1), v(x0, y0, z1)); side(mut m, x0, y0, y1, z0, z1, -1.0); side(mut m, x1, y0, y1, z0, z1, 1.0)
+}
+/// Sides and top of a building, no front and no back.
+pub fn shell(mut g: bloodshot.Mesh3D, x0: f32, x1: f32, y0: f32, y1: f32, z0: f32, z1: f32) { side(mut g, x0, y0, y1, z0, z1, -1.0); side(mut g, x1, y0, y1, z0, z1, 1.0); quad(mut g, v(x0, y1, z1), v(x1, y1, z1), v(x1, y1, z0), v(x0, y1, z0)) }
+
+/// City dirt: soot that runs down in streaks, black near the pavement and under ledges, pigeon white and dust on what faces up.
+pub fn soot(q: bloodshot.V3, n: bloodshot.V3, y0: f32, a: f32) -> u32 {
+    let s = fuzz(v(q.x * 2.2, q.y * 0.16, q.z * 2.2), 2.1) * 0.5 + 0.5; let f = fuzz(q, 0.55) * 0.5 + 0.5; let low = ramp(y0 + 4.5, y0, q.y)
+    if n.y > 0.7 { ink(0x9A948C, a * (0.25 + 0.4 * f)) } else if n.y < -0.6 { ink(0x0E0C10, mn(0.75, a + 0.25)) } else { ink(0x1D1A20, a * (0.12 + 0.42 * s * s + 0.38 * low + 0.22 * f)) }
+}
+/// What a lit room is made of: 1 lamp light, 2 amber, 3 office tubes, 4 a television, 5 one dim bulb, 6 pink, 0 nobody in.
+pub fn wallof(k: u64) -> str { if k == 1 { "plaster#F0B060+0.95" } else if k == 2 { "plaster#E08A38+0.75" } else if k == 3 { "plaster#C6D8C8+0.85" } else if k == 4 { "plaster#5A86B8+0.55" } else if k == 5 { "plaster#8A5228+0.40" } else if k == 6 { "plaster#D8607A+0.70" } else { "glass#1C232C" } }
+pub fn topof(k: u64) -> str { if k == 1 { "glass#FFD494+2.0" } else if k == 2 { "glass#FFB05A+1.6" } else if k == 3 { "glass#EAF6E6+2.1" } else if k == 4 { "glass#A6CCF0+1.0" } else if k == 5 { "glass#C07838+0.7" } else if k == 6 { "glass#FF9AAE+1.4" } else { "glass#262E38" } }
+/// Which windows are lit. how: 0 none, 1 flats (each its own), 2 offices (whole floors, or one desk at a time), 3 all of them, 4 hotel (warm, half of them), 5 hardly any.
+pub fn lit_of(how: u64, seed: u64, r: u64, c: u64) -> u64 {
+    let a = rnd(seed * 131 + r * 977 + c * 37 + 11); let b = rnd(seed * 71 + r * 389 + c * 101 + 5); let f = rnd(seed * 17 + r * 53 + 3)
+    if how == 0 { 0 } else if how == 1 { if a < 0.52 { 0 } else if b < 0.42 { 1 } else if b < 0.70 { 2 } else if b < 0.84 { 5 } else if b < 0.95 { 4 } else { 6 } }
+    else if how == 2 { if f < 0.36 { if a < 0.90 { 3 } else { 0 } } else if f < 0.48 { if a < 0.75 { 1 } else { 0 } } else if f < 0.66 { if a < 0.30 { if b < 0.6 { 3 } else { 1 } } else { 0 } } else if a < 0.07 { 1 } else { 0 } }
+    else if how == 3 { if b < 0.8 { 1 } else { 2 } } else if how == 4 { if a < 0.42 { 0 } else if b < 0.6 { 1 } else if b < 0.85 { 2 } else { 5 } } else { if a < 0.90 { 0 } else if b < 0.7 { 1 } else { 5 } }
+}
+@derive(Copy)
+pub struct Bays { w: f32, y0: f32 = 0.0, fh: f32 = 3.5, cols: u64 = 6, rows: u64 = 5, ww: f32 = 1.3, sill: f32 = 0.9, wh: f32 = 1.9, deep: f32 = 0.22, how: u64 = 1, seed: u64 = 1, bars: u64 = 1, fine: u64 = 2, ledge: bool = true }
+/// A wall full of openings, laid on at a place. fine: 2 rooms with depth, furniture and curtains, 1 a pane in two tones and a bar, 0 one pane.
+pub fn bays(mut m: Model, mat: str, trim: str, t: bloodshot.Transform3D, g: Bays, dirt: f32) {
+    let a = mesh(); let tr = mesh(); let cw = g.w / g.cols.to_f32(); let d = -g.deep
+    for r in 0..g.rows {
+        let y = g.y0 + r.to_f32() * g.fh; let s = y + g.sill; let h = s + g.wh; let e = y + g.fh
+        if g.fine == 0 { face(mut a, 0.0, y, g.w, s, 0.0); face(mut a, 0.0, h, g.w, e, 0.0) }
+        for c in 0..g.cols {
+            let x = c.to_f32() * cw; let l = x + (cw - g.ww) * 0.5; let k = l + g.ww; let sd = g.seed * 7919 + r * 101 + c * 13
+            if g.fine > 0 { face(mut a, x, y, x + cw, s, 0.0); face(mut a, x, h, x + cw, e, 0.0) }
+            if l > x + 0.001 { face(mut a, x, s, l, h, 0.0); face(mut a, k, s, x + cw, h, 0.0); side(mut a, l, s, h, d, 0.0, 1.0); side(mut a, k, s, h, d, 0.0, -1.0) }
+            quad(mut a, v(l, s, 0.0), v(k, s, 0.0), v(k, s, d), v(l, s, d)); quad(mut a, v(l, h, d), v(k, h, d), v(k, h, 0.0), v(l, h, 0.0))
+            let on_ = lit_of(g.how, g.seed, r, c)
+            if g.fine >= 2 { room(mut m, t, l, s, k, h, d, on_, sd) } else { pane(mut m, t, l, s, k, h, d, on_, g.fine) }
+            if g.bars > 0 && g.fine > 0 {
+                let w = 0.05f32; bx(mut tr, l, s, d, l + w, h, d + 0.06); bx(mut tr, k - w, s, d, k, h, d + 0.06); bx(mut tr, l, h - w, d, k, h, d + 0.06); if g.bars == 1 { bx(mut tr, l, s + g.wh * 0.52, d, k, s + g.wh * 0.52 + w, d + 0.07) } else { for i in 1..g.bars { let q = l + g.ww * i.to_f32() / g.bars.to_f32(); face(mut tr, q - w * 0.5, s, q + w * 0.5, h, d + 0.05) } }
+            }
+            if g.ledge { if g.fine > 0 { led(mut tr, l - 0.10, s - 0.12, 0.0, k + 0.10, s, 0.13) } else { face(mut tr, l - 0.1, s - 0.18, k + 0.1, s, 0.05); quad(mut tr, v(l - 0.1, s, 0.05), v(k + 0.1, s, 0.05), v(k + 0.1, s, 0.0), v(l - 0.1, s, 0.0)) } }
+        }
+    }
+    let y0 = g.y0; putlay(mut m, mat, a, t, |q, n| soot(q, n, 0.0, dirt)); putlay(mut m, trim, tr, t, |q, n| soot(q, n, 0.0, dirt * 0.8))
+}
+pub fn pane(mut m: Model, t: bloodshot.Transform3D, l: f32, s: f32, k: f32, h: f32, z: f32, on_: u64, fine: u64) {
+    if on_ == 0 || fine == 0 { let g = mesh(); face(mut g, l, s, k, h, z); putlay(mut m, if on_ == 0 { wallof(0) } else { topof(on_) }, g, t, |q, n| if on_ == 0 { ink(0x4A4658, 0.5 * rnd((q.x * 3.1 + q.y * 7.7 + 900.0).to_u64())) } else { 0u32 }); return }
+    let y = s + (h - s) * 0.60; let g = mesh(); face(mut g, l, s, k, y, z); putlay(mut m, wallof(on_), g, t, none); let f = mesh(); face(mut f, l, y, k, h, z); putlay(mut m, topof(on_), f, t, none)
+}
+/// A room you can see into: back wall, ceiling, sides, and somebody's things. Dark ones get glass, now and then a blind.
+pub fn room(mut m: Model, t: bloodshot.Transform3D, l: f32, s: f32, k: f32, h: f32, z: f32, on_: u64, sd: u64) {
+    let w = k - l; let r = rnd(sd * 3 + 1); let u = rnd(sd * 5 + 2); let e = rnd(sd * 11 + 7)
+    if on_ == 0 {
+        let g = mesh(); face(mut g, l, s, k, h, z); putlay(mut m, "glass#1C232C", g, t, |q, n| ink(0x5A5470, 0.35 * ramp(s, h, q.y)))
+        if r < 0.38 { let b = mesh(); let y = s + (h - s) * (0.25 + 0.6 * u); face(mut b, l, y, k, h, z + 0.02); putlay(mut m, "fabric#A89C88", b, t, |q, n| ink(0x3A3440, 0.35)) }
+        return
+    }
+    let d = z - 1.5; let b = mesh(); face(mut b, l - 0.35, s - 0.5, k + 0.35, h + 0.12, d); side(mut b, l - 0.35, s - 0.5, h + 0.12, d, z, 1.0); side(mut b, k + 0.35, s - 0.5, h + 0.12, d, z, -1.0); putlay(mut m, wallof(on_), b, t, |q, n| ink(0x3A1C08, 0.15 + 0.3 * ramp(h, s, q.y)))
+    let c = mesh(); let hh = h + 0.12; quad(mut c, v(l - 0.35, hh, d), v(k + 0.35, hh, d), v(k + 0.35, hh, z), v(l - 0.35, hh, z)); putlay(mut m, topof(on_), c, t, none)
+    // things in the room
+    let o = mesh(); let x = l + w * (0.25 + 0.5 * u)
+    if on_ == 3 { let q = mesh(); bx(mut q, l + 0.1, h - 0.10, z - 0.9, k - 0.1, h - 0.03, z - 0.7); putlay(mut m, "glass#F4FFF0+4.0", q, t, none); if r < 0.6 { bx(mut o, l + w * 0.1, s, d + 0.05, l + w * 0.1 + 0.5 + 0.5 * u, s + 0.55 + 0.4 * e, d + 0.4) }; if e < 0.3 { person(mut o, x, s - 0.35, z - 0.7) } }
+    else {
+        if r < 0.45 { let q = mesh(); cone(mut q, v(x, h - 0.62, z - 0.6), v(x, h - 0.42, z - 0.6), 0.24, 0.09, 7u64); putlay(mut m, "fabric#FFD89A+3.2", q, t, none); bx(mut o, x - 0.01, h - 0.42, z - 0.61, x + 0.01, h + 0.1, z - 0.59) }
+        else if r < 0.7 { face(mut o, x - 0.28, s + 0.7, x + 0.22, s + 1.1, d + 0.03) }
+        if e < 0.22 { person(mut o, l + w * 0.6, s - 0.45, z - 0.5) } else if e < 0.5 { bx(mut o, k - 0.35 - 0.5 * u, s - 0.4, d + 0.02, k + 0.2, s + 0.5 + 0.9 * u, d + 0.35) } else if e < 0.62 { plant(mut o, l + w * 0.3, s, z - 0.12, 0.38) }
+    }
+    putlay(mut m, "timber_raw#4A3426", o, t, |q, n| ink(0x120C0C, 0.55))
+    if on_ != 3 && u < 0.72 {
+        let a = 0.14 + 0.20 * r; let q = mesh(); for (x0, x1) in [(l, l + w * a), (k - w * a * (0.7 + 0.6 * e), k)] { let n = 3u64; for i in 0..n { let p0 = x0 + (x1 - x0) * i.to_f32() / 3.0; let p1 = x0 + (x1 - x0) * (i + 1).to_f32() / 3.0; let za = z - 0.05 - 0.05 * (i % 2).to_f32(); let zb = z - 0.05 - 0.05 * ((i + 1) % 2).to_f32(); quad(mut q, v(p0, s, za), v(p1, s, zb), v(p1, h, zb), v(p0, h, za)) } }
+        putlay(mut m, if e < 0.3 { "fabric#D86A48+0.75" } else if e < 0.55 { "fabric#E8C27A+0.95" } else if e < 0.8 { "fabric#7FA08A+0.55" } else { "fabric#C88AA0+0.65" }, q, t, |q, n| 0u32)
+    } else if on_ == 3 && u < 0.35 { let q = mesh(); let y = s + (h - s) * (0.45 + 0.4 * e); let y1 = h; while y1 > y { quad(mut q, v(l, y1 - 0.10, z - 0.02), v(k, y1 - 0.10, z - 0.02), v(k, y1 - 0.02, z - 0.06), v(l, y1 - 0.02, z - 0.06)); y1 -= 0.20 }; putlay(mut m, "paper#E8E2CC+0.55", q, t, none) }
+}
+/// Somebody, as a shape against the light.
+pub fn person(mut o: bloodshot.Mesh3D, x: f32, y: f32, z: f32) { cone(mut o, v(x, y, z), v(x, y + 1.05, z), 0.19, 0.24, 7u64); cone(mut o, v(x, y + 1.05, z), v(x, y + 1.30, z), 0.24, 0.07, 7u64); put(mut o, bloodshot.Mesh3D.icosphere(0.125, 1u32), at(x + 0.02, y + 1.44, z)) }
+pub fn plant(mut o: bloodshot.Mesh3D, x: f32, y: f32, z: f32, h: f32) { cone(mut o, v(x, y, z), v(x, y + h * 0.35, z), h * 0.16, h * 0.22, 6u64); for i in 0..6 { let a = i.to_f32() * 1.05 + x; let d = v(sn(a) * h * 0.45, h * (0.75 + 0.25 * cs(a * 2.3)), cs(a) * h * 0.2); let b = v(x, y + h * 0.3, z); let k = b.add(d.mul(0.55)); let w = v(0.05, 0.02, 0.0); flat3(mut o, b, k.add(w), b.add(d)); flat3(mut o, b, b.add(d), k.sub(w)) } }
+
+/// Only the faces that look at the street: a third of the triangles for letters.
+pub fn facing(g: bloodshot.Mesh3D) -> bloodshot.Mesh3D { let o = mesh(); let i = 0u64; while i + 2 < g.indices.len() { let a = g.indices[i].to_u64(); let b = g.indices[i + 1].to_u64(); let c = g.indices[i + 2].to_u64(); i += 3; if g.normals[a].z > 0.6 && g.normals[b].z > 0.6 { smooth3(mut o, g.positions[a], g.positions[b], g.positions[c], g.normals[a], g.normals[b], g.normals[c]) } }; o }
+pub fn sign(mut m: Model, mat: str, s: str, x: f32, y: f32, z: f32, h: f32) { lay(mut m, mat, moved(facing(text(s, h, 0.02, 0.0)), x, y, z), |q, n| 0u32) }
+/// Letters with sides, for signs you see from an angle.
+pub fn signdeep(mut m: Model, mat: str, s: str, x: f32, y: f32, z: f32, h: f32, d: f32) { lay(mut m, mat, moved(text(s, h, d, 0.0), x, y, z), |q, n| 0u32) }
+
+/// Neon handwriting: each letter is one or two bends of tube, points on a grid 6 wide and 9 high.
+priv fn bent(c: u8) -> str {
+    match c {
+        65u8 => "0006195966 60|0464", 66u8 => "00094968665505|5564615000", 67u8 => "68591907021050 61", 68u8 => "00093967623000", 69u8 => "69090060|0545", 70u8 => "690900|0545", 71u8 => "685919070210506264 34", 72u8 => "0009|6069|0565", 73u8 => "3039", 75u8 => "0009|690460|04", 76u8 => "090060", 77u8 => "0009356960", 78u8 => "00096069", 79u8 => "100207195967625010", 80u8 => "00094968655404", 82u8 => "00094968655404|3460", 83u8 => "685919080615556461501001", 84u8 => "0969|3930", 85u8 => "090210506269", 86u8 => "093069", 87u8 => "0910355069", 89u8 => "093569|3530", 50u8 => "0819596866000060", 52u8 => "490363|4940", _ => "",
+    }
+}
+/// One word in tube, centred on x, standing on y. Returns the mesh so it can be laid twice (tube and halo).
+pub fn neon(s: str, x: f32, y: f32, z: f32, h: f32, r: f32) -> bloodshot.Mesh3D {
+    let g = mesh(); let b = std.bytes.of_str(s); let step = h * 0.88; let x0 = x - step * b.len().to_f32() * 0.5 + h * 0.11
+    for i in 0..b.len() { glyph_tube(mut g, b[i], x0 + step * i.to_f32(), y, z, h, r) }
+    g
+}
+/// The same, one letter under the other.
+pub fn neon_down(s: str, x: f32, ytop: f32, z: f32, h: f32, gap: f32, r: f32) -> bloodshot.Mesh3D { let g = mesh(); let b = std.bytes.of_str(s); for i in 0..b.len() { glyph_tube(mut g, b[i], x - h * 0.33, ytop - (h + gap) * (i + 1).to_f32() + gap, z, h, r) }; g }
+priv fn glyph_tube(mut g: bloodshot.Mesh3D, c: u8, x: f32, y: f32, z: f32, h: f32, r: f32) {
+    let q = std.bytes.of_str(bent(c)); let j = 0u64; let have = false; let last = v(0.0, 0.0, 0.0)
+    while j + 1 < q.len() {
+        if q[j] == 124u8 { have = false; j += 1; continue }; if q[j] == 32u8 { j += 1; continue }
+        let a = v(x + (q[j].to_f32() - 48.0) / 9.0 * h, y + (q[j + 1].to_f32() - 48.0) / 9.0 * h, z); j += 2
+        if have { let d = a.sub(last); if d.length() > 0.001 { let e = d.unit().mul(r * 0.5); g.push_tube(last.sub(e), a.add(e), bloodshot.TubeOptions { r0: r, r1: r, segments: 5, cap: false }) } }; last = a; have = true
+    }
+}
+/// A neon sign on its board, with struts. The board catches the colour.
+pub fn neon_sign(mut m: Model, s: str, x: f32, y: f32, z: f32, h: f32, tube: str, board: str, edge: str) {
+    let w = h * 0.88 * std.bytes.of_str(s).len().to_f32() * 0.5 + h * 0.22; let g = mesh(); bar(mut g, v(x - w, y - h * 0.28, z), v(x + w, y + h * 1.28, z + 0.14), 0.03); lay(mut m, board, g, |q, n| ink(0x0A0810, 0.4 * mn(1.0, ab(q.x - x) / w))); lay(mut m, tube, neon(s, x, y, z + 0.24, h, h * 0.045), none)
+    if edge != "" { let e = mesh(); let a = v(x - w + 0.09, y - h * 0.18, z + 0.20); let b = v(x + w - 0.09, y - h * 0.18, z + 0.20); let c = v(x + w - 0.09, y + h * 1.18, z + 0.20); let d = v(x - w + 0.09, y + h * 1.18, z + 0.20); for (i, j) in [(a, b), (b, c), (c, d), (d, a)] { e.push_tube(i, j, bloodshot.TubeOptions { r0: 0.03, r1: 0.03, segments: 5, cap: false }) }; lay(mut m, edge, e, none) }
+}
+
+/// A timber water tank on legs, with a conical hat.
+pub fn tank(mut m: Model, x: f32, y: f32, z: f32, r: f32, h: f32) {
+    let leg = 1.6f32; let s = mesh(); for (a, b) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] { strut(mut s, v(x + a * r * 0.75, y, z + b * r * 0.75), v(x + a * r * 0.65, y + leg, z + b * r * 0.65), 0.12, 0.12) }; strut(mut s, v(x - r * 0.75, y + 0.1, z + r * 0.72), v(x + r * 0.65, y + leg - 0.1, z + r * 0.68), 0.06, 0.06); strut(mut s, v(x + r * 0.75, y + 0.1, z + r * 0.72), v(x - r * 0.65, y + leg - 0.1, z + r * 0.68), 0.06, 0.06); bar(mut s, v(x - r * 0.9, y + leg, z - r * 0.9), v(x + r * 0.9, y + leg + 0.12, z + r * 0.9), 0.0)
+    let hoop_ = mesh(); for i in 0..4 { let q = y + leg + 0.35 + (h - 0.6) * i.to_f32() / 3.0; hoop_.push_tube(v(x, q, z), v(x, q + 0.06, z), bloodshot.TubeOptions { r0: r * 1.02, r1: r * 1.02, segments: 16, cap: false }) }; put(mut s, hoop_, o0()); lay(mut m, "steel_rust#8A7A70", s, |q, n| ink(0x120E10, 0.35))
+    let t = mesh(); cone(mut t, v(x, y + leg + 0.1, z), v(x, y + leg + h, z), r, r * 0.97, 16u64); lay(mut m, "timber_raw#7A6250", t, |q, n| ink(0x1C1614, 0.35 + 0.35 * fuzz(v(q.x * 4.0, q.y * 0.4, q.z * 4.0), 2.0))); let c = mesh(); cone(mut c, v(x, y + leg + h - 0.05, z), v(x, y + leg + h + r * 0.75, z), r * 1.10, 0.05, 16u64); lay(mut m, "steel_paint#4A4C54", c, |q, n| soot(q, n, y, 0.5))
+}
+/// A mast with rungs, guys and a red lamp.
+pub fn mast(mut m: Model, x: f32, y: f32, z: f32, h: f32, w: f32) {
+    let g = mesh(); let n = (h / (w * 2.2)).to_u64() + 2; for i in 0..3 { let a = i.to_f32() * 2.0944 + 0.5; strut(mut g, v(x + sn(a) * w, y, z + cs(a) * w), v(x + sn(a) * w * 0.25, y + h, z + cs(a) * w * 0.25), w * 0.16, w * 0.16) }
+    for i in 0..n { let t0 = i.to_f32() / n.to_f32(); let t1 = (i + 1).to_f32() / n.to_f32(); let a = i.to_f32() * 2.0944 + 0.5; let b = a + 2.0944; let r0 = w * (1.0 - 0.75 * t0); let r1 = w * (1.0 - 0.75 * t1); strut(mut g, v(x + sn(a) * r0, y + h * t0, z + cs(a) * r0), v(x + sn(b) * r1, y + h * t1, z + cs(b) * r1), w * 0.09, w * 0.09) }
+    lay(mut m, "steel_paint#9A4A40", g, |q, n| ink(0xD8D2CC, if sn((q.y - y) * 1.1) > 0.0 { 0.75 } else { 0.0 })); let l = mesh(); put(mut l, bloodshot.Mesh3D.icosphere(mx(0.22, w * 0.42), 1u32), at(x, y + h + 0.15, z)); put(mut l, bloodshot.Mesh3D.icosphere(mx(0.16, w * 0.30), 1u32), at(x + w * 0.6, y + h * 0.5, z + w * 0.6)); lay(mut m, "glass#FF2A1C+6.0", l, none)
+}
+/// Air handlers, vents, a stair house: what lives on a flat roof between x0 and x1.
+pub fn roofstuff(mut m: Model, x0: f32, x1: f32, y: f32, z: f32, seed: u64) {
+    let w = x1 - x0; let g = mesh(); let a = x0 + w * (0.12 + 0.2 * rnd(seed)); bx(mut g, a, y, z - 1.6, a + 2.6, y + 2.3, z + 0.9); led(mut g, a - 0.12, y + 2.3, z - 1.7, a + 2.72, y + 2.45, z + 1.05); lay(mut m, "plaster#8E8890", g, |q, n| soot(q, n, y - 2.0, 0.6)); let d = mesh(); face(mut d, a + 0.5, y, a + 1.35, y + 1.95, z + 0.92); lay(mut m, "steel_paint#3E5A58", d, |q, n| ink(0x16120E, 0.3)); let l = mesh(); box_c(mut l, v(a + 0.92, y + 2.12, z + 1.0), v(0.28, 0.14, 0.14), 0.0); lay(mut m, "glass#FFC27A+4.0", l, none)
+    let s = mesh(); for i in 0..3 { let x = a + 3.6 + i.to_f32() * w * 0.16; if x > x1 - 0.8 { break }; let hh = 0.8 + 0.6 * rnd(seed * 3 + i); bar(mut s, v(x, y, z - 0.5), v(x + 1.2, y + hh, z + 0.5), 0.04); for k in 0..4 { let q = y + 0.15 + (hh - 0.3) * k.to_f32() / 4.0; face(mut s, x + 0.1, q, x + 1.1, q + 0.05, z + 0.52) } }; cone(mut s, v(x1 - 0.9, y, z), v(x1 - 0.9, y + 1.7, z), 0.16, 0.16, 8u64); cone(mut s, v(x1 - 0.9, y + 1.7, z), v(x1 - 0.9, y + 1.95, z), 0.34, 0.05, 8u64); lay(mut m, "steel_bare#8A8C92", s, |q, n| soot(q, n, y - 1.0, 0.7))
+}

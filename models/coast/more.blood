@@ -1,0 +1,125 @@
+/// What both towns lean on: cheap tubes and sheets, weather, bulbs on wires, lattice, gulls and a cat.
+namespace bloodshot.dbf
+
+pub const PI: f32 = 3.1415927
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+pub fn sq(x: f32) -> f32 { std.f32.sqrt(x) }
+priv fn chan(a: u32, s: u32) -> f32 { ((a >> s) & 255u32).to_f32() }
+/// One coat of dye over another.
+pub fn over(top: u32, under: u32) -> u32 {
+    let a = chan(top, 24u32) / 255.0; let b = chan(under, 24u32) / 255.0; let o = a + b * (1.0 - a); if o < 0.002 { return 0u32 }
+    let c = 0u32; for s in [16u32, 8u32, 0u32] { let k = (chan(top, s) * a + chan(under, s) * b * (1.0 - a)) / o; c = c | (mn(255.0, k).to_u32() << s) }
+    ink(c, o)
+}
+/// Paint by the sea: bleached where the sun gets, grime low down, rust weeping from the fixings.
+pub fn salt(q: bloodshot.V3, n: bloodshot.V3, y0: f32, a: f32) -> u32 {
+    let f = fuzz(q, 2.3) * 0.5 + 0.5; let g = fuzz(v(q.z + 0.3, q.x, q.y), 9.0) * 0.5 + 0.5; let run = fuzz(v(q.x * 7.0 + q.z * 5.0, q.y * 0.5, q.z * 4.0), 1.0)
+    let sun = ink(0xFFF4DCu32, (0.06 + 0.26 * mx(0.0, n.y) + 0.24 * ramp(0.5, 0.95, f)) * a); let low = ramp(y0 + 0.9, y0, q.y)
+    let dirt = ink(0x54452Fu32, (0.62 * low * (0.3 + 0.7 * g) + 0.14 * g + (if n.y < -0.5 { 0.5 } else { 0.0 })) * a)
+    let weep = ink(0x94552Au32, ramp(0.50, 0.95, run) * 0.40 * a * (1.0 - ab(n.y)))
+    over(dirt, over(weep, sun))
+}
+/// Steel at the works: soot, rust that runs, and frost on everything that looks up.
+pub fn frost(q: bloodshot.V3, n: bloodshot.V3, y0: f32, a: f32) -> u32 {
+    let f = fuzz(q, 1.9) * 0.5 + 0.5; let g = fuzz(v(q.z + 0.7, q.x, q.y), 8.0) * 0.5 + 0.5; let run = fuzz(v(q.x * 6.0 + q.z * 5.0, q.y * 0.45, q.z * 4.0), 1.0); let low = ramp(y0 + 1.2, y0, q.y)
+    let ice = ink(0xDCE8F2u32, ramp(0.45, 0.92, n.y) * (0.40 + 0.45 * g)); let rst = ink(if g > 0.55 { 0x9A4E20u32 } else { 0x5E2E16u32 }, (0.12 + 0.62 * ramp(0.15, 0.85, run) + 0.30 * low) * a * (1.0 - 0.6 * ab(n.y))); let soot = ink(0x0E0C0Bu32, (0.22 * f + 0.35 * low * g + (if n.y < -0.5 { 0.55 } else { 0.0 })) * a)
+    over(ice, over(rst, soot))
+}
+/// Brick, concrete and lagging at the works.
+pub fn sooty(q: bloodshot.V3, n: bloodshot.V3, y0: f32, y1: f32, a: f32) -> u32 {
+    let f = fuzz(q, 0.55) * 0.5 + 0.5; let g = fuzz(q, 2.7) * 0.5 + 0.5; let run = fuzz(v(q.x * 2.2 + q.z, q.y * 0.10, q.z * 2.0), 1.0); let t = ramp(y0, y1, q.y)
+    let ice = ink(0xDCE8F2u32, ramp(0.6, 0.95, n.y) * (0.45 + 0.4 * g)); let streak = ink(0x14100Eu32, ramp(0.05, 0.9, run) * (0.25 + 0.5 * t) * a); let base = ink(0x2A1C12u32, (0.45 * (1.0 - ramp(y0, y0 + (y1 - y0) * 0.25, q.y)) + 0.28 * f + 0.15 * g) * a)
+    over(ice, over(streak, base))
+}
+
+// ------------------------------------------------------------------ cheap shapes
+pub fn tb(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32, n: u64) { m.push_tube(a, b, bloodshot.TubeOptions { r0, r1, segments: n, cap: false }) }
+pub fn quad4(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) { flat3(mut m, a, b, c); flat3(mut m, a, c, d) }
+/// A four-cornered face cut into nu by nv so that it takes dye: a to b along the bottom, d to c along the top.
+pub fn patch4(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3, nu: u64, nv: u64) {
+    for j in 0..nv { for i in 0..nu {
+        let u0 = i.to_f32() / nu.to_f32(); let u1 = (i + 1).to_f32() / nu.to_f32(); let v0 = j.to_f32() / nv.to_f32(); let v1 = (j + 1).to_f32() / nv.to_f32()
+        quad4(mut m, a.lerp(b, u0).lerp(d.lerp(c, u0), v0), a.lerp(b, u1).lerp(d.lerp(c, u1), v0), a.lerp(b, u1).lerp(d.lerp(c, u1), v1), a.lerp(b, u0).lerp(d.lerp(c, u0), v1))
+    } }
+}
+/// A building block without a floor: the front in nx by ny, the sides in ny, the back in one.
+pub fn hull(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32, nx: u64, ny: u64) {
+    patch4(mut m, v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, z1), v(x0, y1, z1), nx, ny); patch4(mut m, v(x1, y0, z1), v(x1, y0, z0), v(x1, y1, z0), v(x1, y1, z1), 1u64, ny); patch4(mut m, v(x0, y0, z0), v(x0, y0, z1), v(x0, y1, z1), v(x0, y1, z0), 1u64, ny)
+    quad4(mut m, v(x1, y0, z0), v(x0, y0, z0), v(x0, y1, z0), v(x1, y1, z0)); patch4(mut m, v(x0, y1, z1), v(x1, y1, z1), v(x1, y1, z0), v(x0, y1, z0), nx, 1u64)
+}
+pub fn bx(mut m: bloodshot.Mesh3D, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32, r: f32) { bar(mut m, v(mn(x0, x1), mn(y0, y1), mn(z0, z1)), v(mx(x0, x1), mx(y0, y1), mx(z0, z1)), r) }
+pub fn bulb(mut m: bloodshot.Mesh3D, c: bloodshot.V3, r: f32) { put(mut m, bloodshot.Mesh3D.icosphere(r, 0u32), at(c.x, c.y, c.z)) }
+pub fn speck(mut m: bloodshot.Mesh3D, c: bloodshot.V3, r: f32) { put(mut m, bloodshot.Mesh3D.octahedron(r), at(c.x, c.y, c.z)) }
+/// Turned about Y somewhere else, keeping flat sides flat when there are few of them.
+pub fn turned(mut m: bloodshot.Mesh3D, pts: [bloodshot.Profile3D], n: u32, c: bloodshot.V3, deg: f32) { let g = lathe(pts, n); if n <= 10u32 { g = g.creased_normals(32.0) }; put(mut m, g, turn(v(0.0, 1.0, 0.0), deg, c)) }
+pub const BULBS: [str; 4] = ["glass#FFB648+5", "glass#FF6A48+4.5", "glass#FFE9B4+5.5", "glass#5FE0CC+3.5"]
+pub fn hang(a: bloodshot.V3, b: bloodshot.V3, sag: f32, t: f32) -> bloodshot.V3 { a.lerp(b, t).sub(v(0.0, sag * 4.0 * t * (1.0 - t), 0.0)) }
+/// A wire between two points, hanging, with coloured bulbs under it.
+pub fn swag(mut m: Model, a: bloodshot.V3, b: bloodshot.V3, sag: f32, bulbs: u64, r: f32, wire: f32, from: u64) {
+    let w = mesh(); let k = 8u64; for i in 0..k { tb(mut w, hang(a, b, sag, i.to_f32() / k.to_f32()), hang(a, b, sag, (i + 1).to_f32() / k.to_f32()), wire, wire, 3u64) }
+    lay(mut m, "rubber#202022", w, |q, n| 0u32)
+    for i in 0..bulbs { let q = hang(a, b, sag, (i.to_f32() + 0.5) / bulbs.to_f32()).sub(v(0.0, r * 1.5, 0.0)); let g = mesh(); if r > 0.06 { speck(mut g, q, r) } else { bulb(mut g, q, r) }; lay(mut m, BULBS[(i + from) % 4], g, |q, n| 0u32) }
+}
+/// Flat lattice: two booms and a zigzag between them. `up` is the way from one boom to the other, as long as they are apart.
+pub fn truss(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, up: bloodshot.V3, bays: u64, r: f32, r2: f32, posts: bool) {
+    tb(mut m, a, b, r, r, 4u64); tb(mut m, a.add(up), b.add(up), r, r, 4u64)
+    for i in 0..bays { let p = a.lerp(b, i.to_f32() / bays.to_f32()); let q = a.lerp(b, (i + 1).to_f32() / bays.to_f32()); if i % 2 == 0 { tb(mut m, p, q.add(up), r2, r2, 3u64) } else { tb(mut m, p.add(up), q, r2, r2, 3u64) }; if posts { tb(mut m, p, p.add(up), r2, r2, 3u64); if i + 1 == bays { tb(mut m, q, q.add(up), r2, r2, 3u64) } } }
+}
+/// A lattice mast on four legs, w0 wide at the foot and w1 at the top.
+pub fn mast(mut m: bloodshot.Mesh3D, c: bloodshot.V3, w0: f32, w1: f32, h: f32, bays: u64, r: f32, r2: f32) {
+    let at_ = |i: u64, t: f32| -> bloodshot.V3 { let w = (w0 + (w1 - w0) * t) * 0.5; let k = i % 4; v(c.x + (if k == 0 || k == 3 { -w } else { w }), c.y + h * t, c.z + (if k < 2 { w } else { -w })) }
+    let ts: Vec<f32> = []; for j in 0..(bays + 1) { let t = j.to_f32() / bays.to_f32(); ts.push(t * (1.35 - 0.35 * t)) }
+    for i in 0..4 { tb(mut m, at_(i, 0.0), at_(i, 1.0), r, r * 0.8, 4u64); for j in 0..bays { if i != 2 || j % 2 == 0 { tb(mut m, at_(i, ts[j]), at_(i + 1, ts[j + 1]), r2, r2, 3u64); if i == 0 { tb(mut m, at_(i + 1, ts[j]), at_(i, ts[j + 1]), r2, r2, 3u64) } }; tb(mut m, at_(i, ts[j + 1]), at_(i + 1, ts[j + 1]), r2, r2, 3u64) } }
+}
+/// The outline of an opening with a round head, standing on y.
+pub fn arch(x: f32, y: f32, w: f32, h: f32, n: u64) -> Vec<bloodshot.Point2> { let o: Vec<bloodshot.Point2> = []; o.push(pt(x - w * 0.5, y)); o.push(pt(x + w * 0.5, y)); for i in 0..(n + 1) { let a = PI * i.to_f32() / n.to_f32(); o.push(pt(x + cs(a) * w * 0.5, y + h - w * 0.5 + sn(a) * w * 0.5)) }; o }
+/// A flat shape filled in, facing the street.
+pub fn fill(mut g: bloodshot.Mesh3D, pts: [bloodshot.Point2], z: f32) { let cx = 0.0f32; let cy = 0.0f32; for q in pts { cx += q.x / pts.len.to_f32(); cy += q.y / pts.len.to_f32() }; let n = v(0.0, 0.0, 1.0); for i in 0..pts.len { let a = pts[i]; let b = pts[(i + 1) % pts.len]; smooth3(mut g, v(cx, cy, z), v(a.x, a.y, z), v(b.x, b.y, z), n, n, n) } }
+/// A strip as wide as w round a shape, standing proud by d.
+pub fn rim(mut g: bloodshot.Mesh3D, pts: [bloodshot.Point2], w: f32, z: f32, d: f32) {
+    let o = grown(pts, w); let k = pts.len
+    for i in 0..k { let j = (i + 1) % k; let a = pts[i]; let b = pts[j]; let c = o[j]; let e = o[i]; quad4(mut g, v(a.x, a.y, z + d), v(e.x, e.y, z + d), v(c.x, c.y, z + d), v(b.x, b.y, z + d)); quad4(mut g, v(e.x, e.y, z + d), v(e.x, e.y, z), v(c.x, c.y, z), v(c.x, c.y, z + d)); quad4(mut g, v(a.x, a.y, z), v(a.x, a.y, z + d), v(b.x, b.y, z + d), v(b.x, b.y, z)) }
+}
+/// A hoop in the plane of the street.
+pub fn hoop(mut m: bloodshot.Mesh3D, c: bloodshot.V3, r: f32, t: f32, n: u64, sides: u64) { for i in 0..n { let a = i.to_f32() * 2.0 * PI / n.to_f32(); let b = (i + 1).to_f32() * 2.0 * PI / n.to_f32(); tb(mut m, v(c.x + cs(a) * r, c.y + sn(a) * r, c.z), v(c.x + cs(b) * r, c.y + sn(b) * r, c.z), t, t, sides) } }
+/// The same lying down.
+pub fn ringf(mut m: bloodshot.Mesh3D, c: bloodshot.V3, r: f32, t: f32, n: u64, sides: u64) { for i in 0..n { let a = i.to_f32() * 2.0 * PI / n.to_f32(); let b = (i + 1).to_f32() * 2.0 * PI / n.to_f32(); tb(mut m, v(c.x + cs(a) * r, c.y, c.z + sn(a) * r), v(c.x + cs(b) * r, c.y, c.z + sn(b) * r), t, t, sides) } }
+/// Windows in a grid on a wall facing the street: lit, dimly lit or dark, each its own way.
+pub fn panes(mut m: Model, x0: f32, y0: f32, x1: f32, y1: f32, z: f32, nx: u64, ny: u64, fw: f32, fh: f32, seed: u64, share: f32, mats: [str]) {
+    let w = (x1 - x0) / nx.to_f32(); let h = (y1 - y0) / ny.to_f32()
+    for j in 0..ny { for i in 0..nx { let r = rnd(seed * 131 + j * 37 + i * 7 + 3); let k = if r > share { 0u64 } else { 1 + (rnd(seed * 17 + j * 91 + i * 13) * (mats.len - 1).to_f32() * 0.999).to_u64() }; let g = mesh(); let cx = x0 + w * (i.to_f32() + 0.5); let cy = y0 + h * (j.to_f32() + 0.5); face(mut g, cx - w * fw * 0.5, cy - h * fh * 0.5, cx + w * fw * 0.5, cy + h * fh * 0.5, z); lay(mut m, mats[k], g, |q, n| 0u32) } }
+}
+pub const WARM: [str; 5] = ["glass#2A343C", "glass#FFC98A+1.7", "glass#FFB25E+1.3", "glass#FFE3B4+2.0", "fabric#D98A5A+0.6"]
+pub const SODIUM: [str; 5] = ["glass#1C2024", "glass#FFA24A+1.8", "glass#FF8A30+1.2", "glass#FFC478+2.2", "glass#7A4A22+0.6"]
+
+// ------------------------------------------------------------------ those who live here
+@derive(Copy)
+pub struct Gull { priv k: f32 = 0.0 }
+impl bloodshot.SdfField for Gull { fn dist(f: Gull, q: bloodshot.V3) -> f32 {
+    let b = ell(q, v(0.0, 0.20, 0.0), v(0.17, 0.075, 0.075)); let b = un(b, cap(q, v(0.10, 0.23, 0.0), v(0.165, 0.335, 0.0), 0.05, 0.036), 0.05); let b = un(b, ell(q, v(0.180, 0.350, 0.0), v(0.050, 0.041, 0.040)), 0.02)
+    let b = un(b, cap(q, v(-0.10, 0.21, 0.0), v(-0.29, 0.195, 0.0), 0.045, 0.010), 0.03); let b = un(b, cap(q, v(0.21, 0.345, 0.0), v(0.275, 0.325, 0.0), 0.016, 0.006), 0.01); let l = mn(cap(q, v(0.01, 0.15, 0.03), v(0.02, 0.0, 0.035), 0.010, 0.008), cap(q, v(0.0, 0.15, -0.03), v(0.01, 0.0, -0.035), 0.010, 0.008)); un(b, l, 0.01)
+} }
+/// A herring gull, looking to the right (s = 1) or the left (-1), feet at the point.
+pub fn gull(mut m: Model, c: bloodshot.V3, s: f32, yaw: f32) {
+    let g = mesh(); put(mut g, carve(Gull {}, v(-0.32, -0.02, -0.12), v(0.30, 0.42, 0.12), 0.016, 420u64), turn(v(0.0, 1.0, 0.0), (if s < 0.0 { 180.0 } else { 0.0 }) + yaw, c)); let h = c.y; let a = (yaw + (if s < 0.0 { 180.0 } else { 0.0 })) * PI / 180.0; let ux = cs(a); let uz = -sn(a)
+    lay(mut m, "plaster#F6F3EA", g, |q, n| { let x = (q.x - c.x) * ux + (q.z - c.z) * uz; let y = q.y - h; if y > 0.30 && x > 0.215 { ink(0xE8A020, 1.0) } else if y < 0.13 { ink(0xD88A60, 1.0) } else if x < -0.20 { ink(0x1C1E22, 0.9) } else if y > 0.215 && x < 0.09 { ink(0x8E98A2, 0.95) } else { ink(0x8A8272, 0.1) } })
+}
+@derive(Copy)
+pub struct Cat { priv k: f32 = 0.0 }
+impl bloodshot.SdfField for Cat { fn dist(f: Cat, q: bloodshot.V3) -> f32 {
+    let b = cap(q, v(0.0, 0.10, -0.02), v(0.0, 0.24, 0.03), 0.095, 0.060); let b = un(b, ell(q, v(0.0, 0.345, 0.055), v(0.062, 0.054, 0.056)), 0.03); for s in [-1.0f32, 1.0f32] { b = un(b, cap(q, v(s * 0.036, 0.38, 0.05), v(s * 0.048, 0.425, 0.045), 0.020, 0.004), 0.008); b = un(b, cap(q, v(s * 0.032, 0.20, 0.07), v(s * 0.034, 0.015, 0.085), 0.026, 0.018), 0.015) }
+    let t = [v(0.05, 0.03, -0.08), v(0.15, 0.025, -0.05), v(0.19, 0.025, 0.04), v(0.13, 0.025, 0.10)]; let r = [0.022f32, 0.022, 0.020, 0.014]; un(b, curl(q, t, r, 9u64), 0.012)
+} }
+pub fn cat_(mut m: Model, mat: str, c: bloodshot.V3, yaw: f32) { let g = mesh(); put(mut g, carve(Cat {}, v(-0.14, -0.02, -0.16), v(0.24, 0.46, 0.16), 0.015, 520u64), turn(v(0.0, 1.0, 0.0), yaw, c)); lay(mut m, mat, g, |q, n| ink(0xF4E6CC, if q.y - c.y < 0.22 && n.z > 0.75 { 0.7 } else { 0.0 })) }
+/// Bunting on a line: small flags in turn.
+pub fn flags(mut m: Model, a: bloodshot.V3, b: bloodshot.V3, sag: f32, k: u64) {
+    let c4: [str; 4] = ["fabric#D8604A+0.05", "fabric#F2E6C8+0.05", "fabric#3A9C98+0.05", "fabric#E8B850+0.05"]; let w = mesh(); for i in 0..6 { tb(mut w, hang(a, b, sag, i.to_f32() / 6.0), hang(a, b, sag, (i + 1).to_f32() / 6.0), 0.008, 0.008, 3u64) }; lay(mut m, "fabric#E0D8C4", w, |q, n| 0u32)
+    for i in 0..k { let t = (i.to_f32() + 0.5) / k.to_f32(); let q = hang(a, b, sag, t); let d = b.sub(a).unit().mul(b.sub(a).length() / k.to_f32() * 0.36); let tip = q.sub(v(0.0, 0.24, 0.03 * sn(i.to_f32() * 2.1))); let g = mesh(); flat3(mut g, q.sub(d), tip, q.add(d)); flat3(mut g, q.sub(d), q.add(d), tip); lay(mut m, c4[i % 4], g, |q, n| ink(0x8A7A60, 0.15)) }
+}
+/// A cabbage palm: a stem and a head of swords.
+pub fn palm(mut m: Model, x: f32, y: f32, z: f32, h: f32, seed: u64) {
+    let lean = (rnd(seed) - 0.5) * 0.5; let top = v(x + lean, y + h, z); let t = mesh(); pipe(mut t, [v(x, y - 0.1, z), v(x + lean * 0.3, y + h * 0.5, z), top], 0.13, 0.085, 7u64, 4u64); lay(mut m, "timber_raw#A08A6C", t, |q, n| ink(0x3A2C1C, 0.35 + 0.35 * sn(q.y * 34.0)))
+    let g = mesh(); for i in 0..64 { let e = 1.25 - 2.05 * (i.to_f32() + 0.5) / 64.0; let a = i.to_f32() * 2.39996; let d = v(cs(a) * cs(e), sn(e), sn(a) * cs(e)); let l = 0.75 + 0.35 * rnd(seed + i * 3); let s = d.cross(v(0.0, 1.0, 0.0)).unit().mul(0.045); let o = top.add(d.mul(0.05)); let mid = o.add(d.mul(l * 0.55)); let tip = o.add(d.mul(l)).sub(v(0.0, 0.10 + 0.22 * (1.0 - ab(d.y)), 0.0)); let up = v(d.x * 0.4, 0.9, d.z * 0.4 + 0.25).unit()
+        smooth3(mut g, o.sub(s), mid.add(s), mid.sub(s), up, up, up); smooth3(mut g, o.sub(s), o.add(s), mid.add(s), up, up, up); smooth3(mut g, mid.sub(s), mid.add(s), tip, up, up, up); smooth3(mut g, o.sub(s), mid.sub(s), mid.add(s), up, up, up); smooth3(mut g, o.sub(s), mid.add(s), o.add(s), up, up, up); smooth3(mut g, mid.sub(s), tip, mid.add(s), up, up, up) }
+    lay(mut m, "foliage#B4C48A", g, |q, n| { let r = v(q.x - top.x, q.y - top.y, q.z - top.z); if r.y < -0.25 { ink(0xA88A50, 0.75) } else { ink(0xDDE08C, 0.35 * ramp(0.2, 1.0, r.length())) } })
+}
