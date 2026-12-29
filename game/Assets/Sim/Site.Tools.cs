@@ -243,7 +243,7 @@ namespace DBF.Sim
                 {
                     ref Bond b = ref bonds[e]; if (!b.Alive || b.Y > 3.2f || blocks[b.A].Body != Stand) continue; float d = Abs(b.X - x); if (d < r0 || d >= r1) continue;
                     if ((tick & 7) == 0) Blow(b.X);
-                    bool firm = Slow(ref b) < 1; b.Hp -= f * (b.B < 0 ? 1.25f : 1 - b.Y * .25f) * Rnd(.7f, 1.3f) * (firm ? Loosen(ref b, .07f) : .3f * crane.DamageScale / MathF.Sqrt(Math.Max(.4f, b.Tough))) * (.6f + 1.6f * Math.Max(blocks[b.A].Damage, b.B >= 0 ? blocks[b.B].Damage : 0)); stressLive = loadsChanged = true;
+                    bool firm = Slow(ref b) < 1; b.Hp -= f * (b.B < 0 ? 1.25f : 1 - b.Y * .25f) * Rnd(.7f, 1.3f) * (firm ? Loosen(ref b, .04f) : .3f * crane.DamageScale / MathF.Sqrt(Math.Max(.4f, b.Tough))) * (.6f + 1.6f * Math.Max(blocks[b.A].Damage, b.B >= 0 ? blocks[b.B].Damage : 0)); stressLive = loadsChanged = true;
                     if (!firm) blocks[b.A].Damage = Math.Min(.9f, blocks[b.A].Damage + .05f * f);
                     if (b.Hp < .03f) { if (firm) Grant(.3f * bear[b.A] / bearMax); BreakBond(e); }
                 }
@@ -296,7 +296,7 @@ namespace DBF.Sim
                 float dx = wx[i] - x, dy = wy[i] - y, d = Math.Max(0, MathF.Sqrt(dx * dx + dy * dy) - Math.Min(blocks[i].Hx, blocks[i].Hy)); if (d > r) continue;
                 float f = 1 - d / r, l = Math.Max(.2f, MathF.Sqrt(dx * dx + dy * dy)), push = 9f * f;
                 if (blocks[i].Prop >= 0) { PropKnock(i, 40 * f, 9 * f); if ((blocks[i].Flags & BlockFlags.Gone) != 0) continue; }
-                else if (b != Pile && broken < 26 && (Firm(i) ? Wear(i, 3.6f * f * f * Math.Min(2, crane.DamageScale), out _) : 95 * f * f * crane.DamageScale > BreakCost(i))) { broken++; if (b == Stand && i < n0) Grant(bear[i] / bearMax); float bvx = b == Stand ? 0 : bodies[b].Vx, bvy = b == Stand ? 0 : bodies[b].Vy; Shatter(i, bvx, bvy, 0, wx[i], wy[i], dx / l * push * .8f, dy / l * push * .8f + 1.5f * f); continue; }
+                else if (b != Pile && broken < 26 && (Firm(i) ? Wear(i, 2.4f * f * f * Math.Min(2, crane.DamageScale), out _) : 95 * f * f * crane.DamageScale > BreakCost(i))) { broken++; if (b == Stand && i < n0) Grant(bear[i] / bearMax); float bvx = b == Stand ? 0 : bodies[b].Vx, bvy = b == Stand ? 0 : bodies[b].Vy; Shatter(i, bvx, bvy, 0, wx[i], wy[i], dx / l * push * .8f, dy / l * push * .8f + 1.5f * f); continue; }
                 else if (b == Stand) { if (!Firm(i)) blocks[i].Damage = Math.Min(.95f, blocks[i].Damage + .7f * f); continue; }
                 if (b == Pile) { Unbake(i); b = blocks[i].Body; if (b == Pile) continue; }
                 if (b >= FirstBody) { Wake(b); ref Body o = ref bodies[b]; float m = Math.Min(1, o.InvMass * .8f) * push / Math.Max(1, o.Count * .4f); o.Vx += dx / l * m; o.Vy += dy / l * m + m * .3f; o.W += Rnd(-3, 3) * f * Math.Min(1, o.InvMass); }
@@ -334,7 +334,7 @@ namespace DBF.Sim
                     if (gBond < 0 || !bonds[gBond].Alive || blocks[bonds[gBond].A].Body != Stand) { gCarry = true; gDo = GooseDo.Back; Emit(Ev.Honk, gX, gY, 1, Mat.Prop); break; }
                     if (gTime > .32f)
                     {
-                        gTime = 0; ref Bond b = ref bonds[gBond]; b.Hp -= Slow(ref b) < 1 ? Loosen(ref b, .045f) : .17f / MathF.Sqrt(Math.Max(.35f, b.Tough)); Blow(b.X); if (b.Hp < .05f) Grant(.3f * bear[b.A] / bearMax); stressLive = loadsChanged = true; Emit(Ev.Honk, b.X, b.Y, .25f, blocks[b.A].Mat);
+                        gTime = 0; ref Bond b = ref bonds[gBond]; b.Hp -= Slow(ref b) < 1 ? Loosen(ref b, .03f) : .17f / MathF.Sqrt(Math.Max(.35f, b.Tough)); Blow(b.X); if (b.Hp < .05f) Grant(.3f * bear[b.A] / bearMax); stressLive = loadsChanged = true; Emit(Ev.Honk, b.X, b.Y, .25f, blocks[b.A].Mat);
                         if (b.Hp < .05f) BreakBond(gBond);
                     }
                     break;
