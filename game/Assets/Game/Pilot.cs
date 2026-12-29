@@ -15,7 +15,7 @@ namespace DBF.Game
     /// </summary>
     public sealed class Pilot : MonoBehaviour
     {
-        public static bool On => Autopilot.On; Game g; float t, phase; public float Hour = -1;
+        public static bool On => Autopilot.On; Game g; public float Hour = -1;
         static float F(string[] a, int i, float d) => i < a.Length && float.TryParse(a[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : d;
         static string S(string[] a, int i) => i < a.Length ? a[i] : "";
         static void Say(string s) => Debug.Log("TEST log " + s);
@@ -34,21 +34,16 @@ namespace DBF.Game
             Run("swing", p.Swing); Run("day", a => p.Day()); Run("job", p.Job); Run("town", p.Town); Run("all", p.All); return p;
         }
         IEnumerator ToYard(string[] a) { if (g.Phase == Phase.Title) g.Start_(); yield return null; if (g.Phase == Phase.Shift) g.EndShift(); yield return null; Cards(); if (g.Phase == Phase.Dusk) g.NextShift(); yield return null; Cards(); }
-        IEnumerator Swing(string[] a) { for (float e = 0; e < F(a, 0, 5) && g.Phase == Phase.Shift;) { if (S(a, 1) != "cards") Cards(); Steer(); yield return null; e += Mathf.Min(Time.deltaTime, .1f) * Mathf.Max(1, g.TimeScaleSim); } if (S(a, 1) != "keep") g.PilotDone(); }
+        IEnumerator Swing(string[] a) { for (float e = 0; e < F(a, 0, 5) && g.Phase == Phase.Shift;) { if (S(a, 1) != "cards") Cards(); Steer(); yield return null; e += Mathf.Min(Time.deltaTime, .1f) * Mathf.Max(1, g.TimeScaleSim); } if (S(a, 1) == "keep") g.Hand = null; else g.PilotDone(); }
         IEnumerator Job(string[] a) { int n = g.R.S.JobsDone, d = 0; while (g.R.S.JobsDone == n && d++ < 400 && !g.R.InFinale) yield return Day(); Say("job done " + State()); }
         IEnumerator Town(string[] a) { int n = g.R.S.Town, d = 0; while (g.R.S.Town == n && d++ < 2000 && !g.R.InFinale && g.Phase != Phase.Credits) yield return Day(); Say("town done " + State()); }
         IEnumerator All(string[] a) { int d = 0, last = -1; while (g.Phase != Phase.Credits && !g.R.S.Finished && d++ < 6000) { yield return Day(); if (g.R.S.JobsDone != last) { last = g.R.S.JobsDone; Say("at " + State()); } } if (g.R.S.Finished) Say("CREDITS " + State()); else Debug.LogError("the autopilot is stuck: " + State()); }
         string State() { var s = g.R.S; return $"{g.Phase} town {s.Town} job {g.R.CurrentJob.Id} {s.Today} shifts {s.Shifts} done {s.JobsDone} on time {s.JobsOnTime} money {s.Money:0} down {g.Site.Down:0.00} owned {s.Owned.Count} keepsakes {s.Keepsakes.Count} kept {s.KeptThings.Count} bodies {g.Site.ActiveBodies}"; }
         void Cards() { for (int i = 0; i < 6 && g.Card != null; i++) g.DismissCard(); }
 
-        /// <summary>A decent hand on the lever: rocks in time with the swing, just short of whatever still stands nearest.</summary>
-        void Steer()
-        {
-            var s = g.Site; if (s == null) return; float dt = Mathf.Min(Time.deltaTime, .05f); t += dt; float near = float.MaxValue, y = 1.5f, right = 0; var B = s.Blocks; for (int i = 0; i < s.BlockCount; i++) { ref var k = ref B[i]; if (k.Body < 0 || (k.Flags & (BlockFlags.Gone | BlockFlags.Baked | BlockFlags.Shard | BlockFlags.Loose | BlockFlags.Keep)) != 0) continue; if (!StandingStill(s, i)) continue; s.WorldPose(i, out float x, out float yy, out _); if (yy < .6f) continue; if (x < near) { near = x; y = yy; } right = Mathf.Max(right, x); }
-            if (near > 1e8f) near = 0; s.BallPose(0, out float bx, out float by, out _, out float r); float L = Mathf.Max(1, s.TipY - by), w = Mathf.Sqrt(Tuning.Gravity / L), amp = Mathf.Min(3.4f, 1.2f + L * .16f); phase += dt * w; float mid = near - amp * .55f - r; var i2 = new CraneInput { HasTarget = true, TargetX = mid + Mathf.Sin(phase) * amp, TargetY = Mathf.Clamp(y * .7f + Mathf.Sin(t * .23f) * s.TipY * .22f, 1, s.TipY - 1.5f) };
-            if (s.Crane.CanSlip && Mathf.Sin(t * .5f) > .985f) i2.Action = true; if (s.Crane.Thumper && t % 9 < dt) g.Thump(); if (s.DynamiteLeft > 0 && t % 7 < dt) { i2.PlaceDynamite = true; i2.DynX = near + .2f; i2.DynY = 1; } if (s.Sticks.Count > 0 && t % 11 < dt) g.LightFuse(); g.PilotInput(i2);
-        }
-        static bool StandingStill(ISite s, int i) { int b = s.Blocks[i].Body; return b >= 0 && b < s.Bodies.Length && s.Bodies[b].InvMass == 0; }
+        /// <summary>The practised hand the game was balanced with: finds the wall that holds up most, and stays on it.</summary>
+        void Steer() { var s = g.Site as Site; if (s == null || (g.Hand != null && s == at)) return; at = s; var h = new Hand(true, 1 + g.R.S.Shifts); g.PilotInput(new CraneInput { HasTarget = true, TargetX = s.TipX, TargetY = 2 }); g.Hand = h.Next; }
+        Site at;
 
         IEnumerator Day()
         {

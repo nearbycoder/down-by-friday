@@ -113,7 +113,7 @@ namespace DBF.Game
             if (pilot.Hour >= 0) Hour = pilot.Hour; if (screens.Blocking && !Pilot.On) input.Action = false; float pace = Frozen ? 0 : hitStop > 0 ? .04f : slow; hitStop -= dt; slow = Mathf.MoveTowards(slow, 1, dt * 1.6f); if (!paused || Phase != Phase.Shift) acc += dt * pace * TimeScaleSim; int steps = 0, most = TimeScaleSim > 1 ? 400 : 5;
             while (acc >= Tuning.Dt && steps < most)
             {
-                acc -= Tuning.Dt; steps++; was = now; site.Step(input); view.Stepped(); rules.Tick(Tuning.Dt, site); now = CraneView.Pose.Of(site); if (steps == 1) { input.Thump = input.LightFuse = input.PlaceDynamite = input.SendGoose = false; if (live) { pressThump = pressLight = placeDyn = goose = false; } } Events(live); if (live) Clock(Tuning.Dt);
+                acc -= Tuning.Dt; steps++; was = now; if (Hand != null) { var h = Hand(site); h.Thump |= input.Thump; h.LightFuse |= input.LightFuse; h.Action |= input.Action; if (input.SendGoose) { h.SendGoose = true; h.GooseX = input.GooseX; h.GooseY = input.GooseY; } input = h; } site.Step(input); view.Stepped(); rules.Tick(Tuning.Dt, site); now = CraneView.Pose.Of(site); if (steps == 1) { input.Thump = input.LightFuse = input.PlaceDynamite = input.SendGoose = false; if (live) { pressThump = pressLight = placeDyn = goose = false; } } Events(live); if (live) Clock(Tuning.Dt);
                 if (Phase != Phase.Shift && live) break;
             }
             if (acc > Tuning.Dt * 2) acc = 0; float a = Mathf.Clamp01(acc / Tuning.Dt); if (DynamiteArmed && site.DynamiteLeft <= 0) DynamiteArmed = false; Popup(dt, live); Falls(dt);
@@ -166,7 +166,9 @@ namespace DBF.Game
         }
         public void FinishCredits() { rules.StartOvertime(); LastTally = null; LoadSite(); SetPhase(Phase.Title); SaveNow(); }
         /// <summary>For the autopilot: everything at once, without a hand on the lever.</summary>
-        public void PilotInput(in CraneInput i) { controls.Fake = true; controls.FakeInput = i; } public void PilotDone() { controls.Fake = false; }
+        /// <summary>The autopilot's hand on the lever, asked once for every step of the simulation.</summary>
+        internal System.Func<Site, CraneInput> Hand;
+        public void PilotInput(in CraneInput i) { controls.Fake = true; controls.FakeInput = i; } public void PilotDone() { controls.Fake = false; Hand = null; }
     }
 
     public static class Money
