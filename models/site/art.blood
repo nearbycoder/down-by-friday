@@ -1,0 +1,50 @@
+/// Printed and painted things: flat shapes in many inks on one sheet, laid in a plane, then curled, torn and stuck where they belong. And bricks.
+namespace bloodshot.dbf
+
+pub const PAPER: str = "paper#FFFFFF"
+pub const SIGN: str = "enamel#FFFFFF"
+pub const WOOD: str = "timber_paint#FFFFFF"
+pub const RAW: str = "timber_raw#FFF2DC"
+pub const DARK: str = "rubber#121110"
+pub fn flat(mut g: bloodshot.Mesh3D, x0: f32, y0: f32, x1: f32, y1: f32, z: f32) { quad(mut g, v(x0, y0, z), v(x1, y0, z), v(x1, y1, z), v(x0, y1, z)) }
+/// One ink on a sheet. In a model called "art" every ink stays a part of its own with a clean colour, for stuck().
+pub fn pr(mut m: Model, mat: str, g: bloodshot.Mesh3D, rgb: u32) { if m.name == "art" { m.dyed("root", mat, g.clone(), |q, n| ink(rgb, 1.0)); return }; lay(mut m, mat, g, |q, n| over(ink(0x6A5238, 0.10 + 0.14 * fuzz(q, 7.0)), ink(rgb, 1.0))) }
+pub fn blot(mut m: Model, mat: str, pts: [(f32, f32)], each: u64, k: f32, x: f32, y: f32, z: f32, rgb: u32) { let q: Vec<bloodshot.Point2> = []; if each > 0 { for a in round_(pts, each) { q.push(pt(a.x * k, a.y * mx(k, -k))) } } else { for (a, b) in pts { q.push(pt(a * k, b * mx(k, -k))) } }; pr(mut m, mat, moved(facing(plate(q.view_of()), Z(), 0.5), x, y, z - 0.005), rgb) }
+pub fn line_of(mut m: Model, mat: str, s: str, h: f32, x: f32, y: f32, z: f32, rgb: u32) { pr(mut m, mat, words(s, h, x, y, z), rgb) }
+/// A goose seen from the side, 1 high, looking left; k < 0 turns her round.
+pub fn goose_flat(mut m: Model, mat: str, k: f32, x: f32, y: f32, z: f32, body: u32, bill: u32) {
+    blot(mut m, mat, [(-0.10, 0.17), (0.16, 0.13), (0.42, 0.22), (0.66, 0.44), (0.40, 0.46), (0.18, 0.50), (-0.02, 0.52), (-0.13, 0.62), (-0.14, 0.78), (-0.15, 0.93), (-0.25, 1.0), (-0.35, 0.94), (-0.36, 0.86), (-0.29, 0.80), (-0.27, 0.66), (-0.33, 0.48), (-0.28, 0.28)], 3, k, x, y, z, body)
+    blot(mut m, mat, [(-0.345, 0.94), (-0.52, 0.865), (-0.50, 0.835), (-0.35, 0.85)], 0, k, x, y, z + 0.0018, bill)
+    for f in [0.02f32, 0.20f32] { blot(mut m, mat, [(f - 0.02, 0.18), (f - 0.02, 0.04), (f - 0.13, 0.0), (f + 0.05, 0.0), (f + 0.02, 0.18)], 0, k, x, y, z + 0.0018, bill) }
+    blot(mut m, mat, [(-0.265, 0.935), (-0.24, 0.92), (-0.265, 0.905), (-0.29, 0.92)], 0, k, x, y, z + 0.0030, 0x141210)
+}
+/// The sheet hung up: turned a little, wavy, its corners coming away. `lift` is how far they stand out. Double sided so a curl shows its back.
+pub fn stuck(mut m: Model, art: Model, w: f32, h: f32, c: bloodshot.V3, deg: f32, lift: f32) {
+    let fine = 0.11f32; for q in art.parts {
+        if q.dye.len() == 0 { continue }; let rgb = q.dye[0] & 0xFFFFFFu32
+        let b = bend(dice(q.mesh, fine), 50.0, |a| { let u = a.x / w + 0.5; let t = a.y / h + 0.5; let cu = lift * (ramp(0.80, 1.0, u * 0.5 + t * 0.5) + 0.7 * ramp(0.17, 0.0, u * 0.5 + t * 0.5)); let s = if t > 0.5 { 1.0f32 } else { -1.0f32 }; v(a.x - s * cu * 0.45, a.y - s * cu * 0.40, a.z * 2.2 + cu + 0.003 * sn(a.x * 21.0 + a.y * 9.0) + 0.004) })
+        let o = turned_by(b, Z(), deg, c); lay(mut m, q.mat, o, |a, n| over(ink(0x6A5238, 0.12 + 0.16 * fuzz(a, 6.0) + 0.25 * ramp(0.5, 0.95, fuzz(v(a.x * 7.0, a.y * 0.8, 0.0), 1.0))), over(ink(0xF0E6D0, 0.14), ink(rgb, 1.0)))); fine = 0.15
+    }
+}
+/// Brick faces: chamfered on the side one sees, stuck to a mortar bed. x0..x1 along the wall, courses of 75 mm from y0. `keep` says which stay.
+pub fn bricks(mut m: Model, mat: str, x0: f32, x1: f32, y0: f32, rows: u64, z: f32, deep: f32, seed: u64, keep: (f32, f32) -> bool) {
+    for r in 0..rows {
+        let y = y0 + r.to_f32() * 0.075; let head = r % 4 == 3; let step = if head { 0.1125f32 } else { 0.225f32 }; let x = x0 - (if head { 0.056f32 } else if r % 2 == 1 { 0.1125f32 } else { 0.0f32 }); let i = 0u64
+        while x < x1 - 0.02 {
+            let a = mx(x, x0) + 0.005; let b = mn(x + step, x1) - 0.005; let id = seed * 977 + r * 61 + i; i += 1; x += step; if b - a < 0.03 || !keep((a + b) * 0.5, y + 0.0375) { continue }
+            let g = mesh(); let j = jit(id) * 0.004 + (if rnd(id * 3 + 1) > 0.93 { 0.007f32 } else { 0.0f32 }); let w = z + j; let c = 0.006f32; let lo = y + 0.005; let hi = y + 0.070; let back = z - deep
+            let p0 = v(a, lo, back); let p1 = v(b, lo, back); let p2 = v(b, hi, back); let p3 = v(a, hi, back); let q0 = v(a, lo, w - c); let q1 = v(b, lo, w - c); let q2 = v(b, hi, w - c); let q3 = v(a, hi, w - c); let f0 = v(a + c, lo + c, w); let f1 = v(b - c, lo + c, w); let f2 = v(b - c, hi - c, w); let f3 = v(a + c, hi - c, w)
+            quad(mut g, f0, f1, f2, f3); quad(mut g, q0, q1, f1, f0); quad(mut g, f3, f2, q2, q3); quad(mut g, q0, f0, f3, q3); quad(mut g, f1, q1, q2, f2); quad(mut g, q3, q2, p2, p3); quad(mut g, p0, q0, q3, p3); quad(mut g, q1, p1, p2, q2)
+            lay(mut m, mat, g, |q, n| brick_dye(id, q, n, y0))
+        }
+    }
+}
+/// The colour of one brick: most are red, some burnt blue, some pale; soot and green low down.
+pub fn brick_dye(id: u64, q: bloodshot.V3, n: bloodshot.V3, lo: f32) -> u32 { let r = rnd(id * 13 + 7); let base = if r < 0.14 { 0x4E3238u32 } else if r < 0.30 { 0xC27A52u32 } else if r < 0.55 { 0x8A3E2Au32 } else if r < 0.8 { 0xA8523Au32 } else { 0x974832u32 }; let f = fuzz(q, 5.0) * 0.5 + 0.5; over(ink(0x2A2A1C, 0.50 * ramp(lo + 0.32, lo, q.y) * f), over(ink(0x2A211C, 0.10 + 0.20 * f), ink(base, 0.96))) }
+pub const BRK: str = "plaster#FFFFFF"
+pub const MORTAR: str = "concrete#A8A092"
+/// Loose bricks and halves thrown on a surface.
+pub fn thrown(mut m: Model, n: u64, seed: u64, where_: (u64) -> bloodshot.V3) { for i in 0..n { let s = seed * 131 + i; let g = mesh(); let half = rnd(s * 5 + 2); brick_at(mut g, tumble(s, where_(i)), if half < 0.55 { 1.0 } else { 0.35 + 0.4 * rnd(s + 9) }, 0.007); lay(mut m, BRK, g, |q, k| over(ink(0xCFC4B2, (if rnd(s * 3 + 4) > 0.6 { 0.55f32 } else { 0.16f32 }) * ramp(-0.4, 0.6, fuzz(q, 15.0))), brick_dye(s, q, k, -1.0))) } }
+/// A bent bit of rod or lath.
+pub fn stick(mut g: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, w: f32, h: f32) { let d = dice_strut(a, b, w, h); put(mut g, d, here()) }
+priv fn dice_strut(a: bloodshot.V3, b: bloodshot.V3, w: f32, h: f32) -> bloodshot.Mesh3D { let g = mesh(); strut(mut g, a, b, w, h); g }

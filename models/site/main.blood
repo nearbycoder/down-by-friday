@@ -2,8 +2,50 @@
 namespace bloodshot.dbf
 
 priv fn make(name: str) -> Option<Model> {
+    if name == "cone" { return .Some(cone_()) }
+    if name == "site_sign" { return .Some(site_sign()) }
+    if name == "skip" { return .Some(skip()) }
+    if name == "portaloo" { return .Some(portaloo()) }
+    if name == "bin" { return .Some(bin()) }
+    if name == "postbox" { return .Some(postbox()) }
+    if name == "streetlamp_new" { return .Some(streetlamp_new()) }
+    if name == "bollard_iron" { return .Some(bollard_iron()) }
+    if name == "pallet_empty" { return .Some(pallet_empty()) }
+    if name == "pallet" { return .Some(pallet()) }
+    if name == "barrow" { return .Some(barrow()) }
+    if name == "hivis" { return .Some(hivis()) }
+    if name == "mug" { return .Some(mug()) }
+    if name == "skip_rubble" { return .Some(skip_rubble()) }
+    if name == "rubble_heap" { return .Some(rubble_heap()) }
+    if name == "rubble_heap_b" { return .Some(rubble_heap_b()) }
+    if name == "broken_wall" { return .Some(broken_wall()) }
+    if name == "wall_low" { return .Some(wall_low()) }
+    if name == "kerb_stones" { return .Some(kerb_stones()) }
     if name == "car_saloon" { return .Some(car_saloon()) }
+    if name == "hoarding" { return .Some(hoarding(0)) }
+    if name == "hoarding_b" { return .Some(hoarding(1)) }
+    if name == "hoarding_c" { return .Some(hoarding(2)) }
+    if name == "bollard" { return .Some(bollard_of("bollard", 1.06, 0.045, "iron_cast#C8CED2")) }
+    if name == "car_mini" { return .Some(car_mini()) }
+    if name == "van_halloran" { return .Some(van_halloran()) }
+    if name == "lorry" { return .Some(lorry()) }
+    if name == "bus" { return .Some(bus()) }
+    if name == "tractor" { return .Some(tractor()) }
+    if name == "scaffold" { return .Some(scaffold()) }
+    if name == "railing" { return .Some(railing()) }
+    if name == "bench_street" { return .Some(bench_street()) }
+    if name == "noticeboard" { return .Some(noticeboard()) }
+    if name == "telegraph_pole" { return .Some(telegraph_pole()) }
+    if name == "manhole" { return .Some(manhole()) }
+    if name == "pigeon" { return .Some(pigeon()) }
+    if name == "gull" { return .Some(gull()) }
+    // several in a row, for pictures only: "row:a,b,c"
+    if name.starts_with("row:") {
+        let m = Model { name: "row" }; let x = 0.0f32
+        for n in name[4..name.len()].clone().split(",") { match make(n.clone()) { .Some { value } => { let lo = 9.0f32; let hi = -9.0f32; for q in value.parts { for a in q.mesh.positions { lo = mn(lo, a.x); hi = mx(hi, a.x) } }; place(mut m, value, at(x - lo, 0.0, 0.0)); x += hi - lo + 0.25 }, .None => {} } }
+        return .Some(m)
+    }
     .None
 }
-priv const ALL: [str; 1] = ["car_saloon"]
+priv const ALL: [str; 37] = ["cone", "site_sign", "skip", "portaloo", "bin", "postbox", "streetlamp_new", "bollard_iron", "pallet_empty", "pallet", "barrow", "hivis", "mug", "skip_rubble", "rubble_heap", "rubble_heap_b", "broken_wall", "wall_low", "kerb_stones", "car_saloon", "hoarding", "hoarding_b", "hoarding_c", "bollard", "car_mini", "van_halloran", "lorry", "bus", "tractor", "scaffold", "railing", "bench_street", "noticeboard", "telegraph_pole", "manhole", "pigeon", "gull"]
 pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

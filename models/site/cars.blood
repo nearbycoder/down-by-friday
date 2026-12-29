@@ -11,7 +11,7 @@ pub const TYRE: str = "rubber#232324"
 pub struct Hull { pub k: u32, pub side: Vec<bloodshot.Point2> = [], pub wins: Vec<Vec<bloodshot.Point2>> = [], pub fore: Vec<Vec<bloodshot.Point2>> = [], pub aft: Vec<Vec<bloodshot.Point2>> = [] }
 impl bloodshot.SdfField for Hull {
     fn dist(f: Hull, q: bloodshot.V3) -> f32 {
-        if f.k == 0u32 { saloon_low(f, q) } else if f.k == 1u32 { saloon_top(f, q) } else if f.k == 2u32 { mini_low(f, q) } else if f.k == 3u32 { mini_top(f, q) } else if f.k == 4u32 { van_low(f, q) } else if f.k == 5u32 { van_top(f, q) } else if f.k == 6u32 { lorry_cab(f, q) } else if f.k == 7u32 { lorry_nose(f, q) } else if f.k == 8u32 { lorry_wings(f, q) } else { bus_body(f, q) }
+        if f.k == 0u32 { saloon_low(f, q) } else if f.k == 1u32 { saloon_top(f, q) } else if f.k == 2u32 { mini_low(f, q) } else if f.k == 3u32 { mini_top(f, q) } else if f.k == 4u32 { van_low(f, q) } else if f.k == 5u32 { van_top(f, q) } else if f.k == 6u32 { lorry_cab(f, q) } else if f.k == 7u32 { lorry_nose(f, q) } else if f.k == 8u32 { lorry_wings(f, q) } else if f.k == 9u32 { bus_body(f, q) } else { tractor_hood(f, q) }
     }
 }
 /// How deep the windows are pressed in here.
@@ -40,7 +40,7 @@ priv fn saloon_top(f: Hull, q: bloodshot.V3) -> f32 {
     if az > 0.42 { d += sunk(f.wins, q.x, q.y, 0.016, 0.012) }; if q.x < -0.2 { d += sunk(f.fore, q.z, q.y, 0.014, 0.012) }; if q.x > 0.75 { d += sunk(f.aft, q.z, q.y, 0.014, 0.012) }; d
 }
 /// Panes with a chrome frame round each, laid into the hollows.
-priv fn glaze(mut m: Model, f: Hull, w: Vec<Vec<bloodshot.Point2>>, from: From, pane: str, frame: str, wide: f32) {
+pub fn glaze(mut m: Model, f: Hull, w: Vec<Vec<bloodshot.Point2>>, from: From, pane: str, frame: str, wide: f32) {
     for p in w { bare(mut m, pane, onto(plate(p.view_of()), f, from, 0.12, 0.003)); let g = grown(p.view_of(), wide * 0.35); lay(mut m, frame, onto(line_round(g.view_of(), wide), f, from, 0.10, 0.007), |q, n| ink(0x4A4038, 0.12)) }
 }
 /// A headlamp that looks to -X: bowl, ring and glass.
@@ -53,8 +53,8 @@ pub fn car_saloon() -> Model {
     let top = Hull { k: 1u32, side: round_([(-0.86, 0.94), (-0.76, 1.03), (-0.56, 1.24), (-0.38, 1.40), (-0.20, 1.475), (0.10, 1.515), (0.42, 1.515), (0.70, 1.470), (0.90, 1.380), (1.06, 1.22), (1.22, 1.03), (1.30, 0.94), (0.8, 0.90), (0.0, 0.90), (-0.5, 0.90)], 4u64)
         wins: [hollow([(-0.615, 1.060), (0.185, 1.060), (0.185, 1.395), (-0.255, 1.388)], 0.05), hollow([(0.265, 1.060), (1.005, 1.060), (0.830, 1.330), (0.700, 1.395), (0.265, 1.395)], 0.05)]
         fore: [hollow([(-0.545, 1.075), (0.545, 1.075), (0.470, 1.385), (-0.470, 1.385)], 0.07)], aft: [hollow([(-0.520, 1.080), (0.520, 1.080), (0.430, 1.360), (-0.430, 1.360)], 0.08)] }
-    let ar = SA; lay(mut m, blue, carve(low, v(-2.22, 0.16, -0.90), v(2.22, 1.12, 0.90), 0.030, 3300), |q, n| coach(q, n, ar, 0.735, 0.24, 1.0))
-    lay(mut m, cream, carve(top, v(-1.05, 0.86, -0.80), v(1.45, 1.60, 0.80), 0.022, 2300), |q, n| over(ink(0x6A5A44, 0.10 * (0.5 + 0.5 * fuzz(q, 5.0))), ink(0xF8F0DC, 0.10 * mx(0.0, n.y))))
+    let ar = SA; lay(mut m, blue, carve(low, v(-2.22, 0.16, -0.90), v(2.22, 1.12, 0.90), 0.027, 5000), |q, n| coach(q, n, ar, 0.735, 0.24, 1.0))
+    lay(mut m, cream, carve(top, v(-1.05, 0.86, -0.80), v(1.45, 1.60, 0.80), 0.022, 2300), |q, n| cabin(top, q, n, -0.2, 0.75))
     // the cream flash down the side, chrome above and below it
     let flash = [pt(-1.60, 0.858), pt(-0.6, 0.905), pt(0.6, 0.912), pt(1.6, 0.900), pt(2.02, 0.885), pt(2.035, 0.800), pt(1.60, 0.765), pt(1.10, 0.755), pt(0.90, 0.765), pt(0.2, 0.800), pt(-0.8, 0.838)]
     for s in [From.Front, From.Back] { lay(mut m, cream, onto(plate(flash), low, s, 0.10, 0.0035), |q, n| coach(q, n, ar, 0.0, 0.24, 0.8)); let c = mesh(); put(mut c, onto(line_along([pt(-1.60, 0.858), pt(-0.6, 0.905), pt(0.6, 0.912), pt(1.6, 0.900), pt(2.02, 0.885)], 0.017), low, s, 0.12, 0.009), here()); put(mut c, onto(line_along([pt(-1.60, 0.858), pt(-0.8, 0.838), pt(0.2, 0.800), pt(0.90, 0.765), pt(1.10, 0.755), pt(1.60, 0.765), pt(2.035, 0.800)], 0.017), low, s, 0.12, 0.009), here()); put(mut c, onto(line_along([pt(-0.84, 0.300), pt(0.78, 0.300)], 0.022), low, s, 0.2, 0.008), here()); lay(mut m, CHROME, c, |q, n| ink(0x4A4038, 0.12)) }
