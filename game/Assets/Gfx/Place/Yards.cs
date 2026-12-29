@@ -65,7 +65,7 @@ namespace DBF.Game
         }
         void Show(string model, int s, int k)
         {
-            var b = Models.Get(model).bounds; float room = s == 3 ? 5.6f : s == 5 ? 1.7f : 1.25f; float f = Mathf.Min(room / Mathf.Max(b.size.x, .01f), (s == 0 ? 1.15f : 1.35f) / Mathf.Max(b.size.y, .01f), model.StartsWith("ball") ? .62f : 1); Vector3 at = s switch { 0 => new Vector3(X[0] - 1.75f + k % 3 * 1.75f, k < 3 ? .71f : 2.19f, .55f + (k < 3 ? 0 : .5f)), 3 => new Vector3(X[3] - (b.center.x * f), .5f + k * .62f, .6f), 4 => new Vector3(X[4] - 1.6f + k * 1.15f, 0, -.7f - k % 2 * .5f), 5 => new Vector3(X[5] - 2.4f + k * 1.25f, 0, -1.4f - k % 2 * .4f), _ => new Vector3(X[s] - 1.45f + k % 3 * 1.4f, k < 3 ? .98f : .35f, .35f) }; var o = set.Model(model, at, s == 3 ? 0 : -12 + k * 9, f); if (!o) return; o.transform.SetParent(stock, true); o.transform.position = at + Vector3.up * (-b.min.y * f);
+            var b = Models.Get(model).bounds; float room = s == 3 ? 5.6f : s == 5 ? 1.7f : 1.25f; float f = Mathf.Min(room / Mathf.Max(b.size.x, .01f), (s == 0 ? 1.15f : 1.35f) / Mathf.Max(b.size.y, .01f), model.StartsWith("ball") ? .62f : 1); Vector3 at = s switch { 0 => new Vector3(X[0] - 1.65f + k % 3 * 1.65f, k < 3 ? .68f : 1.58f, .55f + (k < 3 ? 0 : .5f)), 3 => new Vector3(X[3] - (b.center.x * f), .5f + k * .62f, .6f), 4 => new Vector3(X[4] - 1.6f + k * 1.15f, 0, -.7f - k % 2 * .5f), 5 => new Vector3(X[5] - 2.4f + k * 1.25f, 0, -1.4f - k % 2 * .4f), _ => new Vector3(X[s] - 1.45f + k % 3 * 1.4f, k < 3 ? .98f : .35f, .35f) }; var o = set.Model(model, at, s == 3 ? 0 : -12 + k * 9, f); if (!o) return; o.transform.SetParent(stock, true); o.transform.position = at + Vector3.up * (-b.min.y * f);
         }
         public void Tick(float dt, Camera cam)
         {
