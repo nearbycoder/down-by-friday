@@ -1,0 +1,62 @@
+/// A few more things several pieces share: light chain, windows with somebody home, ivy, brickwork that has moved a little.
+namespace bloodshot.dbf
+
+pub const SAFE: str = "steel_paint#C9402E"
+pub const BLUE: str = "steel_paint#2F5C78"
+pub const DUCK: str = "timber_paint#8FB3A6"
+pub const ROPE: str = "fabric#C9AE7C"
+pub const BR: str = "brick_red#FFFFFF"
+pub const ST: str = "stone#EDE6D6"
+pub const IVY: str = "foliage#5E8A3A"
+/// Chain for looking at from a little way off: eight pieces to a link, three sides each.
+pub fn chain_lo(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, pitch: f32, roll: f32) {
+    let d = b.sub(a); let n = mx(1.0, d.length() / pitch + 0.5).to_u64(); let k = link_lo(pitch, pitch * 0.25); let u = d.unit(); let s = if ab(u.y) > 0.9 { X() } else { Y() }; let e0 = u.cross(s).unit(); let f0 = e0.cross(u); let e = e0.mul(cs(roll)).add(f0.mul(sn(roll))); let f = e.cross(u)
+    for i in 0..n { let c = a.add(d.mul((i.to_f32() + 0.5) / n.to_f32())); let (p, q) = if i % 2 == 0 { (e, f) } else { (f, e.mul(-1.0)) }; put(mut m, k, bloodshot.Transform3D { x: p, y: u, z: q, origin: c }) }
+}
+pub fn link_lo(pitch: f32, w: f32) -> bloodshot.Mesh3D { let m = mesh(); let r = pitch * 0.32; let h = pitch * 0.5 + w * 0.5; let q = [v(r, -h + r, 0.0), v(r, h - r, 0.0), v(r * 0.55, h - r * 0.18, 0.0), v(-r * 0.55, h - r * 0.18, 0.0), v(-r, h - r, 0.0), v(-r, -h + r, 0.0), v(-r * 0.55, -h + r * 0.18, 0.0), v(r * 0.55, -h + r * 0.18, 0.0)]; loop_tube(mut m, q, w * 0.5, 3u64); m }
+/// Chain along a curve.
+pub fn chain_on(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], pitch: f32) {
+    let k = link_lo(pitch, pitch * 0.25); let l = 0.0f32; for i in 1..41 { l += along(pts, i.to_f32() / 40.0).sub(along(pts, (i - 1).to_f32() / 40.0)).length() }; let n = mx(1.0, l / pitch + 0.5).to_u64()
+    for i in 0..n { let a = along(pts, i.to_f32() / n.to_f32()); let b = along(pts, (i + 1).to_f32() / n.to_f32()); let u = b.sub(a).unit(); let s = if ab(u.y) > 0.9 { X() } else { Y() }; let e = u.cross(s).unit(); let f = e.cross(u); let (p, q) = if i % 2 == 0 { (e, f) } else { (f, e.mul(-1.0)) }; put(mut m, k, bloodshot.Transform3D { x: p, y: u, z: q, origin: a.add(b).mul(0.5) }) }
+}
+/// A flat strip bent along an arc in the XY plane about c, from angle a0 to a1 (radians, 0 = right, up is half pi), r0..r1 thick, z0..z1 deep.
+pub fn arch(mut m: bloodshot.Mesh3D, c: bloodshot.V3, r0: f32, r1: f32, a0: f32, a1: f32, z0: f32, z1: f32, n: u64) {
+    for i in 0..n { let a = a0 + (a1 - a0) * i.to_f32() / n.to_f32(); let b = a0 + (a1 - a0) * (i + 1).to_f32() / n.to_f32(); let da = v(cs(a), sn(a), 0.0); let db = v(cs(b), sn(b), 0.0); let f = v(0.0, 0.0, 1.0)
+        tri2(mut m, pol(c, da, r1, z0), pol(c, da, r1, z1), pol(c, db, r1, z1), pol(c, db, r1, z0), da, db); tri2(mut m, pol(c, da, r0, z1), pol(c, da, r0, z0), pol(c, db, r0, z0), pol(c, db, r0, z1), da.mul(-1.0), db.mul(-1.0)); tri2(mut m, pol(c, da, r0, z1), pol(c, da, r1, z1), pol(c, db, r1, z1), pol(c, db, r0, z1), f, f)
+    }
+    for (a, s) in [(a0, -1.0f32), (a1, 1.0f32)] { let d = v(cs(a), sn(a), 0.0); let t = v(-sn(a) * s, cs(a) * s, 0.0); tri2(mut m, c.add(d.mul(r0)).add(v(0.0, 0.0, z0)), c.add(d.mul(r1)).add(v(0.0, 0.0, z0)), c.add(d.mul(r1)).add(v(0.0, 0.0, z1)), c.add(d.mul(r0)).add(v(0.0, 0.0, z1)), t, t) }
+}
+priv fn pol(c: bloodshot.V3, d: bloodshot.V3, r: f32, z: f32) -> bloodshot.V3 { c.add(d.mul(r)).add(v(0.0, 0.0, z)) }
+/// Four corners, two of them with one normal and two with the other, turned to face where the normals say.
+pub fn tri2(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3, na: bloodshot.V3, nb: bloodshot.V3) { faced(mut m, a, b, c, na, na, nb); faced(mut m, a, c, d, na, nb, nb) }
+pub fn faced(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, na: bloodshot.V3, nb: bloodshot.V3, nc: bloodshot.V3) { if b.sub(a).cross(c.sub(a)).dot(na.add(nb).add(nc)) >= 0.0 { smooth3(mut m, a, b, c, na, nb, nc) } else { smooth3(mut m, a, c, b, na, nc, nb) } }
+/// A window: glowing pane set back in a reveal, sash bars in front of it, a sill. z is the face of the wall; the wall itself has a hole or a panel behind.
+pub fn window(mut m: Model, x0: f32, y0: f32, x1: f32, y1: f32, z: f32, nx: u64, ny: u64, pane: str, wood: str) {
+    let g = mesh(); face(mut g, x0, y0, x1, y1, z - 0.085); m.plain(pane, g); let f = mesh(); let t = 0.055f32
+    for (a, b, c, d) in [(x0 - 0.01, y0 - 0.01, x0 + t, y1 + 0.01), (x1 - t, y0 - 0.01, x1 + 0.01, y1 + 0.01), (x0, y0 - 0.01, x1, y0 + t), (x0, y1 - t, x1, y1 + 0.01)] { bx(mut f, a, b, z - 0.10, c, d, z + 0.012, 0.008) }
+    for i in 1..nx { let x = x0 + (x1 - x0) * i.to_f32() / nx.to_f32(); bx(mut f, x - 0.014, y0, z - 0.075, x + 0.014, y1, z - 0.030, 0.0) }; for i in 1..ny { let y = y0 + (y1 - y0) * i.to_f32() / ny.to_f32(); let h = if i * 2 == ny { 0.024f32 } else { 0.014 }; bx(mut f, x0, y - h, z - 0.075, x1, y + h, z - 0.026, 0.0) }
+    bx(mut f, x0 - 0.09, y0 - 0.075, z - 0.09, x1 + 0.09, y0 - 0.012, z + 0.085, 0.012); m.board(wood, f)
+}
+/// Half a pair of curtains, gathered at y1 and drawn aside: from the edge xe to xm, in front of the pane at z.
+pub fn curtain(mut m: Model, xe: f32, xm: f32, y0: f32, y1: f32, z: f32, tie: f32, mat: str) { let w = xm - xe; let g = sheet(16, 6, false, 80.0, |a0, b| { let a = if w > 0.0 { a0 } else { 1.0 - a0 }; let y = y0 + (y1 - y0) * b; let pinch = 1.0 - tie * std.f32.exp(-(b - 0.38) * (b - 0.38) * 22.0); v(xe + w * a * pinch, y, z + 0.012 * sn(a * 26.0 + b * 1.5) * (0.6 + 0.4 * b)) }); lay(mut m, mat, g, |q, n| ink(0x5A2A18u32, 0.12 + 0.30 * ramp(0.2, -0.9, n.x) + 0.2 * ramp(y0 + 0.3, y0, q.y))) }
+/// Leaves on a wall: each one flat-ish against it, thicker towards the bottom and the left. `there` says how likely a leaf is at a place (0..1).
+pub fn ivy(mut m: Model, x0: f32, x1: f32, y0: f32, y1: f32, z: f32, n: u64, size: f32, seed: u64, there: (f32, f32) -> f32) {
+    let g = mesh(); for i in 0..n { let s = seed * 379 + i * 11; let x = x0 + (x1 - x0) * rnd(s); let y = y0 + (y1 - y0) * rnd(s + 1); let k = there((x - x0) / (x1 - x0), (y - y0) / (y1 - y0)); if rnd(s + 2) > k { continue }
+        let l = size * (0.65 + 0.7 * rnd(s + 3)); let a = -1.57 + (rnd(s + 4) - 0.5) * 2.2; let out = 0.03 + 0.09 * k * rnd(s + 5); let d = v(cs(a), sn(a), 0.35 + 0.3 * rnd(s + 6)).unit(); let ac = d.cross(Z()).unit(); let c = v(x, y, z + out); let nn = v((rnd(s + 7) - 0.5) * 0.9, 0.45 + 0.3 * rnd(s + 8), 0.8).unit()
+        let t = c.add(d.mul(l * 0.62)); let b = c.sub(d.mul(l * 0.38)); let p = c.sub(d.mul(l * 0.10)).add(ac.mul(l * 0.5)); let q = c.sub(d.mul(l * 0.10)).sub(ac.mul(l * 0.5)); let up = c.add(Z().mul(l * 0.10)); for (e, f) in [(t, p), (p, b), (b, q), (q, t)] { faced(mut g, up, e, f, nn, nn, nn) } }
+    lay(mut m, IVY, g, |q, n| { let f = fuzz(q, 5.0); if f > 0.25 { ink(0xB6BE58u32, 0.42 * f) } else { ink(0x142410u32, 0.30 - 0.45 * f) } })
+}
+/// Single bricks standing a little proud of a wall face, so a raking light finds something.
+pub fn proud(mut g: bloodshot.Mesh3D, x0: f32, x1: f32, y0: f32, y1: f32, z: f32, n: u64, seed: u64) { for i in 0..n { let s = seed * 53 + i * 3; let row = (rnd(s) * (y1 - y0 - 0.075) / 0.075).to_u64(); let y = y0 + row.to_f32() * 0.075; let c = (rnd(s + 1) * (x1 - x0 - 0.24) / 0.225).to_u64(); let x = x0 + (if row % 2 == 0 { 0.0 } else { 0.112 }) + c.to_f32() * 0.225; let w = if rnd(s + 2) > 0.6 { 0.103f32 } else { 0.215 }; let h = 0.006 + 0.012 * rnd(s + 2); if x + w > x1 { continue }; bx(mut g, x, y, z - 0.01, x + w, y + 0.065, z + h, 0.0) } }
+/// A course of bricks on edge, tilted by hand.
+pub fn soldier(mut g: bloodshot.Mesh3D, x0: f32, x1: f32, y0: f32, y1: f32, z0: f32, z1: f32, seed: u64) { let n = mx(1.0, (x1 - x0) / 0.076 + 0.5).to_u64(); let w = (x1 - x0) / n.to_f32(); for i in 0..n { let r = rnd(seed + i * 3); bx(mut g, x0 + w * i.to_f32() + 0.004, y0 - 0.006 * r, z0, x0 + w * (i + 1).to_f32() - 0.004, y1 + 0.010 * r, z1 + 0.010 * rnd(seed + i * 5), 0.0) } }
+/// A coil of rope lying on something.
+pub fn coil(mut m: Model, c: bloodshot.V3, r: f32, w: f32, turns: u64) { let g = mesh(); for i in 0..turns { let k = i.to_f32(); hoop(mut g, c.add(v(0.02 * sn(k * 2.1), w * (0.8 + 1.5 * k), 0.02 * cs(k * 1.7))), Y(), r * (1.0 - 0.05 * sn(k * 3.0)), w, 18u64, 5u64) }; lay(mut m, ROPE, g, |q, n| ink(0x4A3820u32, 0.25 + 0.35 * fuzz(q, 40.0) + (if n.y < 0.0 { 0.3 } else { 0.0 }))) }
+/// A mug, a hand's width tall.
+pub fn mug_at(mut m: Model, x: f32, y: f32, z: f32, a: f32, coat: str) { let g = mesh(); turned(mut g, [p(0.0, 0.0), p(0.036, 0.0), p(0.041, 0.006), p(0.042, 0.088), p(0.040, 0.092), p(0.037, 0.088), p(0.036, 0.074), p(0.0, 0.074)], 14u32, v(x, y, z)); let k: Vec<bloodshot.V3> = []; for i in 0..6 { let t = -1.2 + 2.4 * i.to_f32() / 5.0; let r = 0.038 + 0.032 * cs(t); k.push(v(x + cs(a) * r, y + 0.046 + 0.030 * sn(t), z + sn(a) * r)) }; pipe(mut g, k.view_of(), 0.0055, 0.0055, 6u64, 2u64); lay(mut m, coat, g, |q, n| ink(0x4A2A18u32, if ab(q.x - x) < 0.037 && ab(q.z - z) < 0.037 && n.y > 0.9 && q.y > y + 0.05 { 0.92 } else { 0.10 })) }
+/// Words bent round an arc: the middle of the word at the top.
+pub fn arc_words(s: str, h: f32, deep: f32, c: bloodshot.V3, r: f32) -> bloodshot.Mesh3D {
+    let m = mesh(); let x = -text_width(s) * 0.5 * h
+    for b in std.bytes.of_str(s) { match find(b.to_u64()) { .Some { value } => { let w = LW[value] * h; let a = (x + w * 0.5) / (r + h * 0.4); let g = mesh(); put(mut g, glyph(value, h, deep, 0.0), at(-w * 0.5, 0.0, 0.0)); put(mut m, g, turn(Z(), -a * 57.29578, v(c.x + sn(a) * r, c.y + cs(a) * r, c.z))); x += w }, .None => { x += 0.36 * h } } }
+    m
+}
