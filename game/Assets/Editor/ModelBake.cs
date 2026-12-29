@@ -17,12 +17,12 @@ namespace DBF.EditorTools
     {
         class Part { public int Layer; public float Glow, Through; public uint Tint; public Vector3[] P, N; public uint[] D; public int[] I; public float[] A; }
         static string Src => Path.GetFullPath(Application.dataPath + "/../../models/out"); static string Dst => Application.dataPath + "/Resources/Models/";
-        static string Arg(string n) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
+        static string Arg(string n) { var a = LabServer.Args; int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
         [MenuItem("Down by Friday/Bake models")]
         public static void All()
         {
-            Directory.CreateDirectory(Dst); var want = Arg("-names")?.Split(','); bool force = Array.IndexOf(Environment.GetCommandLineArgs(), "-force") >= 0; int n = 0; long kb = 0;
+            Directory.CreateDirectory(Dst); var want = Arg("-names")?.Split(','); bool force = Array.IndexOf(LabServer.Args, "-force") >= 0; int n = 0; long kb = 0;
             if (!Directory.Exists(Src)) { Debug.Log("BUILD no models in " + Src); return; }
             foreach (var f in Directory.GetFiles(Src, "*.bsm").OrderBy(x => x, StringComparer.Ordinal))
             {

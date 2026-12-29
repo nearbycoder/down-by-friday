@@ -16,7 +16,7 @@ namespace DBF.EditorTools
 {
     public static class PlaceLab
     {
-        static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
+        static string Arg(string n, string d) { var a = LabServer.Args; int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
         static float Num(string s) => float.Parse(s, CultureInfo.InvariantCulture);
         static string Dir => Directory.CreateDirectory(Arg("-out", Path.GetFullPath("shots"))).FullName;
         static readonly byte[] usual = { 0, 2, 0, 5, 6, 2, 0 };

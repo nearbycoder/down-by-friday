@@ -17,7 +17,7 @@ namespace DBF.EditorTools
         [MenuItem("Down by Friday/Pack surfaces")]
         public static void All()
         {
-            Directory.CreateDirectory(Dst); if (!Directory.Exists(Src)) return; bool force = Array.IndexOf(Environment.GetCommandLineArgs(), "-force") >= 0;
+            Directory.CreateDirectory(Dst); if (!Directory.Exists(Src)) return; bool force = Array.IndexOf(LabServer.Args, "-force") >= 0;
             foreach (var (kind, file, srgb, flat) in new[] { ("albedo", "Albedo", true, new Color32(150, 146, 140, 255)), ("normal", "Normal", false, new Color32(128, 128, 255, 255)), ("mask", "Mask", false, new Color32(190, 255, 128, 0)) })
             {
                 string to = Dst + file + ".png"; var files = DBF.Game.Models.Layers.Select(l => $"{Src}/{l}_{kind}.png").ToArray(); var there = files.Where(File.Exists).ToArray(); if (there.Length == 0) continue;

@@ -26,7 +26,7 @@ namespace DBF.EditorTools
 
     public static class UiLab
     {
-        static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
+        static string Arg(string n, string d) { var a = LabServer.Args; int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
 
         public static void Shots()
         {
