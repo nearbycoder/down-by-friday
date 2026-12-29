@@ -16,10 +16,10 @@ sealed class FakeSite : ISite
 
 static class Bot
 {
-    sealed class Player { public string Name; public double Skill, Keep, Think, Read; public string[] Halves; public Station[] Melts; public bool Greedy, Kev; public double AwayHoursPerTown; }
+    sealed class Player { public string Name; public double Skill, Keep, Think, Read; public string[] Halves; public Station[] Melts; public bool Greedy, Kev, Reader; public double AwayHoursPerTown; }
     static readonly Player[] players =
     {
-        new Player { Name = "careful", Skill = 1.0, Keep = 0.92, Think = 26, Read = 6, Greedy = true, Halves = new[] { "bar", "bell", "magnet" }, Melts = new[] { Station.Engine, Station.Ball, Station.Chain, Station.Boom, Station.Crew } },
+        new Player { Name = "careful", Reader = true, Skill = 1.0, Keep = 0.92, Think = 26, Read = 6, Greedy = true, Halves = new[] { "bar", "bell", "magnet" }, Melts = new[] { Station.Engine, Station.Ball, Station.Chain, Station.Boom, Station.Crew } },
         new Player { Name = "sloppy", Skill = 0.62, Keep = 0.55, Think = 16, Read = 3, Greedy = false, Halves = new[] { "bungee", "piano", "furnace" }, Melts = new[] { Station.Ball, Station.Crew, Station.Boom, Station.Engine, Station.Sorting } },
         new Player { Name = "idle", Skill = 0.45, Keep = 0.45, Think = 12, Read = 2, Greedy = false, Kev = true, Halves = new[] { "bungee", "bell", "furnace" }, Melts = new[] { Station.Crew, Station.Sorting, Station.Ball, Station.Chain, Station.Boom }, AwayHoursPerTown = 9 },
     };
@@ -35,17 +35,33 @@ static class Bot
         return p;
     }
 
+    static bool Real; static int seed0 = 3; static double beta = 1, careless = .62;
+#if WITH_SITE
+    static Hand hand;
+    /// One shift on the real simulation, exactly as Game.cs runs it: step, tick, events. Returns the seconds it took.
+    static double RealShift(GameRules g, Site s, Hand h, Player p, Action<double> at)
+    {
+        s.ClearRubble(); s.ClearEvents(); int n = (int)(g.ShiftSeconds * 60), after = 0, i = 0; bool kev = p.Kev && s.Crane.AutoSwing;
+        for (; i < n; i++)
+        {
+            var inp = kev ? new CraneInput { Idle = true } : h.Next(s); s.Step(inp); g.Tick(1 / 60f, s); foreach (var e in s.Events) Num(g.OnEvent(e, s), "earned"); s.ClearEvents(); if (i % 15 == 0) at(i / 60.0);
+            if (s.IsDown && ++after > 150) break;
+        }
+        return i / 60.0 + (s.IsDown ? 0 : 3);
+    }
+#endif
     static Dictionary<string, double> work = new Dictionary<string, double>();
+    static readonly Dictionary<string, double[]> mats = new Dictionary<string, double[]>();
     static double WorkOf(JobDef j) => work.TryGetValue(j.Blueprint, out var w) ? w : 2;
 
     public static int Main2(string[] args)
     {
-        var sw = System.Diagnostics.Stopwatch.StartNew(); bool quiet = args.Contains("-q"); LoadWork(args.Contains("targets")); Checks();
+        var sw = System.Diagnostics.Stopwatch.StartNew(); bool quiet = args.Contains("-q"); Real = args.Contains("real"); string only = args.FirstOrDefault(x => players.Any(q => q.Name == x)); foreach (var x in args) if (x.StartsWith("seed=")) seed0 = int.Parse(x.Substring(5)); LoadWork(args.Contains("targets")); Checks();
         var bought = new HashSet<string>(); var keep = new Dictionary<string, double>();
-        foreach (var p in players) { double m = Play(p, quiet, bought); keep[p.Name] = m; }
-        if (keep["sloppy"] > 360) Fail($"sloppy player takes {keep["sloppy"]:0} minutes, wanted at most 360");
-        if (keep["careful"] < 150 || keep["careful"] > 300) Fail($"careful player takes {keep["careful"]:0} minutes, wanted 150 to 300");
-        foreach (var u in new GameRules().Upgrades) if (!bought.Contains(u.Id)) { if (u.Excludes != "") Fail("either/or half never bought: " + u.Id); else Console.WriteLine("  note: nobody bought " + u.Id); }
+        foreach (var p in players) { if (only != null && p.Name != only) continue; double m = Play(p, quiet, bought); keep[p.Name] = m; }
+        double T(string k) => keep.TryGetValue(k, out var v) ? v : 200; if (T("sloppy") > 360) Fail($"sloppy player takes {T("sloppy"):0} minutes, wanted at most 360");
+        if (T("careful") < 150 || T("careful") > 300) Fail($"careful player takes {T("careful"):0} minutes, wanted 150 to 300");
+        foreach (var u in new GameRules().Upgrades) if (only == null && !bought.Contains(u.Id)) { if (u.Excludes != "") Fail("either/or half never bought: " + u.Id); else Console.WriteLine("  note: nobody bought " + u.Id); }
         Console.WriteLine(); foreach (var k in keep) Console.WriteLine($"{k.Key,-8} {k.Value,6:0} min  ({k.Value / 60:0.0} h)");
         Console.WriteLine(fails.Count == 0 ? $"ALL GOOD in {sw.Elapsed.TotalSeconds:0.0} s" : $"{fails.Count} FAILURES in {sw.Elapsed.TotalSeconds:0.0} s"); return fails.Count == 0 ? 0 : 1;
     }
@@ -57,7 +73,7 @@ static class Bot
         {
             var f = Path.Combine(dir, "calibration.json"); if (!File.Exists(f)) continue;
             using var d = System.Text.Json.JsonDocument.Parse(File.ReadAllText(f)); if (!d.RootElement.TryGetProperty("work", out var w)) continue;
-            foreach (var x in w.EnumerateObject()) work[x.Name] = x.Value.GetDouble(); Console.WriteLine("work from " + Path.GetFileName(f)); return;
+            foreach (var x in w.EnumerateObject()) work[x.Name] = x.Value.GetDouble(); if (d.RootElement.TryGetProperty("beta", out var be)) { beta = be.GetDouble(); careless = d.RootElement.GetProperty("careless").GetDouble(); } if (d.RootElement.TryGetProperty("mats", out var ma)) foreach (var x in ma.EnumerateObject()) mats[x.Name] = x.Value.EnumerateArray().Select(q => q.GetDouble()).ToArray(); Console.WriteLine("work from " + Path.GetFileName(f)); return;
         }
         Console.WriteLine(targets ? "work from the design targets, not from the simulation" : "no calibration.json: using the design targets"); foreach (var j in new GameRules().Jobs) work[j.Blueprint] = Target(j);
     }
@@ -79,25 +95,40 @@ static class Bot
     static double Play(Player p, bool quiet, HashSet<string> boughtEver)
     {
         Console.WriteLine($"\n==== {p.Name} ====");
-        var g = new GameRules(new GameState { Seed = 3 }); var rng = new Random(7); double t = 0, lastNew = 0, worstGap = 0, firstUp = -1, townStart = 0; string worstAt = ""; int told = 0; var dayIds = new Dictionary<string, int>(); int moves = 0, bought = 0, townBuys = 0; long clock = 1_700_000_000; g.Away(clock);
+        var g = new GameRules(new GameState { Seed = seed0 }); var rng = new Random(7); double t = 0, lastNew = 0, worstGap = 0, firstUp = -1, townStart = 0; string worstAt = ""; int told = 0; var dayIds = new Dictionary<string, int>(); int moves = 0, bought = 0, townBuys = 0; long clock = 1_700_000_000; g.Away(clock);
         void New(string what) { double gap = t - lastNew; if (gap > worstGap) { worstGap = gap; worstAt = what + " at " + (t / 60).ToString("0", CultureInfo.InvariantCulture) + " min in town " + g.S.Town; } lastNew = t; }
         void Cards(string moment) { for (int i = 0; i < 3; i++) { var c = g.NextStory(moment); if (c == null) break; t += p.Read; New("card"); told++; } }
-        FakeSite site = null; int guard = 0, silent = 0, silentRun = 0, worstRun = 0, dayNotes = 0; var perTown = new List<string>(); double lastVerb = 0, worstVerb = 0; string verbAt = ""; int broke = 0, visits = 0; var shiftsPer = new Dictionary<string, int>();
+        ISite site = null; int guard = 0, silent = 0, silentRun = 0, worstRun = 0, dayNotes = 0; var perTown = new List<string>(); double lastVerb = 0, worstVerb = 0; string verbAt = ""; int broke = 0, visits = 0; var shiftsPer = new Dictionary<string, int>();
         Cards("title");
         while (!g.FinaleReady && guard++ < 3000)
         {
             var job = g.CurrentJob; string twist = g.Twist; var spec = g.Crane(); Num(spec.BallMass + spec.ChainMin + spec.ChainMax + spec.TipHeight, "crane"); if (spec.ChainMax <= spec.ChainMin || spec.TipHeight - spec.ChainMax < spec.BallRadius * .8) Fail("crane geometry " + job.Id);
-            if (site == null || g.S.JobDown <= 0) { site = new FakeSite(JobBook.More[job.Id].Tonnes) { Kept = rng.NextDouble() < p.Keep + (g.Active("mattress") ? .1 : 0) }; }
+            FakeSite fake = null; if (site == null || g.S.JobDown <= 0)
+            {
+                bool kept = rng.NextDouble() < p.Keep + (g.Active("mattress") ? .1 : 0);
+#if WITH_SITE
+                if (Real) { site = new Site(Blueprints.Build(job.Id, g.S.Seed), spec, g.S.Seed * 31 + job.Index); hand = new Hand(p.Reader, g.S.Seed * 7 + g.S.JobsDone); } else
+#endif
+                site = new FakeSite(JobBook.More[job.Id].Tonnes) { Kept = kept };
+            }
+            fake = site as FakeSite; site.Crane = spec;
             g.BeginShift(); told = 0; if (g.DayNote != "") { t += 2; New("day note"); told++; dayNotes++; dayIds[g.Today.Id] = dayIds.TryGetValue(g.Today.Id, out var dn) ? dn + 1 : 1; } Cards("start"); if (g.S.Today == Day.Overtime) Cards("late");
-            double skill = p.Kev ? Math.Max(p.Skill * .8, g.Crane().AutoSwing ? .25 + .6 * g.Crane().AutoSkill : 0) : p.Skill, share = Power(spec, 0) * skill * g.ShiftSeconds / 66 / WorkOf(job), luck = 0.75 + 0.5 * rng.NextDouble(); share *= luck;
-            double need = Tuning.DownGoal - site.Down, secs = share >= need ? Math.Max(12, g.ShiftSeconds * need / share) + 5 : g.ShiftSeconds + 3, bring = Math.Min(share, 1 - site.Down); int falls = 3 + rng.Next(5); double had = g.S.Money;
-            if (share >= need) bring = Math.Max(bring, Math.Min(1 - site.Down, need + .06));
+            double had = g.S.Money, secs = 0;
+#if WITH_SITE
+            if (Real) secs = RealShift(g, (Site)site, hand, p, x => { if (firstUp < 0 && g.S.Money >= g.Upgrades.Where(g.CanSee).Min(u => g.PriceOf(u))) firstUp = t + x; }); else
+#endif
+            {
+            double skill = p.Kev ? Math.Max(p.Skill * .8, g.Crane().AutoSwing ? .25 + .6 * g.Crane().AutoSkill : 0) : p.Skill, share = Math.Pow(Power(spec, 0), beta) * skill * g.ShiftSeconds / 66 / WorkOf(job), luck = 0.75 + 0.5 * rng.NextDouble(); share *= luck;
+            double need = Tuning.DownGoal - fake.Down;
+            secs = share >= need ? Math.Max(12, g.ShiftSeconds * need / share) + 5 : g.ShiftSeconds + 3; double bring = Math.Min(share, 1 - fake.Down); int falls = 3 + rng.Next(5);
+            if (share >= need) bring = Math.Max(bring, Math.Min(1 - fake.Down, need + .06));
             for (int f = 0; f < falls; f++)
             {
-                double w = bring * (f == falls - 1 ? .4 : .6 / (falls - 1)), m = w * site.Total; site.Falling = (float)m; int bits = 4;
-                for (int q = 0; q < bits; q++) { var e = new SimEvent { Kind = rng.NextDouble() < .6 ? Ev.Release : Ev.Break, Mat = MatFor(job, rng), Mag = (float)(m / bits), Id = 0, Prop = -1 }; double got = g.OnEvent(e, site); Num(got, "earned"); site.Mass += (float)(m / bits); }
-                if (rng.NextDouble() < .5) g.OnEvent(new SimEvent { Kind = Ev.PropBroken, Mag = 1 }, site); site.Falling = 0; if (rng.NextDouble() < .3) g.OnEvent(new SimEvent { Kind = Ev.PipeBurst, Mag = 1 }, site); for (double q = 0; q < Math.Max(3, secs / falls); q += .25) g.Tick(.25f, site);
+                double w = bring * (f == falls - 1 ? .4 : .6 / (falls - 1)), m = w * fake.Total; fake.Falling = (float)m; int bits = 4;
+                for (int q = 0; q < bits; q++) { var e = new SimEvent { Kind = rng.NextDouble() < .6 ? Ev.Release : Ev.Break, Mat = MatFor(job, rng), Mag = (float)(m / bits), Id = 0, Prop = -1 }; double got = g.OnEvent(e, site); Num(got, "earned"); fake.Mass += (float)(m / bits); }
+                if (rng.NextDouble() < .5) g.OnEvent(new SimEvent { Kind = Ev.PropBroken, Mag = 1 }, site); fake.Falling = 0; if (rng.NextDouble() < .3) g.OnEvent(new SimEvent { Kind = Ev.PipeBurst, Mag = 1 }, site); for (double q = 0; q < Math.Max(3, secs / falls); q += .25) g.Tick(.25f, site);
                 double at = t + secs * (f + 1) / falls; if (firstUp < 0) { var cheap = g.Upgrades.Where(g.CanSee).Min(u => g.PriceOf(u)); if (g.S.Money >= cheap) firstUp = at; }
+            }
             }
             var day = g.S.Today; t += secs; g.S.PlaySeconds = t; var tally = g.EndShift(site); Num(tally.Total, "tally"); Num(g.S.Money, "money"); if (Math.Abs(g.S.Money - had - tally.Total) > 1e-3 * Math.Max(1, g.S.Money)) Fail($"tally does not add up on {job.Id}: {g.S.Money - had} against {tally.Total}");
             if (tally.Lines.Sum(l => l.amount) is var sum && Math.Abs(sum - tally.Total) > Math.Max(3, tally.Total * .002)) Fail($"lines do not add up on {job.Id}: {sum} against {tally.Total}");
@@ -126,7 +157,7 @@ static class Bot
         return end;
     }
 
-    static Mat MatFor(JobDef j, Random r) { double x = r.NextDouble(); if (j.Town == 0) return x < .5 ? Mat.Timber : x < .8 ? Mat.Brick : x < .9 ? Mat.Glass : Mat.Tile; if (j.Town == 1) return x < .65 ? Mat.Brick : x < .8 ? Mat.Timber : x < .9 ? Mat.Plaster : Mat.Tile; if (j.Town == 2) return x < .5 ? Mat.Brick : x < .7 ? Mat.Concrete : x < .85 ? Mat.Timber : x < .93 ? Mat.Glass : Mat.Plaster; return x < .55 ? Mat.Concrete : x < .75 ? Mat.Steel : x < .9 ? Mat.Brick : x < .95 ? Mat.Glass : Mat.Stone; }
+    static Mat MatFor(JobDef j, Random r) { double x = r.NextDouble(); if (mats.TryGetValue(j.Id, out var ms)) { for (int i = 0; i < ms.Length; i++) { x -= ms[i]; if (x < 0) return i == (int)Mat.Prop ? Mat.Timber : (Mat)i; } return Mat.Brick; } if (j.Town == 0) return x < .5 ? Mat.Timber : x < .8 ? Mat.Brick : x < .9 ? Mat.Glass : Mat.Tile; if (j.Town == 1) return x < .65 ? Mat.Brick : x < .8 ? Mat.Timber : x < .9 ? Mat.Plaster : Mat.Tile; if (j.Town == 2) return x < .5 ? Mat.Brick : x < .7 ? Mat.Concrete : x < .85 ? Mat.Timber : x < .93 ? Mat.Glass : Mat.Plaster; return x < .55 ? Mat.Concrete : x < .75 ? Mat.Steel : x < .9 ? Mat.Brick : x < .95 ? Mat.Glass : Mat.Stone; }
 
     static UpgradeDef Pick(GameRules g, Player p, Random rng)
     {

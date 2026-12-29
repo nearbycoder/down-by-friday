@@ -62,7 +62,7 @@ namespace DBF.Rules
                 ["melted"] = L(S.Melted.ConvertAll(m => ((int)m).ToString(Inv))),
                 ["town"] = S.Town.ToString(Inv), ["job"] = S.Job.ToString(Inv), ["day"] = ((int)S.Today).ToString(Inv),
                 ["days"] = S.DaysWorked.ToString(Inv), ["jobsDone"] = S.JobsDone.ToString(Inv), ["onTime"] = S.JobsOnTime.ToString(Inv), ["shifts"] = S.Shifts.ToString(Inv),
-                ["jobDown"] = F(S.JobDown), ["site"] = S.SiteSave ?? "", ["seed"] = S.Seed.ToString(Inv), ["twist"] = Twist, ["lastSeen"] = S.LastSeenUtc.ToString(Inv),
+                ["jobDown"] = F(S.JobDown), ["jobShifts"] = S.JobShifts.ToString(Inv), ["site"] = S.SiteSave ?? "", ["seed"] = S.Seed.ToString(Inv), ["twist"] = Twist, ["lastSeen"] = S.LastSeenUtc.ToString(Inv),
                 ["away"] = F(S.AwayMoney), ["awayNote"] = S.AwayNote ?? "", ["finale"] = S.FinalePieces.ToString(Inv), ["finished"] = S.Finished ? "1" : "0",
                 ["overtime"] = S.OvertimeLevel.ToString(Inv), ["seconds"] = F(S.PlaySeconds), ["biggest"] = F(S.BiggestFall), ["last"] = LastJob?.Id ?? ""
             };
@@ -86,7 +86,7 @@ namespace DBF.Rules
                     Owned = list("owned"), Off = list("off"), Keepsakes = list("keepsakes"), KeptThings = list("kept"), StorySeen = list("seen"),
                     Town = whole("town"), Job = whole("job"), Today = (Day)Math.Max(0, Math.Min(5, whole("day"))),
                     DaysWorked = whole("days"), JobsDone = whole("jobsDone"), JobsOnTime = whole("onTime"), Shifts = whole("shifts"),
-                    JobDown = (float)num("jobDown"), SiteSave = g("site"), Seed = whole("seed", 1), LastSeenUtc = long.TryParse(g("lastSeen"), NumberStyles.Integer, Inv, out var ls) ? ls : 0,
+                    JobDown = (float)num("jobDown"), JobShifts = whole("jobShifts", whole("day")), SiteSave = g("site"), Seed = whole("seed", 1), LastSeenUtc = long.TryParse(g("lastSeen"), NumberStyles.Integer, Inv, out var ls) ? ls : 0,
                     AwayMoney = num("away"), AwayNote = g("awayNote"), FinalePieces = whole("finale"), Finished = g("finished") == "1",
                     OvertimeLevel = whole("overtime"), PlaySeconds = num("seconds"), BiggestFall = (float)num("biggest")
                 };
@@ -112,7 +112,7 @@ namespace DBF.Rules
             s.Owned.RemoveAll(id => !byId.ContainsKey(id)); s.Off.RemoveAll(id => !s.Owned.Contains(id));
             s.Town = Math.Max(0, Math.Min(YardTown, s.Town)); s.Job = Math.Max(0, Math.Min(towns[s.Town].Jobs.Length, s.Job));
             if (s.Today < Day.Monday || s.Today > Day.Overtime) s.Today = Day.Monday;
-            s.Shifts = Math.Max(0, s.Shifts); s.DaysWorked = Math.Max(0, s.DaysWorked); s.JobsDone = Math.Max(0, s.JobsDone); s.JobsOnTime = Math.Max(0, s.JobsOnTime);
+            s.JobShifts = Math.Max(0, Math.Min(999, s.JobShifts)); s.Shifts = Math.Max(0, s.Shifts); s.DaysWorked = Math.Max(0, s.DaysWorked); s.JobsDone = Math.Max(0, s.JobsDone); s.JobsOnTime = Math.Max(0, s.JobsOnTime);
             s.FinalePieces = Math.Max(0, Math.Min(FinaleTotal, s.FinalePieces)); s.OvertimeLevel = Math.Max(0, s.OvertimeLevel); s.LastSeenUtc = Math.Max(0, s.LastSeenUtc);
             if (s.Seed == 0) s.Seed = 1;
         }

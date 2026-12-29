@@ -39,6 +39,8 @@ namespace DBF.Rules
             C("dry", "Dry spell. The mortar has gone to biscuit, and it is not only the mortar.", "Cracks run further from every blow."),
         };
 
+        static readonly DayCondition tired = C("tired", "It has had more than a week of us and it is tired. You can hear it. It will not hold out much longer.", "Every blow does more, and less of it has to come down.");
+
         static uint Mix(uint a, uint b) { uint h = a * 2654435761u ^ (b + 0x9E3779B9u); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; return h ^ (h >> 16); }
 
         int dayShift = -1, dayTown = -1, dayJob = -1, dayOwned = -1, dayLevel = -1, daySeed; DayCondition today; string dayText = "", dayHelp = "";
@@ -52,7 +54,7 @@ namespace DBF.Rules
                 // nothing odd on the first two days, on the first morning in a new town, or once there is nothing left to knock down
                 if (S.Shifts < 2 || TownDone || !S.Finished && S.Job == 0 && S.Today == Day.Monday) return null;
                 // one day out of every two, never the same one of the pair each time
-                uint pair = (uint)(S.Shifts / 2), seed = (uint)S.Seed; if ((Mix(seed, pair) & 1) != (uint)(S.Shifts & 1)) return null;
+                uint pair = (uint)(S.Shifts / 2), seed = (uint)S.Seed; if ((Mix(seed, pair) & 1) != (uint)(S.Shifts & 1)) { if (DaysOver > 0) { today = tired; dayText = tired.Text; dayHelp = tired.Help; } return today; }
                 // a shuffled deck: every condition comes round before any comes back
                 int n = DayConditions.Length, round = (int)(pair / (uint)n), at = (int)(pair % (uint)n); var deck = new int[n]; for (int i = 0; i < n; i++) deck[i] = i;
                 for (int i = n - 1; i > 0; i--) { int j = (int)(Mix(seed + 77, (uint)(round * 64 + i)) % (uint)(i + 1)); int q = deck[i]; deck[i] = deck[j]; deck[j] = q; }

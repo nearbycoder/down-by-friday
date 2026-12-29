@@ -266,7 +266,7 @@ namespace DBF.Rules
         public void FinalePlaced()
         {
             if (S.FinalePieces < FinaleTotal) S.FinalePieces++;
-            if (S.FinalePieces >= FinaleTotal && !S.Finished) { S.Finished = true; S.Job = 0; S.Today = Day.Monday; S.JobDown = 0; S.SiteSave = ""; S.MondayTwist = ""; overtimeFor = -1; }
+            if (S.FinalePieces >= FinaleTotal && !S.Finished) { S.Finished = true; S.Job = 0; S.Today = Day.Monday; S.JobDown = 0; S.JobShifts = 0; S.SiteSave = ""; S.MondayTwist = ""; overtimeFor = -1; }
         }
     }
 }

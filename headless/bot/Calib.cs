@@ -1,105 +1,65 @@
 #if WITH_SITE
 // Plays the real simulation with a scripted hand and writes down how fast each building comes down. Feeds calibration.json.
-using System; using System.Collections.Generic; using System.Globalization; using System.IO; using System.Linq; using System.Text; using System.Threading; using System.Threading.Tasks;
+//   calibrate <part file> <ids|town:n|all> [arrive,mid,leave] [threads] [seeds]    one part, kept short on purpose
+//   merge <part files...>                                                         all parts -> calibration.json, with the fit
+using System; using System.Collections.Generic; using System.Globalization; using System.IO; using System.Linq; using System.Text; using System.Threading.Tasks;
 using DBF.Sim; using DBF.Rules;
 static class Calib
 {
-    public sealed class Sample { public string Job = "", Kit = ""; public float Skill, Total, Width, Height, Power; public List<float> Down = new List<float>(); public bool Keep; public double Ms; public float Biggest; public int Blocks; }
+    sealed class Sample { public string Job = "", Kit = ""; public bool Reader; public int Seed; public float Shifts, Tonnes, Biggest; public double Power, Ms; public List<float> Down = new List<float>(); public bool Keep; public double[] Mats; public double First; }
+    const int Days = 8; const float Seconds = 70; static readonly string[] Stages = { "arrive", "mid", "leave" };
 
-    /// A hand on the lever. skill 1 = pumps in time, picks the height; 0.4 = roughly in time, no plan.
-    public sealed class Hand
+    static Sample Run(string id, int town, int stage, bool reader, int seed)
     {
-        readonly float skill; readonly Random rng; float side = -1, aimX, aimY, next, wob;
-        public Hand(float skill, int seed) { this.skill = skill; rng = new Random(seed); }
-        public CraneInput Next(Site s, Blueprint bp, float t)
+        var sw = System.Diagnostics.Stopwatch.StartNew(); var bp = Blueprints.Build(id, 1); float[] lift = { 6, 12, 18, 0, 0, 0, 0, 0 };
+        CraneSpec Crane(int d) { var c = Bot.Kit(town, stage); c.AutoSwing = false; if (id == "meridian") { c.TipHeight += lift[d]; c.ChainMax += lift[d]; } return c; }
+        var s = new Site(bp, Crane(0), seed); var h = new Hand(reader, seed); var r = new Sample { Job = id, Kit = Stages[stage], Reader = reader, Seed = seed, Tonnes = s.TotalMass, Power = Bot.Power(Bot.Kit(town, stage), 0), Mats = new double[(int)Mat.Count], First = -1 };
+        for (int i = 0; i < s.BlockCount; i++) if (s.Blocks[i].Mass > 0 && (s.Blocks[i].Flags & BlockFlags.Keep) == 0) r.Mats[(int)s.Blocks[i].Mat] += s.Blocks[i].Mass; double all = r.Mats.Sum(); for (int i = 0; i < r.Mats.Length; i++) r.Mats[i] /= all;
+        for (int d = 0; d < Days; d++)
         {
-            s.BallPose(0, out float bx, out float by, out _, out float r);
-            float tip = s.TipX, L = Math.Max(1, s.ChainLength), lean = bx - tip;
-            if (t >= next)
-            {
-                next = t + 1.2f; wob = (float)(rng.NextDouble() - .5) * (1 - skill) * 3f;
-                // nearest thing still standing, low first
-                float best = 1e9f; aimX = bp.Width / 2; aimY = 1.6f; float low = 1.3f; var bl = s.Blocks;
-                for (int i = 0; i < s.BlockCount; i++)
-                {
-                    if (bl[i].Body != 0 || bl[i].Prop >= 0 || (bl[i].Flags & (BlockFlags.Gone | BlockFlags.Baked | BlockFlags.Keep)) != 0) continue;
-                    float d = Math.Abs(bl[i].Lx - tip) * .8f + Math.Abs(bl[i].Ly - low - 1) * .5f + (bl[i].Ly < .6f ? 4 : 0) + (bl[i].Mat == Mat.Glass ? 2 : 0);
-                    if (d < best) { best = d; aimX = bl[i].Lx; aimY = bl[i].Ly; }
-                }
-                aimX += wob;
-            }
-            // stand off by a good swing and throw the tip across as the ball passes under
-            float reach = Math.Min(L * .75f, 7f), v = lean;
-            s.BallVelocity(0, out float vx, out _); float rel = vx - s.TipVx; float w = MathF.Sqrt(9.81f / L);
-            float amp = MathF.Sqrt(lean * lean + rel * rel / (w * w));
-            float home = aimX + (aimX > tip ? -1 : 1) * reach * .55f;
-            float push = amp < reach * (0.55f + .6f * skill) ? -Math.Sign(lean + (1 - skill) * .5f * rel / w) * (1.6f + 2.2f * skill) : 0;
-            if (amp < .4f) push = MathF.Sin(t * w) > 0 ? 2.5f : -2.5f;
-            return new CraneInput { HasTarget = true, TargetX = Math.Clamp(home + push, bp.CraneMinX, bp.CraneMaxX), TargetY = Math.Max(r + .35f, Math.Min(aimY, bp.Height)) };
+            if (d > 0) { s.ClearRubble(); s.Crane = Crane(d); } int n = (int)(Seconds * 60), end = -1;
+            for (int i = 0; i < n; i++) { s.Step(h.Next(s)); r.Biggest = Math.Max(r.Biggest, s.FallingMass / s.TotalMass); s.ClearEvents(); if (r.First < 0 && s.Down > .2f) r.First = d * Seconds + i / 60.0; if (s.IsDown) { end = i; break; } }
+            r.Down.Add(s.Down); if (end >= 0) { r.Shifts = d + (end + 1) / (float)n; break; } if (s.Down >= GameRules.NearEnough) { r.Shifts = d + 1; break; }
         }
-    }
-
-    public static Sample Run(string id, CraneSpec c, string kit, float skill, float seconds, int days, int seed = 5, float bond = 1, float safety = 0)
-    {
-        var sw = System.Diagnostics.Stopwatch.StartNew(); var bp = Blueprints.Build(id, 1); bp.BondScale *= bond; if (safety > 0) bp.SafetyFactor = safety; var s = new Site(bp, c, seed); var h = new Hand(skill, seed);
-        var r = new Sample { Job = id, Kit = kit, Skill = skill, Total = s.TotalMass, Width = bp.Width, Height = bp.Height, Blocks = s.BlockCount, Power = c.BallMass };
-        float t = 0;
-        for (int d = 0; d < days; d++)
-        {
-            int n = (int)(seconds * 60), end = -1;
-            for (int i = 0; i < n && sw.Elapsed.TotalSeconds < 5; i++) { var inp = h.Next(s, bp, t); inp.Idle = false; s.Step(inp); t += 1 / 60f; r.Biggest = Math.Max(r.Biggest, s.FallingMass); s.ClearEvents(); if (s.IsDown && end < 0) { end = i; break; } }
-            r.Down.Add(s.IsDown ? d + Math.Max(0.02f, end / (float)n) + 10 : s.Down);
-            if (s.IsDown || sw.Elapsed.TotalSeconds > 5) break; s.ClearRubble();
-        }
+        if (r.Shifts <= 0) r.Shifts = Math.Min(16, Days * .86f / Math.Max(.05f, s.Down));
         r.Keep = s.KeepIntact; r.Ms = sw.Elapsed.TotalMilliseconds; return r;
     }
 
-    public static CraneSpec Kit(int town, bool late, out string name) { name = "T" + town + (late ? "leave" : "arrive"); return Bot.Kit(town, late ? 2 : 0); }
-
-    /// Does it stand if nobody touches it? And what does the first blow do?
+    /// Does it stand if nobody touches it?
     public static void Stand(string[] a)
     {
-        var g = new GameRules(); foreach (var id in a[1].Split(','))
-        {
-            var bp = Blueprints.Build(id, 1); var c = Kit(g.Jobs.First(j => j.Id == id).Town, false, out _); var s = new Site(bp, c, 3); for (int i = 0; i < 1200; i++) { s.Step(new CraneInput()); s.ClearEvents(); }
-            Console.Write($"{id,-11} untouched 20 s: {s.Down:0.000}   blow by blow:"); var h = new Hand(.95f, 3); float t = 0; float hit = 0; float lastDown = 0;
-            for (int i = 0; i < 1500 && !s.IsDown; i++) { s.Step(h.Next(s, bp, t)); t += 1 / 60f; foreach (var e in s.Events) { if (e.Kind == Ev.Hit) { hit = Math.Max(hit, e.Mag); s.BallPose(0, out var x, out var y, out _, out _); if (s.Down > lastDown + .01f || lastDown == 0) { Console.Write($" [{t:0.0}s {e.Mat} mag {e.Mag:0.0} y {y:0.0} down {s.Down:0.00}]"); lastDown = Math.Max(.001f, s.Down); } } } s.ClearEvents(); }
-            Console.WriteLine($" end {t:0.0}s down {s.Down:0.00}");
-        }
-    }
-
-    /// How many shifts each building takes as the blows get softer.
-    public static void Sweep(string[] a)
-    {
-        // each setting is damage/bond/safety
-        var ids = a[1].Split(','); var sets = a[2].Split(',').Select(x => x.Split('/').Select(y => float.Parse(y, CultureInfo.InvariantCulture)).ToArray()).ToArray(); int seeds = 2; var g = new GameRules();
-        var work = new List<(string id, float[] ds, float sk, int seed)>(); foreach (var id in ids) foreach (var d in sets) for (int q = 0; q < seeds; q++) work.Add((id, d, q == 0 ? .95f : .7f, q));
-        var res = new float[work.Count]; var txt = new string[work.Count];
-        Parallel.For(0, work.Count, new ParallelOptions { MaxDegreeOfParallelism = 6 }, i => { var w = work[i]; var c = Kit(g.Jobs.First(j => j.Id == w.id).Town, false, out var n); c.DamageScale *= w.ds[0]; var r = Run(w.id, c, n, w.sk, 70, 5, 11 + w.seed, w.ds[1], w.ds[2]); var l = r.Down[^1]; txt[i] = l >= 10 ? (l - 10).ToString("0.00") : "x" + l.ToString("0.00") + "@" + r.Down.Count; Console.WriteLine($"{w.id,-11} {string.Join("/", w.ds),-12} skill {w.sk:0.00} {txt[i],9}  days {string.Join(" ", r.Down.Select(x => x >= 10 ? "DOWN" : x.ToString("0.00")))}  {r.Ms:0} ms of {r.Blocks}"); });
-        
-    }
-
-    /// Shifts a perfect hand with a machine of power 1 would need: the number the quick model runs on.
-    static double WorkFrom(Sample r, GameRules g)
-    {
-        if (r.Down.Count == 0) return 1; double l = r.Down[^1], days = l >= 10 ? Math.Max(.05, l - 10) : r.Down.Count * .86 / Math.Max(.03, l);
-        for (int i = 0; i < r.Down.Count; i++) if (r.Down[i] < 10 && r.Down[i] >= GameRules.NearEnough) { days = i + 1; break; }
-        return Bot.Power(Kit(g.Jobs.First(j => j.Id == r.Job).Town, false, out _), 0) * (r.Skill > .8f ? 1 : .62) * days / .86;
+        var g = new GameRules(); foreach (var id in a[1].Split(',')) { var bp = Blueprints.Build(id, 1); var s = new Site(bp, Bot.Kit(g.Jobs.First(j => j.Id == id).Town, 0), 3); for (int i = 0; i < 1200; i++) { s.Step(new CraneInput()); s.ClearEvents(); } Console.WriteLine($"{id,-11} untouched 20 s: {s.Down:0.000}"); }
     }
 
     public static void Go(string[] a)
     {
-        var only = a.Length > 1 ? a[1].Split(',') : null; int days = a.Length > 2 ? int.Parse(a[2]) : 5; var work = new List<(string id, int town, bool late, float skill)>(); var g = new GameRules();
-        foreach (var j in g.Jobs) if (only == null || only.Contains(j.Id)) foreach (var late in new[] { false }) foreach (var sk in new[] { .95f, .5f }) work.Add((j.Id, j.Town, late, sk));
-        var res = new Sample[work.Count];
-        Parallel.For(0, work.Count, new ParallelOptions { MaxDegreeOfParallelism = 6 }, i => { var w = work[i]; try { var c = Kit(w.town, w.late, out var n); res[i] = Run(w.id, c, n, w.skill, 70, days); } catch (Exception e) { res[i] = new Sample { Job = w.id, Kit = "ERR " + e.GetType().Name + " " + e.Message.Split('\n')[0] + e.StackTrace.Split('\n')[0] }; } });
-        var b = new StringBuilder("{ \"samples\": [\n");
-        foreach (var r in res)
+        var g = new GameRules(); var ids = a[2] == "all" ? g.Jobs.Select(j => j.Id).ToArray() : a[2].StartsWith("town:") ? g.Jobs.Where(j => j.Town == int.Parse(a[2].Substring(5))).Select(j => j.Id).ToArray() : a[2].Split(',');
+        var stages = (a.Length > 3 ? a[3] : "arrive,mid,leave").Split(','); int threads = a.Length > 4 ? int.Parse(a[4]) : 4, seeds = a.Length > 5 ? int.Parse(a[5]) : 2; var work = new List<(string id, int town, int st, bool r, int seed)>();
+        foreach (var id in ids) foreach (var st in stages) foreach (var r in new[] { true, false }) for (int s = 1; s <= seeds; s++) work.Add((id, g.Jobs.First(j => j.Id == id).Town, Array.IndexOf(Stages, st), r, s));
+        var o = new StringBuilder(); var w0 = System.Diagnostics.Stopwatch.StartNew();
+        Parallel.ForEach(work, new ParallelOptions { MaxDegreeOfParallelism = threads }, w => { var r = Run(w.id, w.town, w.st, w.r, w.seed); string line = FormattableString.Invariant($"{{\"job\":\"{r.Job}\",\"kit\":\"{r.Kit}\",\"hand\":\"{(r.Reader ? "reader" : "careless")}\",\"seed\":{r.Seed},\"shifts\":{r.Shifts:0.00},\"power\":{r.Power:0.00},\"tonnes\":{r.Tonnes:0.0},\"biggest\":{r.Biggest:0.00},\"keep\":{(r.Keep ? "true" : "false")},\"first\":{r.First:0},\"days\":[{string.Join(",", r.Down.Select(d => d.ToString("0.00", CultureInfo.InvariantCulture)))}],\"mats\":[{string.Join(",", r.Mats.Select(d => d.ToString("0.000", CultureInfo.InvariantCulture)))}]}}"); lock (o) o.Append(line).Append('\n'); });
+        File.WriteAllText(a[1], o.ToString()); Console.WriteLine($"{a[2]} {work.Count} runs in {w0.Elapsed.TotalSeconds:0} s -> {a[1]}");
+    }
+
+    /// The fit: shifts = work of the building / (power ^ beta x hand). Least squares on logarithms.
+    public static void Merge(string[] a)
+    {
+        var rows = new List<System.Text.Json.JsonElement>(); foreach (var f in a.Skip(1)) foreach (var l in File.ReadAllLines(f)) if (l.Length > 2) rows.Add(System.Text.Json.JsonDocument.Parse(l).RootElement.Clone());
+        var g = new GameRules(); double Sh(System.Text.Json.JsonElement e) => Math.Max(.05, e.GetProperty("shifts").GetDouble()); string J(System.Text.Json.JsonElement e) => e.GetProperty("job").GetString(); bool Rd(System.Text.Json.JsonElement e) => e.GetProperty("hand").GetString() == "reader"; double Pw(System.Text.Json.JsonElement e) => e.GetProperty("power").GetDouble();
+        double beta = 0, num = 0, den = 0, skill = 0; int sn = 0;
+        foreach (var x in rows.GroupBy(e => J(e) + Rd(e))) { double mp = x.Average(e => Math.Log(Pw(e))), ms = x.Average(e => Math.Log(Sh(e))); foreach (var e in x) { num -= (Math.Log(Pw(e)) - mp) * (Math.Log(Sh(e)) - ms); den += Math.Pow(Math.Log(Pw(e)) - mp, 2); } } beta = Math.Clamp(den > 0 ? num / den : 1, 0, 1.5);
+        foreach (var x in rows.GroupBy(e => J(e) + e.GetProperty("kit").GetString())) { var c = x.Where(e => !Rd(e)).ToList(); var r = x.Where(Rd).ToList(); if (c.Count == 0 || r.Count == 0) continue; skill += c.Average(e => Math.Log(Sh(e))) - r.Average(e => Math.Log(Sh(e))); sn++; } skill = Math.Exp(-skill / Math.Max(1, sn));
+        var b = new StringBuilder("{ \"beta\": ").Append(beta.ToString("0.000", CultureInfo.InvariantCulture)).Append(", \"careless\": ").Append(skill.ToString("0.000", CultureInfo.InvariantCulture)).Append(",\n\"work\": {"); bool first = true; double err = 0; int en = 0;
+        foreach (var j in g.Jobs)
         {
-            Console.WriteLine($"{r.Job,-11}{r.Kit,-9} skill {r.Skill:0.00} mass {r.Total,7:0} t  {r.Width,5:0.0} x {r.Height,5:0.0}  n {r.Blocks,5} fall {r.Biggest,6:0} keep {(r.Keep ? "y" : "n")} {r.Ms,6:0} ms | " + string.Join(" ", r.Down.Select(d => d >= 10 ? "DOWN@" + (d - 10).ToString("0.00") : d.ToString("0.00"))));
-            b.Append(FormattableString.Invariant($"{{\"job\":\"{r.Job}\",\"kit\":\"{r.Kit}\",\"skill\":{r.Skill},\"tonnes\":{r.Total:0.0},\"width\":{r.Width:0.0},\"height\":{r.Height:0.0},\"ball\":{r.Power:0.0},\"keep\":{(r.Keep ? "true" : "false")},\"days\":[{string.Join(",", r.Down.Select(d => d.ToString("0.000", CultureInfo.InvariantCulture)))}]}}")).Append(r == res[^1] ? "\n" : ",\n");
+            var x = rows.Where(e => J(e) == j.Id).ToList(); if (x.Count == 0) { Console.WriteLine("nothing on " + j.Id); continue; } double w = Math.Exp(x.Average(e => Math.Log(Sh(e)) + beta * Math.Log(Pw(e)) + (Rd(e) ? 0 : Math.Log(skill))));
+            foreach (var e in x) { err += Math.Abs(Math.Log(Sh(e)) - Math.Log(w / Math.Pow(Pw(e), beta) / (Rd(e) ? 1 : skill))); en++; }
+            string Col(string kit, bool r) { var q = x.Where(e => Rd(e) == r && e.GetProperty("kit").GetString() == kit).ToList(); return q.Count == 0 ? "  -" : q.Average(Sh).ToString("0.0", CultureInfo.InvariantCulture).PadLeft(4); }
+            Console.WriteLine($"{j.Id,-11} want {Bot.Want[j.Town][j.Index],4:0.0} | reader {Col("arrive", true)} {Col("mid", true)} {Col("leave", true)} | careless {Col("arrive", false)} {Col("mid", false)} {Col("leave", false)} | kept {x.Count(e => e.GetProperty("keep").GetBoolean())}/{x.Count} | biggest {x.Average(e => e.GetProperty("biggest").GetDouble()):0.00} | {x[0].GetProperty("tonnes").GetDouble():0.0} t | work {w:0.00}");
+            b.Append(first ? "" : ", ").Append(FormattableString.Invariant($"\"{j.Id}\": {w:0.000}")); first = false;
         }
-        if (only == null) File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "../../../headless/bot", "calibration.json"), b.Append("],\n\"work\": {").Append(string.Join(", ", res.GroupBy(r => r.Job).Select(x => FormattableString.Invariant($"\"{x.Key}\": {x.Average(r => WorkFrom(r, g)):0.000}")))).Append("} }\n").ToString());
+        b.Append("},\n\"tonnes\": {").Append(string.Join(", ", g.Jobs.Where(j => rows.Any(e => J(e) == j.Id)).Select(j => FormattableString.Invariant($"\"{j.Id}\": {rows.First(e => J(e) == j.Id).GetProperty("tonnes").GetDouble():0.0}")))).Append("},\n\"mats\": {").Append(string.Join(",\n", g.Jobs.Where(j => rows.Any(e => J(e) == j.Id)).Select(j => $"\"{j.Id}\": {rows.First(e => J(e) == j.Id).GetProperty("mats").GetRawText()}"))).Append("},\n\"samples\": [\n").Append(string.Join(",\n", rows.OrderBy(e => { int k = 0; foreach (var j in g.Jobs) { if (j.Id == J(e)) break; k++; } return k; }).Select(e => { string t = e.GetRawText(); int m = t.IndexOf(",\"mats\""); return m < 0 ? t : t.Substring(0, m) + "}"; }))).Append("\n] }\n");
+        Console.WriteLine($"beta {beta:0.00}, careless hand {skill:0.00}, mean error {err / Math.Max(1, en):0.00} (log)"); File.WriteAllText("headless/bot/calibration.json", b.ToString());
     }
 }
 #endif

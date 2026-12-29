@@ -125,7 +125,7 @@ namespace DBF.Rules
                 Flywheel = Active("flywheel2") ? 1f : Active("flywheel") ? (Melted(Station.Engine) ? 0.8f : 0.55f) : Melted(Station.Engine) ? 0.55f : 0f,
                 Dynamite = (Active("dyn3") ? 7 : Active("dyn2") ? 4 : Active("dyn1") ? 2 : 0) + (Twist == "gas" ? 2 : 0),
                 Sweepers = (Active("sweep3") ? 5 : Active("sweep2") ? 3 : Active("sweep1") ? 1 : 0) + (Melted(Station.Crew) ? 1 : 0) + (Twist == "council" ? 2 : 0),
-                DamageScale = (1f + 0.1f * S.Melted.Count) * (Twist == "storm" ? 1.3f : 1f)
+                DamageScale = (1f + 0.1f * S.Melted.Count) * (Twist == "storm" ? 1.3f : 1f) * (1f + 0.2f * DaysOver)
             };
             c.WinchSpeed = 2.2f + (Active("winch2") ? 1.8f : 0f) + (Active("winch3") ? 3.5f : 0f) + (Melted(Station.Chain) ? 2.2f : 0f) + 0.08f * (c.TipHeight - 8f);
             c.Chain = Active("bungee") ? ChainKind.Bungee : Active("bar") ? ChainKind.Bar : ChainKind.Chain;
@@ -301,11 +301,14 @@ namespace DBF.Rules
 
         /// At the end of a day this much is as good as down: Kev does the stumps with a crowbar, so nobody spends a week chasing a doorstep.
         public const float NearEnough = 0.78f;
+        /// Days past the first Friday. A building that has been knocked about for more than a week gets tired: every blow does more and less of it has to come down. Nobody is ever stuck.
+        public int DaysOver => S.Today == Day.Overtime ? Math.Max(0, S.JobShifts - 5) : 0;
+        float Near => Math.Max(0.05f, NearEnough - 0.07f * DaysOver);
 
         public Tally EndShift(ISite site)
         {
             var job = CurrentJob; var t = new Tally(); double v = ValueOf(job);
-            bool down = site != null && (site.IsDown || site.Down >= NearEnough) && !TownDone;
+            bool down = site != null && (site.IsDown || site.Down >= Near) && !TownDone;
             if (site != null) { Flush(site); if (down) { if (fall > 0) EndFall(); comboTotal = site.TotalMass; float b0 = biggest; Flush(site, true); biggest = b0; fall = 0; } }   // what is left standing at that point is swept up with the rest
             if (fall > 0) EndFall();
             for (int i = 0; i < tonnes.Length; i++) t.Tonnes += (float)tonnes[i];
@@ -343,12 +346,12 @@ namespace DBF.Rules
                 double show = v * 0.02 * Math.Min(20, S.Keepsakes.Count); t.Keepsake += show; Earn(show); t.Lines.Add(("The shelf, on show", show));
             }
             t.Total = t.Rubble + t.Combo + t.Sorting + t.OnTime + t.Keep + t.Keepsake + t.Day;
-            S.TonnesEver += t.Tonnes; S.Shifts++; S.DaysWorked++;
+            S.TonnesEver += t.Tonnes; S.Shifts++; S.DaysWorked++; S.JobShifts++;
             if (biggest > S.BiggestFall) S.BiggestFall = biggest;
             lastJobDone = t.JobDone; lastOnTime = t.OnTimeDone;
             if (t.JobDone)
             {
-                LastJob = job; S.Job = S.Finished ? 0 : S.Job + 1; S.Today = Day.Monday; S.JobDown = 0; S.SiteSave = ""; S.MondayTwist = "";
+                LastJob = job; S.Job = S.Finished ? 0 : S.Job + 1; S.Today = Day.Monday; S.JobDown = 0; S.JobShifts = 0; S.SiteSave = ""; S.MondayTwist = "";
             }
             else
             {
@@ -377,14 +380,14 @@ namespace DBF.Rules
         public bool FinaleReady => !S.Finished && S.Town == YardTown && TownDone;
         public bool InFinale => FinaleReady;
         /// After the credits, and again to skip ahead: endless buildings.
-        public void StartOvertime() { S.FinalePieces = Math.Max(S.FinalePieces, FinaleTotal); S.Finished = true; S.OvertimeLevel++; S.Job = 0; S.Today = Day.Monday; S.JobDown = 0; S.SiteSave = ""; S.MondayTwist = ""; BeginShift(); }
+        public void StartOvertime() { S.FinalePieces = Math.Max(S.FinalePieces, FinaleTotal); S.Finished = true; S.OvertimeLevel++; S.Job = 0; S.Today = Day.Monday; S.JobDown = 0; S.JobShifts = 0; S.SiteSave = ""; S.MondayTwist = ""; BeginShift(); }
 
         public void Move(Station melt)
         {
             if (!CanMove) return;
             if (!Melted(melt) && melt < Station.Count) S.Melted.Add(melt);
             double left = S.Money / UpgradeBook.Scale[S.Town];
-            S.Town++; S.Job = 0; S.Today = Day.Monday; S.JobDown = 0; S.SiteSave = ""; S.MondayTwist = "";
+            S.Town++; S.Job = 0; S.Today = Day.Monday; S.JobDown = 0; S.JobShifts = 0; S.SiteSave = ""; S.MondayTwist = "";
             S.Money = UpgradeBook.Round((45 + Math.Min(60, Math.Max(0, left) * 0.5)) * UpgradeBook.Scale[S.Town]); S.MoneyThisTown = 0;
             // The old crane is scrap. Tools ride in the van; the steps go back to this town's head start, whether or not you had bought them.
             foreach (var i in infos)

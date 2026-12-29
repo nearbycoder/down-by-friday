@@ -53,6 +53,7 @@ namespace DBF.Rules
         public int Town; public int Job; public Day Today = Day.Monday;
         public int DaysWorked, JobsDone, JobsOnTime, Shifts;
         public float JobDown;                                  // progress kept between days
+        public int JobShifts;                                  // days already spent on this building
         public string SiteSave = "";                           // base64 of ISite.Save(), mid-week
         public int Seed = 1;
         public List<string> StorySeen = new List<string>();
