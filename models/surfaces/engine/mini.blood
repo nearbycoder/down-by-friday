@@ -1,0 +1,27 @@
+/// The handful of engine types the surface painter and the sky baker use, same names and meaning as in Bloodshot.
+namespace bloodshot
+@derive(Copy)
+pub struct V3 { pub x: f32, pub y: f32, pub z: f32 }
+@inline pub fn v3(x: f32, y: f32, z: f32) -> V3 { V3 { x, y, z } }
+@inline pub fn V3.add(a: V3, b: V3) -> V3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
+@inline pub fn V3.sub(a: V3, b: V3) -> V3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+@inline pub fn V3.mul(a: V3, s: f32) -> V3 { v3(a.x * s, a.y * s, a.z * s) }
+@inline pub fn V3.dot(a: V3, b: V3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+@inline pub fn V3.length(a: V3) -> f32 { std.f32.sqrt(a.x*a.x + a.y*a.y + a.z*a.z) }
+@inline pub fn V3.lerp(a: V3, b: V3, t: f32) -> V3 { v3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t) }
+@inline pub fn clamp01(x: f32) -> f32 { if x > 0.0 { if x < 1.0 { x } else { 1.0 } } else { 0.0 } }
+@derive(Copy) pub struct Rgba2D { pub r: f32 = 0.0, pub g: f32 = 0.0, pub b: f32 = 0.0, pub a: f32 = 1.0 }
+pub struct Color2D { pub w: u32 = 0u32, pub h: u32 = 0u32, pub r: Vec<f32> = [], pub g: Vec<f32> = [], pub b: Vec<f32> = [], pub a: Vec<f32> = [] }
+pub fn Color2D.zeros(w: u32, h: u32) -> Color2D { let n = w.to_u64() * h.to_u64(); Color2D { w, h, r: Vec.filled<f32>(n, 0.0f32), g: Vec.filled<f32>(n, 0.0f32), b: Vec.filled<f32>(n, 0.0f32), a: Vec.filled<f32>(n, 0.0f32) } }
+pub enum Wrap2D { Repeat, Clamp }
+pub struct Field2D { pub w: u32 = 0u32, pub h: u32 = 0u32, pub data: Vec<f32> = [] }
+/// Separable Gaussian that wraps round the tile.
+pub fn Field2D.blur_gaussian(f: Field2D, sigma: f32, wrap: Wrap2D) -> Field2D {
+    let w = f.w.to_u64(); let h = f.h.to_u64(); let r = std.f32.ceil(sigma * 2.6).to_u64(); let k: Vec<f32> = []; let t = 0.0f32
+    for i in 0..r * 2 + 1 { let d = (i.to_f32() - r.to_f32()) / sigma; let x = std.f32.exp(-0.5 * d * d); k.push(x); t += x }
+    let a = Vec.filled<f32>(w * h, 0.0f32); let b = Vec.filled<f32>(w * h, 0.0f32)
+    for y in 0..h { for x in 0..w { let s = 0.0f32; for i in 0..r * 2 + 1 { s += k[i] * f.data[y * w + (x + w * 4 + i - r) % w] }; a[y * w + x] = s / t } }
+    for y in 0..h { for i in 0..r * 2 + 1 { let q = ((y + h * 4 + i - r) % h) * w; let m = k[i] / t; for x in 0..w { b[y * w + x] += m * a[q + x] } } }
+    Field2D { w: f.w, h: f.h, data: b }
+}
+pub fn clamp_finite(x: f32, lo: f32, hi: f32, other: f32) -> f32 { if !std.f32.is_finite(x) { return other }; if x < lo { lo } else if x > hi { hi } else { x } }

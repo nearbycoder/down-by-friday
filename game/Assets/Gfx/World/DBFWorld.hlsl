@@ -102,6 +102,7 @@ Tex DbfTex(float layer, float2 uv, float2 dx, float2 dy)
 {
     Tex t; float k = kPer[(int)layer]; uv *= k; dx *= k; dy *= k; t.a = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Albedo, sampler_Albedo, uv, layer, dx, dy); t.m = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Mask, sampler_Albedo, uv, layer, dx, dy); t.n = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Normal, sampler_Albedo, uv, layer, dx, dy).xy*2-1; return t;
 }
+half3 DbfAxis(half3 n) { half3 w = abs(n); w *= w; w *= w; w = saturate(w/(w.x+w.y+w.z)-.04); return w/(w.x+w.y+w.z); }
 bool DbfMetal(float l) { return l > 8.5 && l < 13.5; }
 
 // ---------- everything known about a pixel
@@ -112,14 +113,16 @@ Surf DbfBuild(V i, bool front)
     Surf o = (Surf)0; KitSurf s = (KitSurf)0; s.ws = i.ws; s.v = GetWorldSpaceNormalizeViewDir(i.ws); s.px = i.cs.xy; s.suv = GetNormalizedScreenSpaceUV(i.cs); half3 gn = normalize(i.n)*(front ? 1 : -1), ln = normalize(i.ln)*(front ? 1 : -1); half nk = _LabA.y*(1-_KitOffA.y), nz = _LabA.x*(1-_KitOffA.x), rk = _LabA.z*(1-_KitOffA.z), sss = _LabB.y;
     float4 rest = DP(_Rest), kind = DP(_Kind), glow = DP(_Glow), tint4 = DP(_Tint); half dmg = rest.z; float seed = tint4.w; o.alpha = 1; half3 bend = 0; half through = 0, dye = 0, tearCore = 0; half3 thinCol = 1;
 #if defined(DBF_BLOCK) || defined(DBF_PANEL) || defined(DBF_GLASS)
-    float4 sz = DP(_Size), torn = DP(_Torn), sk = DP(_Skin4); float3 q = float3(i.lp.xy+rest.xy, i.lp.z); int kd = (int)(kind.x+.5);
+    float4 sz = DP(_Size), torn = DP(_Torn), sk = DP(_Skin4); float3 q = float3(i.lp.xy+rest.xy, i.lp.z); int kd = (int)(kind.x+.5); half slope = 1; if (kd == 13) { kd = K_ROOF; slope = -1; }   // 13: a roof falling to the right
     half3 al = abs(ln); int side = al.z >= al.x && al.z >= al.y ? 4 : al.x > al.y ? (ln.x < 0 ? 0 : 1) : (ln.y < 0 ? 2 : 3);
     float skin = side == 4 ? sz.w+32*kind.z : sk[side]; o.room = floor(skin/32)-1; float layer = skin-32*(o.room+1); half ripped = side == 4 ? 0 : torn[side]; half3 tint = side == 4 || abs(layer-sz.w) < .5 ? i.tint.rgb : 1;
     float2 uv = side == 4 ? q.xy : side < 2 ? q.zy : q.xz, dx = ddx(uv), dy = ddy(uv); half3 U = side == 4 ? half3(1, 0, 0) : side < 2 ? half3(0, 0, 1) : half3(1, 0, 0), W = side == 4 || side < 2 ? half3(0, 1, 0) : half3(0, 0, 1);
-    DbfRoom rm = (DbfRoom)0; [branch] if (o.room > -.5) { rm = DbfGetRoom(o.room); o.indoor = saturate(rm.light.w); if (abs(layer-3) < .5) tint = rm.paint.rgb; }
-    // slates, boards and floor finishes run along the piece
+    DbfRoom rm = (DbfRoom)0; [branch] if (o.room > -.5) { rm = DbfGetRoom(o.room); o.indoor = saturate(rm.light.w); if (abs(layer-3) < .5 && (kd == K_LINING || (side < 2 && kd != K_PLAIN))) tint = rm.paint.rgb; else if (abs(layer-3) < .5 && side == 2 && kd != K_PLAIN) tint = half3(.86, .82, .74); }
+    // slates lie across the slope and climb it; boards and floor finishes run along the piece
+    if (side == 3 && kd == K_ROOF) { uv = float2(q.z, q.x*slope); dx = float2(ddx(q.z), ddx(q.x)*slope); dy = float2(ddy(q.z), ddy(q.x)*slope); U = half3(0, 0, 1); W = half3(slope, 0, 0); }
     if (side == 3 && (abs(layer-5) < .5 || abs(layer-4) < .5)) { uv = uv.yx; dx = dx.yx; dy = dy.yx; half3 t = U; U = W; W = t; }
     Tex t = DbfTex(layer, uv, dx, dy); half3 alb = t.a.rgb*tint; half rough = t.m.r, ao = t.m.g, metal = DbfMetal(layer) ? t.m.a : 0; bend = (U*t.n.x+W*t.n.y)*nk; if (!DbfMetal(layer) && (abs(layer-20) < .5 || abs(layer-23) < .5 || abs(layer-31) < .5)) through = t.m.a;
+    if (side == 3 && abs(layer-5) < .5) { float bx = q.x/.128, bi = floor(bx), bf = abs(frac(bx)-.5)*.128, bz = abs(frac(q.z/1.7+KitHash(bi)*3)-.5)*1.7; half gp = 1-smoothstep(.0015, .0035+fwidth(q.x)*.5, .064-bf); gp = max(gp, 1-smoothstep(.002, .006, .85-bz)); alb *= (.74+.5*KitHash(bi+.3))*(1-.75*gp); ao *= 1-.5*gp; rough = saturate(rough*.75+.3*gp); }
     float4 toEdge = float4(i.lp.x+sz.x, sz.x-i.lp.x, i.lp.y+sz.y, sz.y-i.lp.y);
     half4 big = KitN(uv*.11+seed*.0), mid = KitN(uv*.57+.31), fine = KitN(uv*2.3); 
     // ---- the cut face: what the wall and the floor are made of
@@ -178,11 +181,11 @@ Surf DbfBuild(V i, bool front)
     }
 #else
     // ---- a model: layer, light, shade and translucency come with the vertices
-    float layer = floor(i.uv.x+.5); half3 w = KitAxis(ln); float3 q = i.lp; Tex t; t.a = 0; t.m = 0; half3 b = 0; float3 dx3 = ddx(q), dy3 = ddy(q); int side = 5; int kd = 0; float2 uv = w.z > .5 ? q.xy : w.x > .5 ? q.zy : q.xz;
+    float layer = floor(i.uv.x+.5); half3 w = DbfAxis(ln); float3 q = i.lp; Tex t; t.a = 0; t.m = 0; half3 b = 0; float3 dx3 = ddx(q), dy3 = ddy(q); int side = 5; int kd = 0; float2 uv = w.z > .5 ? q.xy : w.x > .5 ? q.zy : q.xz;
     [branch] if (w.z > 0) { Tex a = DbfTex(layer, q.xy, dx3.xy, dy3.xy); t.a += w.z*a.a; t.m += w.z*a.m; b += w.z*half3(a.n, 0); }
     [branch] if (w.x > 0) { Tex a = DbfTex(layer, q.zy, dx3.zy, dy3.zy); t.a += w.x*a.a; t.m += w.x*a.m; b += w.x*half3(0, a.n.y, a.n.x); }
     [branch] if (w.y > 0) { Tex a = DbfTex(layer, q.xz, dx3.xz, dy3.xz); t.a += w.y*a.a; t.m += w.y*a.m; b += w.y*half3(a.n.x, 0, a.n.y); }
-    half3 alb = t.a.rgb*i.tint.rgb*tint4.rgb; alb = lerp(alb, i.col.rgb*(.72+.36*t.m.b)*tint4.rgb, saturate(i.col.a)); half rough = t.m.r, ao = t.m.g*i.uv.z, metal = DbfMetal(layer) ? t.m.a : 0; bend = b*nk; through = i.uv.w*(DbfMetal(layer) ? 1 : lerp(.6, 1, t.m.a)); s.emission = alb*i.uv.y+glow.rgb*alb;
+    half3 alb = t.a.rgb*i.tint.rgb*tint4.rgb; alb = lerp(alb, i.col.rgb*(.72+.36*t.m.b)*tint4.rgb, saturate(i.col.a)); half rough = t.m.r, ao = t.m.g*i.uv.z, metal = DbfMetal(layer) ? t.m.a : 0; bend = b*nk; through = i.uv.w*(DbfMetal(layer) ? 1 : lerp(.6, 1, t.m.a)); s.emission = alb*(max(i.uv.y, 0)+glow.rgb*(1+max(-i.uv.y, 0)));   // below 0: how much brighter it is than the rest when switched on
     half4 big = KitN(uv*.13+seed), mid = KitN(uv*.61+seed), fine = KitN(uv*2.7); half brk = 0; o.room = kind.z-1; DbfRoom rm = (DbfRoom)0; [branch] if (o.room > -.5) { rm = DbfGetRoom(o.room); o.indoor = saturate(rm.light.w); }
 #endif
     half up = gn.y; float3 rp = float3(i.lp.xy+rest.xy, i.lp.z);

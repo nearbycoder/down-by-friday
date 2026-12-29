@@ -4,10 +4,10 @@ namespace bloodshot.dbf_surfaces
 pub fn coat(u: f32, w: f32) -> Px {
     let s = 3000u32; let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 24i32, 24i32, 4u32, s + 1u32); let peel = pn(u, w, 110i32, 110i32, s + 2u32) + 0.5 * pn(u, w, 230i32, 230i32, s + 3u32)
     let l1 = strokes(u, w, 6i32, s + 4u32, 0.55, 0.9, 0.010, -1.0); let l2 = strokes(u, w, 18i32, s + 5u32, 0.35, 0.8, 0.018, -1.0); let l3 = strokes(u, w, 40i32, s + 6u32, 0.22, 0.9, 0.04, 0.4); let scr = mx(l1, mx(0.75 * l2, 0.45 * l3))
-    let q = wo(u + 0.010 * g1, w + 0.010 * g1, 11i32, 11i32, s + 7u32); let sz = 0.05 + 0.20 * q.id2 * q.id2; let hit = if q.id < 0.17 { q.d + 0.10 * g1 - sz } else { 9.0 }; let chip = 1.0 - ss(0.0, 0.012, hit); let halo = (1.0 - ss(0.0, 0.10, hit)) * (1.0 - chip); let metal = mx(chip, ss(0.62, 0.8, scr)); let prim = ss(0.35, 0.55, scr) * (1.0 - metal)
+    let rag = fb(u, w, 60i32, 60i32, 3u32, s + 9u32); let q = wo(u + 0.012 * g1, w + 0.012 * rag, 11i32, 11i32, s + 7u32); let sz = 0.02 + 0.17 * q.id2 * q.id2 * q.id2; let hit = if q.id < 0.10 { mx(q.d, ab(q.dx * 0.8 + q.dy * 0.6) * 1.5) + 0.10 * g1 + 0.09 * rag - sz } else { 9.0 }; let chip = 1.0 - ss(0.0, 0.012, hit); let halo = (1.0 - ss(0.0, 0.10, hit)) * (1.0 - chip); let metal = mx(chip, ss(0.62, 0.8, scr)); let prim = ss(0.35, 0.55, scr) * (1.0 - metal)
     // Rust weeps down from the bigger chips.
-    let run = if q.id < 0.17 { ss(0.05, 0.0, ab(q.dx) - sz * 0.6 + 0.04 * g1) * ss(0.12, 0.0, q.dy) * ss(-0.75, -0.05, q.dy) } else { 0.0 }
-    let rusty = sat(0.45 + 0.9 * g1 + 0.3 * q.id2); let dust = ss(0.0, 0.9, fb(u, w, 22i32, 3i32, 4u32, s + 8u32)); let o = Px {}
+    let run = if q.id < 0.10 { ss(0.05, 0.0, ab(q.dx) - sz * 0.6 + 0.04 * g1) * ss(0.12, 0.0, q.dy) * ss(-0.75, -0.05, q.dy) } else { 0.0 }
+    let rusty = sat(0.45 + 0.9 * g1 + 0.3 * q.id2); let dust = ss(0.0, 0.9, st(u, w, 22i32, 3i32, 4u32, s + 8u32)); let o = Px {}
     o.c = gray(0.875 + 0.022 * g0 + 0.012 * g1); o.c = mc(o.c, v(0.66, 0.63, 0.58), 0.34 * dust); o.c = mc(o.c, v(0.60, 0.36, 0.22), 0.42 * run + 0.55 * halo * rusty); o.c = mc(o.c, v(0.62, 0.60, 0.57), 0.8 * prim); let me = mc(v(0.60, 0.59, 0.58), v(0.38, 0.20, 0.12), sat(rusty * 1.2 - 0.25)); o.c = mc(o.c, me, metal)
     o.h = 0.055 * peel + 0.16 * g0 + 0.10 * halo - 0.42 * metal - 0.20 * scr + 0.12 * metal * g1; let dull = ss(-0.1, 0.7, g0); o.ro = mix(0.20 + 0.20 * dull + 0.05 * peel + 0.24 * dust * sat(0.6 + g1) + 0.25 * run + 0.2 * scr, 0.38 + 0.5 * rusty, metal); o.a = metal * (1.0 - 0.75 * sat(rusty * 1.2 - 0.25)); o
 }
@@ -17,16 +17,16 @@ pub fn rust(u: f32, w: f32) -> Px {
     let a = u + 0.020 * g1; let b = w + 0.020 * fb(u, w, 26i32, 26i32, 4u32, s + 3u32); let f1 = wo(a, b, 13i32, 13i32, s + 4u32); let f2 = wo(a + 0.004 * g2, b, 34i32, 34i32, s + 5u32)
     // Flakes: plates of scale, some lifted, some already gone.
     let zone = ss(-0.25, 0.45, g0); let plate = (fl(f1.id * 4.0) / 4.0) * ss(0.0, 0.05, f1.e) * zone; let lift = zone * ss(0.22, 0.02, f1.e) * (if f1.id2 > 0.5 { 1.0 } else { 0.0 }); let small = f2.id * ss(0.0, 0.07, f2.e) * (1.0 - 0.6 * zone); let edge = zone * (1.0 - ss(0.0, 0.045, f1.e))
-    let pit = wo(u, w, 80i32, 80i32, s + 6u32); let hole = if pit.id < 0.3 { 1.0 - ss(0.08, 0.40, pit.d) } else { 0.0 }; let o = Px {}
+    let pit = wo(u, w, 80i32, 80i32, s + 6u32); let hole = if pit.id < 0.2 { 1.0 - ss(0.3, 1.0, (pit.d + 0.1 * g2) / (0.12 + 0.3 * pit.id2 * pit.id2)) } else { 0.0 }; let o = Px {}
     o.h = 2.4 * plate + 0.9 * lift + 0.9 * small + 0.6 * g0 + 0.45 * g1 + 0.38 * g2 - 1.1 * hole - 1.0 * edge
-    let t = sat(0.42 + 0.30 * g0 + 0.36 * g1 + 0.18 * g2 + 0.35 * (f1.id2 - 0.5) * zone); let c1 = mc(hx(0x3B1E14u32), hx(0x7E3C1Eu32), ss(0.0, 0.5, t)); let c2 = mc(c1, hx(0xB4622Au32), ss(0.45, 0.85, t)); o.c = mc(c2, hx(0xD08A45u32), ss(0.85, 1.1, t + 0.2 * g2) * 0.7)
-    let scale = ss(0.35, 0.6, fb(u, w, 6i32, 6i32, 5u32, s + 7u32)) * (1.0 - 0.6 * zone); o.c = mc(o.c, hx(0x3A3638u32), 0.78 * scale); let run = ss(0.1, 0.9, fb(u, w, 30i32, 2i32, 4u32, s + 8u32)); o.c = mc(o.c, hx(0x5A2814u32), 0.35 * run); o.c = mc(o.c, hx(0x21120Du32), 0.55 * hole + 0.65 * edge)
+    let t = sat(0.42 + 0.30 * g0 + 0.36 * g1 + 0.18 * g2 + 0.35 * (f1.id2 - 0.5) * zone); let c1 = mc(hx(0x3A2119u32), hx(0x764029u32), ss(0.0, 0.5, t)); let c2 = mc(c1, hx(0xA26238u32), ss(0.45, 0.85, t)); o.c = mc(c2, hx(0xC08D5Au32), ss(0.80, 1.1, t + 0.2 * g2) * 0.7); o.c = mc(o.c, hx(0x5B4238u32), 0.5 * ss(-0.1, 0.6, fb(u, w, 9i32, 9i32, 4u32, s + 12u32)))
+    let scale = ss(0.35, 0.6, fb(u, w, 6i32, 6i32, 5u32, s + 7u32)) * (1.0 - 0.6 * zone); o.c = mc(o.c, hx(0x3A3638u32), 0.78 * scale); let run = ss(0.1, 0.9, st(u, w, 30i32, 2i32, 4u32, s + 8u32)); o.c = mc(o.c, hx(0x5A2814u32), 0.35 * run); o.c = mc(o.c, hx(0x21120Du32), 0.55 * hole + 0.65 * edge)
     o.ro = 0.86 + 0.08 * g1 + 0.08 * g2 - 0.42 * scale - 0.12 * plate; o.a = 0.10 + 0.55 * scale; o
 }
 
 pub fn bare(u: f32, w: f32) -> Px {
-    let s = 3400u32; let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 24i32, 24i32, 4u32, s + 1u32); let hair = fb(u, w, 5i32, 170i32, 3u32, s + 2u32); let hair2 = pn(u, w, 14i32, 500i32, s + 3u32)
-    let scr = mx(strokes(u, w, 8i32, s + 4u32, 0.5, 0.9, 0.010, -1.0), 0.6 * strokes(u, w, 30i32, s + 5u32, 0.3, 0.9, 0.03, 0.1)); let smear = ss(0.0, 0.7, fb(u, w, 5i32, 7i32, 5u32, s + 6u32)); let spot = wo(u + 0.01 * g1, w, 24i32, 24i32, s + 7u32); let sp = if spot.id < 0.12 { 1.0 - ss(0.05 + 0.2 * spot.id2, 0.12 + 0.3 * spot.id2, spot.d) } else { 0.0 }
+    let s = 3400u32; let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 24i32, 24i32, 4u32, s + 1u32); let hair = st(u, w, 5i32, 170i32, 3u32, s + 2u32); let hair2 = pn(u, w, 14i32, 500i32, s + 3u32)
+    let scr = mx(strokes(u, w, 8i32, s + 4u32, 0.5, 0.9, 0.010, -1.0), 0.6 * strokes(u, w, 30i32, s + 5u32, 0.3, 0.9, 0.03, 0.1)); let smear = ss(0.0, 0.7, fb(u, w, 5i32, 7i32, 5u32, s + 6u32)); let spot = wo(u + 0.01 * g1, w, 24i32, 24i32, s + 7u32); let sp = if spot.id < 0.07 { 0.8 * (1.0 - ss(0.3, 1.2, (spot.d + 0.14 * g1) / (0.05 + 0.20 * spot.id2 * spot.id2))) } else { 0.0 }
     let o = Px {}; o.c = mc(v(0.665, 0.665, 0.66), v(0.52, 0.525, 0.54), sat(0.4 + 0.7 * g0)).mul(1.0 + 0.10 * hair + 0.05 * hair2); let heat = ss(0.3, 0.8, pn(u, w, 2i32, 2i32, s + 8u32)); o.c = mc(o.c, v(0.62, 0.53, 0.43), 0.45 * heat); o.c = mc(o.c, v(0.82, 0.82, 0.82), 0.5 * scr); o.c = mc(o.c, v(0.40, 0.25, 0.16), 0.65 * sp); o.c = mc(o.c, v(0.36, 0.35, 0.34), 0.25 * smear)
     o.h = 0.09 * hair + 0.05 * hair2 + 0.10 * g0 - 0.22 * scr - 0.12 * sp; o.ro = 0.27 + 0.09 * hair + 0.24 * smear * sat(0.6 + 0.6 * g1) + 0.12 * g0 + 0.35 * sp - 0.05 * scr; o.a = 1.0 - 0.75 * sp - 0.10 * smear; o
 }
@@ -34,24 +34,24 @@ pub fn bare(u: f32, w: f32) -> Px {
 pub fn cast(u: f32, w: f32) -> Px {
     let s = 3600u32; let g0 = fb(u, w, 4i32, 4i32, 5u32, s); let g1 = fb(u, w, 30i32, 30i32, 4u32, s + 1u32); let sand = wo(u, w, 110i32, 110i32, s + 2u32); let grit = (1.0 - ss(0.0, 0.7, sand.d)) * (0.3 + 0.7 * sand.id); let g2 = fb(u, w, 170i32, 170i32, 2u32, s + 3u32)
     let p1 = wo(u + 0.004 * g1, w + 0.004 * g1, 28i32, 28i32, s + 4u32); let h1 = if p1.id < 0.30 { 1.0 - ss(0.04, 0.10 + 0.28 * p1.id2 * p1.id2, p1.d) } else { 0.0 }; let p2 = wo(u, w, 66i32, 66i32, s + 5u32); let h2 = if p2.id < 0.28 { 1.0 - ss(0.08, 0.36, p2.d) } else { 0.0 }; let pit = mx(h1, 0.6 * h2)
-    let red = ss(0.10, 0.75, fb(u, w, 7i32, 7i32, 5u32, s + 6u32) + 0.5 * pit); let worn = ss(0.05, 0.7, g0 + 0.35 * grit) * (1.0 - red); let o = Px {}
-    o.h = 0.55 * g0 + 0.36 * g1 + 0.50 * grit + 0.18 * g2 - 2.0 * pit; o.c = mc(hx(0x47474Au32), hx(0x333335u32), sat(0.5 + g1)).mul(1.0 + 0.14 * g2 + 0.10 * grit); o.c = mc(o.c, hx(0x74757Au32), 0.55 * worn); o.c = mc(o.c, mc(hx(0x5C2E1Au32), hx(0x8C4A25u32), sat(0.5 + g2 + 0.4 * g1)), 0.66 * red); o.c = mc(o.c, hx(0x17130Fu32), 0.6 * pit)
+    let red = ss(0.05, 1.05, fb(u, w, 9i32, 9i32, 5u32, s + 6u32) + 0.35 * pit + 0.12 * g2); let worn = ss(0.05, 0.7, g0 + 0.35 * grit) * (1.0 - red); let o = Px {}
+    o.h = 0.55 * g0 + 0.36 * g1 + 0.50 * grit + 0.18 * g2 - 2.0 * pit; o.c = mc(hx(0x47474Au32), hx(0x333335u32), sat(0.5 + g1)).mul(1.0 + 0.14 * g2 + 0.10 * grit); o.c = mc(o.c, hx(0x74757Au32), 0.55 * worn); o.c = mc(o.c, mc(hx(0x54362Au32), hx(0x7E5138u32), sat(0.5 + g2 + 0.4 * g1)), 0.62 * red); o.c = mc(o.c, hx(0x17130Fu32), 0.6 * pit)
     o.ro = 0.56 + 0.12 * g1 + 0.08 * g2 - 0.20 * worn + 0.28 * red + 0.12 * pit; o.a = sat(0.85 - 0.7 * red - 0.2 * pit); o
 }
 
 pub fn brass(u: f32, w: f32) -> Px {
-    let s = 3800u32; let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 22i32, 22i32, 4u32, s + 1u32); let g2 = fb(u, w, 140i32, 140i32, 2u32, s + 2u32); let hair = fb(u, w, 160i32, 5i32, 2u32, s + 3u32)
-    let tar = ss(-0.05, 0.75, fb(u, w, 5i32, 5i32, 5u32, s + 4u32) + 0.25 * g1); let sp = wo(u + 0.006 * g1, w, 40i32, 40i32, s + 5u32); let spot = if sp.id < 0.2 { 1.0 - ss(0.05 + 0.15 * sp.id2, 0.12 + 0.3 * sp.id2, sp.d) } else { 0.0 }; let ham = wo(u, w, 16i32, 16i32, s + 6u32); let scr = strokes(u, w, 14i32, s + 7u32, 0.5, 0.8, 0.014, -1.0)
+    let s = 3800u32; let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 22i32, 22i32, 4u32, s + 1u32); let g2 = fb(u, w, 140i32, 140i32, 2u32, s + 2u32); let hair = st(u, w, 160i32, 5i32, 2u32, s + 3u32)
+    let tar = ss(-0.05, 0.75, fb(u, w, 5i32, 5i32, 5u32, s + 4u32) + 0.25 * g1); let sp = wo(u + 0.006 * g1, w, 40i32, 40i32, s + 5u32); let spot = if sp.id < 0.12 { 0.8 * (1.0 - ss(0.3, 1.2, (sp.d + 0.12 * g2) / (0.05 + 0.25 * sp.id2 * sp.id2))) } else { 0.0 }; let scr = strokes(u, w, 14i32, s + 7u32, 0.5, 0.8, 0.014, -1.0)
     let o = Px {}; o.c = mc(v(0.90, 0.72, 0.38), v(0.83, 0.61, 0.28), sat(0.5 + g0)).mul(1.0 + 0.05 * hair); o.c = mc(o.c, v(0.47, 0.31, 0.16), 0.75 * tar); o.c = mc(o.c, v(0.26, 0.20, 0.13), 0.65 * spot); let verd = ss(0.55, 0.85, fb(u, w, 9i32, 9i32, 5u32, s + 8u32) + 0.4 * spot); o.c = mc(o.c, v(0.36, 0.52, 0.43), 0.6 * verd); o.c = mc(o.c, v(0.96, 0.84, 0.55), 0.4 * scr)
-    o.h = 0.35 * ham.d * ham.d + 0.12 * g0 + 0.03 * hair - 0.25 * spot - 0.16 * scr + 0.25 * verd * sat(0.5 + g2); o.ro = 0.13 + 0.05 * hair + 0.34 * tar * sat(0.7 + 0.5 * g1) + 0.25 * spot + 0.45 * verd + 0.1 * scr; o.a = 1.0 - 0.35 * tar - 0.4 * spot - 0.8 * verd; o
+    o.h = 0.16 * pn(u, w, 13i32, 13i32, s + 6u32) + 0.12 * g0 + 0.03 * hair - 0.25 * spot - 0.16 * scr + 0.25 * verd * sat(0.5 + g2); o.ro = 0.13 + 0.05 * hair + 0.34 * tar * sat(0.7 + 0.5 * g1) + 0.25 * spot + 0.45 * verd + 0.1 * scr; o.a = 1.0 - 0.35 * tar - 0.4 * spot - 0.8 * verd; o
 }
 
 /// Vitreous enamel: glassy, crazed, chipped to the black iron underneath.
 pub fn enamel(u: f32, w: f32) -> Px {
     let s = 4200u32; let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 24i32, 24i32, 4u32, s + 1u32); let wav = pn(u, w, 40i32, 40i32, s + 2u32)
     let a = u + 0.004 * g1; let b = w + 0.004 * fb(u, w, 24i32, 24i32, 3u32, s + 3u32); let z1 = wo(a, b, 34i32, 34i32, s + 4u32); let z2 = wo(a, b, 90i32, 90i32, s + 5u32); let here = ss(-0.2, 0.5, g0); let line = mx(1.0 - ss(0.0, 0.035, z1.e), 0.6 * (1.0 - ss(0.0, 0.08, z2.e)) * here)
-    let q = wo(u + 0.008 * g1, w + 0.008 * g1, 9i32, 9i32, s + 6u32); let sz = 0.05 + 0.16 * q.id2 * q.id2; let hit = if q.id < 0.15 { q.d + 0.09 * g1 - sz } else { 9.0 }; let iron = 1.0 - ss(0.0, 0.012, hit); let ground = (1.0 - ss(0.03, 0.045, hit)) * (1.0 - iron); let halo = (1.0 - ss(0.02, 0.13, hit)) * (1.0 - iron)
-    let run = if q.id < 0.15 { ss(0.05, 0.0, ab(q.dx) - sz * 0.5 + 0.03 * g1) * ss(0.10, 0.0, q.dy) * ss(-0.8, -0.05, q.dy) } else { 0.0 }; let lime = ss(0.1, 0.9, fb(u, w, 20i32, 3i32, 4u32, s + 7u32)); let o = Px {}
+    let rag = fb(u, w, 50i32, 50i32, 3u32, s + 9u32); let q = wo(u + 0.010 * g1, w + 0.010 * rag, 9i32, 9i32, s + 6u32); let sz = 0.025 + 0.13 * q.id2 * q.id2 * q.id2; let hit = if q.id < 0.10 { mx(q.d, ab(q.dx * 0.6 - q.dy * 0.8) * 1.5) + 0.08 * g1 + 0.05 * rag - sz } else { 9.0 }; let iron = 1.0 - ss(0.0, 0.012, hit); let ground = (1.0 - ss(0.03, 0.045, hit)) * (1.0 - iron); let halo = (1.0 - ss(0.02, 0.13, hit)) * (1.0 - iron)
+    let run = if q.id < 0.10 { ss(0.05, 0.0, ab(q.dx) - sz * 0.5 + 0.03 * g1) * ss(0.10, 0.0, q.dy) * ss(-0.8, -0.05, q.dy) } else { 0.0 }; let lime = ss(0.1, 0.9, st(u, w, 20i32, 3i32, 4u32, s + 7u32)); let o = Px {}
     o.c = mc(v(0.93, 0.925, 0.90), v(0.88, 0.875, 0.845), sat(0.5 + g0)); o.c = mc(o.c, v(0.50, 0.44, 0.36), line * (0.16 + 0.40 * here)); o.c = mc(o.c, v(0.74, 0.70, 0.61), 0.32 * lime); o.c = mc(o.c, v(0.62, 0.36, 0.20), 0.45 * run + 0.35 * halo); o.c = mc(o.c, v(0.22, 0.24, 0.30), ground); o.c = mc(o.c, mc(v(0.16, 0.14, 0.14), v(0.42, 0.21, 0.11), sat(0.45 + g1)), iron)
     o.h = 0.10 * wav + 0.18 * g0 - 0.06 * line - 0.55 * ground - 0.95 * iron + 0.15 * iron * g1; o.ro = mix(0.07 + 0.05 * sat(g0) + 0.12 * line + 0.36 * lime * sat(0.5 + 0.8 * g1) + 0.2 * run, 0.82, mx(iron, 0.4 * ground)); o.a = 0.0; o
 }
@@ -59,6 +59,6 @@ pub fn enamel(u: f32, w: f32) -> Px {
 /// Old window glass, slightly wavy, with the weather on it. A = how clear it is.
 pub fn pane(u: f32, w: f32) -> Px {
     let s = 4400u32; let g0 = fb(u, w, 3i32, 3i32, 5u32, s); let g1 = fb(u, w, 26i32, 26i32, 4u32, s + 1u32); let g2 = fb(u, w, 150i32, 150i32, 2u32, s + 2u32); let wave = fb(u, w, 4i32, 2i32, 2u32, s + 3u32)
-    let run = ss(0.05, 0.85, fb(u + 0.004 * g1, w, 44i32, 2i32, 4u32, s + 4u32)); let dr = wo(u, w, 60i32, 60i32, s + 5u32); let drop = if dr.id < 0.30 { ss(0.16, 0.02, ab(dr.d - (0.12 + 0.22 * dr.id2))) } else { 0.0 }; let wipe = ss(-0.1, 0.5, pn(u + 0.1 * g0, w, 3i32, 2i32, s + 6u32)); let film = sat(0.18 + 0.5 * g0 + 0.30 * g1) * (1.0 - 0.7 * wipe); let dirt = sat(0.65 * run * (1.0 - 0.4 * wipe) + 0.6 * film + 0.35 * drop); let bub = wo(u, w, 22i32, 22i32, s + 7u32); let bb = if bub.id < 0.16 { 1.0 - ss(0.02, 0.07, hy(bub.dx * 0.5, bub.dy)) } else { 0.0 }
+    let run = ss(0.05, 0.85, st(u + 0.004 * g1, w, 44i32, 2i32, 4u32, s + 4u32)); let dr = wo(u, w, 60i32, 60i32, s + 5u32); let drop = if dr.id < 0.30 { ss(0.16, 0.02, ab(dr.d - (0.12 + 0.22 * dr.id2))) } else { 0.0 }; let wipe = ss(-0.1, 0.5, pn(u + 0.1 * g0, w, 3i32, 2i32, s + 6u32)); let film = sat(0.18 + 0.5 * g0 + 0.30 * g1) * (1.0 - 0.7 * wipe); let dirt = sat(0.65 * run * (1.0 - 0.4 * wipe) + 0.6 * film + 0.22 * drop); let bub = wo(u, w, 22i32, 22i32, s + 7u32); let bb = if bub.id < 0.16 { 1.0 - ss(0.02, 0.07, hy(bub.dx * 0.5, bub.dy)) } else { 0.0 }
     let o = Px {}; o.c = mc(v(0.74, 0.83, 0.80), v(0.64, 0.60, 0.52), sat(1.15 * dirt)).mul(1.0 + 0.05 * g2); o.h = 0.55 * wave + 0.05 * dirt * g2 + 0.22 * bb + 0.04 * drop; o.ro = 0.035 + 0.55 * dirt * sat(0.75 + 0.4 * g2) + 0.03 * sat(g0); o.a = sat(0.96 - 0.62 * dirt); o
 }

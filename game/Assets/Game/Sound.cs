@@ -83,10 +83,14 @@ namespace DBF.Game
             int i = n == 1 ? 0 : rnd.Next(n); if (n > 1 && i == f.Last) i = (i + 1) % n; f.Last = i;
             f.NextOk = now + f.Gap * R(.85f, 1.25f); f.LastVol = vol;
             var s = free.S; s.Stop(); s.clip = f.Clips[i]; s.pitch = Mathf.Clamp(pitch * (1 + R(-vary, vary)), .3f, 3f); s.panStereo = Mathf.Clamp(pan, -.8f, .8f); s.priority = (int)Mathf.Clamp(prio + 20, 10, 220);
-            free.Vol = vol * f.Vol; free.Prio = prio; free.Start = now + delay; free.Bus = bus; free.Fam = name; free.End = free.Start + s.clip.length / s.pitch; s.volume = Mathf.Clamp01(free.Vol * Gain(bus));
+            free.Vol = vol * f.Vol; free.Prio = prio; free.Start = now + delay; free.Bus = bus; free.Fam = name; free.End = free.Start + s.clip.length / s.pitch; s.volume = Mathf.Clamp01(free.Vol * Gain(bus) * (bus == Bus.Fx ? .9f * crowd : 1));
             if (delay > 0) s.PlayDelayed(delay); else s.Play();
             return free;
         }
+        // the short pieces are written in G; each town has its own key
+        static readonly int[] Key = { 0, 2, 3, -3, -2 };
+        float KeyPitch => g.Phase == Phase.Finale || g.Phase == Phase.Yard || g.Phase == Phase.Credits ? 1 : Mathf.Pow(2, Key[Mathf.Clamp(g.Rules != null ? g.Rules.S.Town : 0, 0, 4)] / 12f);
+        void Sting(string n, float vol, float delay) { Play(n, vol, KeyPitch, delay, 0, Bus.Music, 0, 0, true); }
         float Rank(Voice v) { float left = v.End - now, len = Mathf.Max(.05f, v.End - v.Start); return (v.Vol * 100 + (100 - v.Prio)) * Mathf.Clamp01(left / len + .15f); }
         float Gain(Bus b) { var s = g.Settings; return b == Bus.Fx ? s.Effects : b == Bus.Amb ? s.Ambience : s.Music; }
 
@@ -133,8 +137,8 @@ namespace DBF.Game
         }
         static readonly string[] Stem = { "bed", "rhythm", "melody" };
         static readonly string[] TownMusic = { "lane", "row", "sea", "works", "city" }, TownAmb = { "allotment", "street", "seaside", "power", "city" };
-        readonly List<Deck> decks = new List<Deck>(); readonly Dictionary<string, float> lens = new Dictionary<string, float>();
-        float duck = 1, duckTo = 1, duckHold, duckRel = .5f, hush = 1, hushT;
+        readonly List<Deck> decks = new List<Deck>(); readonly HashSet<string> missing = new HashSet<string>(); readonly Dictionary<string, float> lens = new Dictionary<string, float>();
+        float crowd = 1, duck = 1, duckTo = 1, duckHold, duckRel = .5f, hush = 1, hushT, hushOk;
         void Duck(float to, float hold, float rel = .5f) { if (to < duckTo || duckHold <= 0) { duckTo = to; } duckHold = Mathf.Max(duckHold, hold); duckRel = rel; }
 
         public void Init(IGame game)
@@ -169,8 +173,9 @@ namespace DBF.Game
             float dGoal = paused ? .45f : duckHold > 0 ? duckTo : 1; if (duckHold <= 0 && !paused) duckTo = 1; duck = Mathf.MoveTowards(duck, dGoal, dt * (dGoal < duck ? 6 : duckRel));
             hushT -= dt; hush = Mathf.MoveTowards(hush, hushT > 0 ? .4f : 1, dt * (hushT > 0 ? 3 : .8f));
             Machines(phase, paused, dt); Places(phase, dt); Score(phase, d, dt);
-            float fx = Gain(Bus.Fx); foreach (var l in loops) l.Tick(dt, fx);
-            foreach (var v in voices) if (v.S.isPlaying) v.S.volume = Mathf.Clamp01(v.Vol * Gain(v.Bus));
+            float sum = 0; foreach (var v in voices) if (v.S.isPlaying && now >= v.Start) sum += v.Vol * Mathf.Clamp01((v.End - now) / Mathf.Max(.1f, v.End - v.Start)); foreach (var l in loops) sum += l.Vol * .4f;
+            float room = sum > 1.7f ? 1.7f / sum : 1; crowd = Mathf.MoveTowards(crowd, room, dt * (room < crowd ? 9 : .8f)); float fx = Gain(Bus.Fx) * .9f * crowd;
+            foreach (var l in loops) l.Tick(dt, fx); foreach (var v in voices) if (v.S.isPlaying) v.S.volume = Mathf.Clamp01(v.Vol * (v.Bus == Bus.Fx ? fx : Gain(v.Bus)));
         }
 
         void Machines(Phase phase, bool paused, float dt)
@@ -217,7 +222,7 @@ namespace DBF.Game
             {
                 foreach (var o in decks) { o.FadeTo = 0; o.FadeRate = phase == Phase.Shift ? .8f : .5f; }
                 top = null; foreach (var o in decks) if (o.Name == want) top = o;
-                if (top != null) { decks.Remove(top); decks.Add(top); top.FadeTo = 1; } else { top = Load(want); if (top != null) decks.Add(top); }
+                if (top != null) { decks.Remove(top); decks.Add(top); top.FadeTo = 1; } else { top = missing.Contains(want) ? null : Load(want); if (top != null) decks.Add(top); else missing.Add(want); }
             }
             if (top != null)
             {
@@ -236,7 +241,7 @@ namespace DBF.Game
                 if (!k.Started) { bool ok = true; foreach (var c in k.Clips) { if (c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData(); if (c.loadState != AudioDataLoadState.Loaded) ok = c.loadState == AudioDataLoadState.Failed; } if (!ok) continue; k.Started = true; k.Next = d + .15; for (int j = 0; j < 3; j++) k.Level[j] = k.Want[j]; }
                 // the next time round is booked a second and a half ahead; the last bar rings on over the first one
                 if (d > k.Next - 1.5) { if (d > k.Next + .05) k.Next = d + .15; if (!k.Once || k.Turn == 0) { for (int j = 0; j < k.Stems; j++) { var s = k.S[j, k.Turn & 1]; s.Stop(); s.clip = k.Clips[j]; s.PlayScheduled(k.Next); } k.Turn++; k.Next += k.Len; } }
-                for (int j = 0; j < k.Stems; j++) { k.Level[j] = Mathf.MoveTowards(k.Level[j], k.Want[j], dt * .3f); float v = Mathf.Clamp01(k.Level[j] * k.Fade * gain); k.S[j, 0].volume = v; k.S[j, 1].volume = v; }
+                for (int j = 0; j < k.Stems; j++) { k.Level[j] = Mathf.MoveTowards(k.Level[j], k.Want[j], dt * .3f); float v = Mathf.Clamp01(k.Level[j] * k.Fade * gain * (k.Stems == 3 ? 1.35f - .175f * (k.Level[1] + k.Level[2]) : 1)); k.S[j, 0].volume = v; k.S[j, 1].volume = v; }
             }
         }
         Deck Load(string n)
@@ -279,13 +284,13 @@ namespace DBF.Game
                     float m = Mathf.Clamp01(e.Mag); bool wood = e.Mat == Mat.Timber || e.Mat == Mat.Prop || e.Mat == Mat.Plaster, steel = e.Mat == Mat.Steel || e.Mat == Mat.Iron; float v = (.35f + .65f * m) * q;
                     if (m < .45f) { At("tick_stress", e.X, e.Y, v * .8f, wood ? 1.1f : .85f, .18f, 140); if (!wood && !steel) break; }
                     if (m > .3f) At(wood ? "creak_timber" : steel ? "groan_steel" : "crack_concrete", e.X, e.Y, v, 1.08f - .16f * m, .08f, 25);
-                    if (m > .65f && shift) { hushT = .7f; Say(wood ? "a beam creaks" : steel ? "steel groans" : "something cracks"); }   // the world holds its breath
+                    if (m > .65f && shift) { if (now > hushOk) { hushT = .8f; hushOk = now + 5; } Say(wood ? "a beam creaks" : steel ? "steel groans" : "something cracks"); }   // the world holds its breath
                     break;
                 }
                 case Ev.Thud: { float v = Loud(e.Mag, 60); if (v > .72f) { At("thud_heavy", e.X, e.Y, v * q, 1.12f - .2f * v, .06f, 40); Duck(.6f, .3f, .8f); } else if (v > .1f) At("thud", e.X, e.Y, v * 1.1f * q, 1.2f - .3f * v, .1f, 120); break; }
                 case Ev.PropBroken: Prop(e, q); break;
-                case Ev.PropFound: Play("sting_found", 1, 1, .1f, 0, Bus.Music, 5); At("chain_clink", e.X, e.Y, .5f); Duck(.35f, 2.2f, .5f); Say("something worth keeping"); break;
-                case Ev.KeepLost: At("prop_break", e.X, e.Y, 1, .85f, 0, 10); Play("sting_lost", .9f, 1, .35f, 0, Bus.Music, 5); Duck(.25f, 2.4f, .4f); Say("that was the thing to keep"); break;
+                case Ev.PropFound: Sting("sting_found", 1, .1f); At("chain_clink", e.X, e.Y, .5f); Duck(.35f, 2.2f, .5f); Say("something worth keeping"); break;
+                case Ev.KeepLost: At("prop_break", e.X, e.Y, 1, .85f, 0, 10); Sting("sting_lost", .9f, .35f); Duck(.25f, 2.4f, .4f); Say("that was the thing to keep"); break;
                 case Ev.Boom: At("dynamite", e.X, e.Y, 1, Mathf.Clamp(1.12f - e.Mag * .04f, .8f, 1.1f), .06f, 0, 0, true); Duck(.12f, 1.6f, .35f); Say("dynamite"); Pigeons(e.X, e.Y); break;
                 case Ev.Thump: At("thumper", e.X, e.Y, 1, 1, .04f, 10, 0, true); Duck(.5f, .5f, .8f); break;
                 case Ev.Spark: At("spark", e.X, e.Y, Mathf.Clamp(.3f + .5f * Loud(e.Mag, 20), .3f, .9f) * q, 1, .15f, 150); break;
@@ -294,7 +299,7 @@ namespace DBF.Game
                 case Ev.Catch: At("catch", e.X, e.Y, .95f, 1, .05f, 20); break;
                 case Ev.PipeBurst: At("pipe_burst", e.X, e.Y, 1, 1, .06f, 30); Say("water main"); break;
                 case Ev.RoomGone: At("break_plaster", e.X, e.Y, .75f * q, .82f, .08f, 100); break;
-                case Ev.Down: if (shift) { Duck(.3f, 1.8f, .4f); Play("sting_fall", 1, 1, 1.1f, 0, Bus.Music, 0); lastSting = now; } break;
+                case Ev.Down: if (shift) { Duck(.3f, 1.8f, .4f); Sting("sting_fall", 1, 1.1f); lastSting = now; } break;
                 case Ev.Honk: At("honk", e.X, e.Y, 1, 1, .04f, 20); if (rnd.Next(2) == 0) At("wings", e.X, e.Y, .8f, 1, .08f, 90, .12f); Say("Barbara has a view"); break;
                 case Ev.Fuse: At("paper", e.X, e.Y, .6f, 1.4f); Say("fuse lit"); break;
                 case Ev.Bell: At("bell", e.X, e.Y, Mathf.Clamp(Loud(e.Mag, 10), .4f, 1) * q, 1, .003f, 30); break;
@@ -325,7 +330,7 @@ namespace DBF.Game
         void OnFall(float tonnes)
         {   // a sting only for a fall that was big for this building, and not twice in a row
             float whole = g.Site != null ? Mathf.Max(4, g.Site.TotalMass) : 40; if (g.Phase != Phase.Shift || now - lastSting < 14) return;
-            if (tonnes > whole * .28f && tonnes > 3) { lastSting = now; Duck(.3f, 1.6f, .4f); Play("sting_fall", .9f, 1, .15f, 0, Bus.Music, 5); }
+            if (tonnes > whole * .28f && tonnes > 3) { lastSting = now; Duck(.3f, 1.6f, .4f); Sting("sting_fall", .9f, .35f); }
         }
         void OnPhase(Phase p)
         {
@@ -333,9 +338,9 @@ namespace DBF.Game
             switch (p)
             {
                 case Phase.Shift: Play("engine_start", .8f, 1, 0, .03f, Bus.Fx, 10); break;
-                case Phase.Dusk: { var t = g.LastTally; Play("whistle", .8f, 1, 0, .01f, Bus.Fx, 10); if (t != null && t.JobDone) { Play(t.OnTimeDone ? "sting_ontime" : "sting_late", 1, 1, .9f, 0, Bus.Music, 0); Duck(.15f, 5.2f, .3f); } break; }
+                case Phase.Dusk: { var t = g.LastTally; Play("whistle", .7f, KeyPitch, 0, 0, Bus.Fx, 10); if (t != null && t.JobDone) { Sting(t.OnTimeDone ? "sting_ontime" : "sting_late", 1, 1.7f); Duck(.12f, 6.2f, .3f); } break; }
                 case Phase.Yard: Play("kettle", .5f, 1, 2.5f, .02f, Bus.Amb, 90); if (g.Rules != null && g.Rules.S.Owned.Exists(u => u.IndexOf("goose", StringComparison.OrdinalIgnoreCase) >= 0)) Play("honk", .35f, 1, 5f, .04f, Bus.Amb, 90); break;
-                case Phase.Move: Play("sting_move", 1, 1, .1f, 0, Bus.Music, 0); Duck(.1f, 5f, .3f); break;
+                case Phase.Move: Play("sting_move", 1, 1, .1f, 0, Bus.Music, 0, 0, true); Duck(.1f, 5f, .3f); break;
             }
         }
         void Note(float k) { var f = Fam("piano_note"); if (f.Clips.Length == 0) return; f.Last = -1; int i = Mathf.Clamp(Mathf.RoundToInt(k * (f.Clips.Length - 1)), 0, f.Clips.Length - 1); var v = Play("piano_note", .5f, 1, .05f, 0, Bus.Music, 40, 0, true); if (v != null) { v.S.Stop(); v.S.clip = f.Clips[i]; v.S.Play(); } }

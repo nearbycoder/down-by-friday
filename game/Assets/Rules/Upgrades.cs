@@ -16,7 +16,7 @@ namespace DBF.Rules
     public static class UpgradeBook
     {
         /// Price level per town: money is worth less in the City.
-        public static readonly double[] Scale = { 1, 6, 32, 170, 900, 900 };
+        public static readonly double[] Scale = { 1, 8, 58, 370, 2100, 2100 };
         /// Older things get cheaper, in the new town's money.
         const double OldStock = 0.62;
 
@@ -30,7 +30,7 @@ namespace DBF.Rules
         public static List<UpgradeInfo> Build() => new List<UpgradeInfo>
         {
             // ---- the ball ----
-            U("ball2", "The two tonner", Station.Ball, 0, 18, 1, "Nearly twice the ball, so it stops asking walls and starts telling them.", icon: "ball_iron"),
+            U("ball2", "The two tonner", Station.Ball, 0, 16, 1, "Nearly twice the ball, so it stops asking walls and starts telling them.", icon: "ball_iron"),
             U("spikes", "Spikes", Station.Ball, 0, 95, 9, "Cracks run on from wherever you hit, like a dropped plate.", verb: true, icon: "ball_spiked"),
             U("ball3", "The four tonner", Station.Ball, 1, 46, 2, "Goes in one side of a front room and out of the other.", "ball2", icon: "ball_iron"),
             U("second", "A second ball", Station.Ball, 1, 120, 9, "Hangs under the first and arrives a moment later, like a younger brother.", verb: true, icon: "ball_iron"),
@@ -53,6 +53,8 @@ namespace DBF.Rules
             U("saw", "The saw chain", Station.Chain, 1, 110, 9, "Drag the chain over a wall and it goes through like cheese wire.", verb: true, icon: "chain_saw"),
             U("chain3", "Anchor chain", Station.Chain, 2, 55, 4, "Off a real ship: it reels in short enough to come down on a roof from above.", "winch", icon: "chain_spool"),
 
+            U("winch3", "The lift motor", Station.Chain, 4, 130, 9, "Came out of a department store: top floor and back before the bell stops ringing.", "winch2", icon: "winch"),
+
             // ---- the engine ----
             U("tracks2", "Greased tracks", Station.Engine, 0, 65, 1, "The crane gets to the other end of your swing before the ball does.", icon: "tracks"),
             U("tracks3", "The bus engine", Station.Engine, 1, 55, 2, "Out of the number 9 to Tanner's Row, and still in a hurry.", "tracks2", icon: "engine"),
@@ -62,7 +64,9 @@ namespace DBF.Rules
             U("dyn1", "Two sticks of dynamite", Station.Engine, 3, 90, 9, "Tap the building to place them, light the fuse, and look casual.", verb: true, icon: "dynamite"),
             U("dyn2", "A box of dynamite", Station.Engine, 3, 120, 9, "Four sticks a shift, so you can do both ends of the same idea.", "dyn1", icon: "dynamite_box"),
             U("tracks5", "The locomotive engine", Station.Engine, 3, 160, 5, "The crane now arrives before you have decided to go.", "tracks4", icon: "engine"),
-            U("dyn3", "The good box", Station.Engine, 4, 170, 9, "Seven sticks a shift. Dad signed for it and we do not discuss how.", "dyn2", icon: "dynamite_box"),
+            U("dyn3", "The good box", Station.Engine, 4, 240, 9, "Seven sticks a shift. Dad signed for it and we do not discuss how.", "dyn2", icon: "dynamite_box"),
+
+            U("flywheel2", "The second flywheel", Station.Engine, 4, 200, 9, "The first one was lonely: a swing in good time now gets nearly twice the shove.", "flywheel", icon: "flywheel"),
 
             // ---- the boom ----
             U("boom2", "A boom section", Station.Boom, 0, 100, 1, "Two and a half metres more crane, so upstairs is on the round.", icon: "boom_section"),
@@ -71,7 +75,7 @@ namespace DBF.Rules
             U("boom4", "The fourth section", Station.Boom, 1, 140, 3, "Eighteen metres. The seagulls have started using it.", "boom3", icon: "boom_section"),
             U("boom5", "The hotel boom", Station.Boom, 2, 180, 4, "Reaches the top floor of anything with a lift.", "boom4", icon: "boom_section"),
             U("boom6", "The tower boom", Station.Boom, 3, 220, 5, "Has a red light on the end, for aeroplanes.", "boom5", icon: "boom_section"),
-            U("floods2", "Night permit", Station.Boom, 4, 150, 9, "Mr Pell signed it with his eyes shut: nine more seconds, under stadium lamps.", "floods", icon: "floodlight"),
+            U("floods2", "Night permit", Station.Boom, 4, 210, 9, "Mr Pell signed it with his eyes shut: nine more seconds, under stadium lamps.", "floods", icon: "floodlight"),
 
             // ---- the crew ----
             U("spotter", "The spotter", Station.Crew, 0, 75, 9, "Maureen's binoculars: whatever is about to give way glows.", verb: true, icon: "binoculars"),
@@ -85,6 +89,8 @@ namespace DBF.Rules
             U("kev2", "Kev gets his ticket", Station.Crew, 2, 95, 9, "He passed. He now swings in time, and mentions it.", "kev", icon: "hi_vis"),
             U("sweep3", "The road sweeper", Station.Crew, 3, 95, 5, "A lorry with brushes. Nothing settles in front of it for long.", "sweep2", icon: "road_sweeper"),
 
+            U("film", "The film crew", Station.Crew, 4, 180, 9, "They pay twice what the photographer pays, and big falls start counting at half the size.", "photo", icon: "camera"),
+
             // ---- sorting ----
             U("skip", "A second skip", Station.Sorting, 0, 50, 2, "Timber goes in its own skip and sells for twice as much.", icon: "skip"),
             U("bricks", "Brick cleaning", Station.Sorting, 1, 62, 9, "Two retired bricklayers and a hammer each: a clean old brick is worth double.", icon: "brick_stack"),
@@ -95,7 +101,7 @@ namespace DBF.Rules
             U("magyard", "The magnet yard", Station.Sorting, 2, 85, 9, "Picks the steel and iron out of the heap overnight and sells it for double.", icon: "magnet_crane"),
             U("crusher", "The crusher", Station.Sorting, 3, 105, 9, "Eats concrete, makes road, and doubles what a dull grey lump is worth.", icon: "crusher"),
             U("belt", "The conveyor", Station.Sorting, 3, 120, 9, "What is lying about at dusk rides up the belt and is paid for a second time.", icon: "conveyor"),
-            U("marble", "The marble saw", Station.Sorting, 4, 110, 9, "Bank floors become kitchen worktops: marble and stone pay three times over.", icon: "marble_saw"),
+            U("marble", "The marble saw", Station.Sorting, 4, 170, 9, "Bank floors become kitchen worktops: marble and stone pay three times over.", icon: "marble_saw"),
         };
 
         /// What a thing costs in the town you are in. Kept to round, readable numbers.

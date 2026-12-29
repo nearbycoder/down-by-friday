@@ -86,7 +86,7 @@ namespace DBF.Sim
             b.Slope(Tl, -.12f, h[0] + h[1] + h[2] - .02f, .97f, h[0] + h[1] + h[2] + .75f, .12f, 1.4f, 1);
             // steep roof with a room in it
             float ry = y, rh = 2.3f; b.Slope(Ti, x0 + .02f, ry - .02f, x0 + 1.0f, ry + rh, .14f, 1.25f); b.Slope(Tl, x0 + .02f, ry - .02f, x0 + 1.0f, ry + rh, .11f, .85f, 1, .14f);
-            float rr = W - 1.06f; b.Slope(Ti, rr - 1.0f, ry + rh, rr - .02f, ry - .02f, .14f, 1.25f); b.Slope(Tl, rr - 1.0f, ry + rh, rr - .02f, ry - .02f, .11f, .85f, 1, .14f);
+            float rr = W - 1.17f; b.Slope(Ti, rr - 1.0f, ry + rh, rr - .02f, ry - .02f, .14f, 1.25f); b.Slope(Tl, rr - 1.0f, ry + rh, rr - .02f, ry - .02f, .11f, .85f, 1, .14f);
             float a0 = x0 + 1.18f, a1 = rr - 1.18f; b.Post(Ti, a0, .16f, ry, ry + rh, 1.2f); b.Post(Ti, a1, .16f, ry, ry + rh, 1.2f); b.Post(Ti, 5.1f, .16f, ry, ry + rh, 1.2f);
             b.Slab(Ti, x0 + .9f, rr - .9f, ry + rh + .2f, .2f, 0, Flr, 2f, 1.3f, a0, 5.1f, a1); b.Slab(Tl, x0 + .8f, rr - .8f, ry + rh + .3f, .1f, 2, 0, 2.1f, 1.3f);
             b.Fill(a0 + .08f, 5.02f, ry, ry + rh, "bare*:bed"); b.Fill(5.18f, a1 - .08f, ry, ry + rh, "bare:crate,barrel");
@@ -169,7 +169,7 @@ namespace DBF.Sim
             b.Slab(Co, xm - r - .25f, xm + r + .25f, y + 1.55f, .25f, 0, Flr, 2.1f, 1.45f, xm - 2.2f, xm, xm + 2.2f); b.RoomAt(xm - r + .15f, y, xm + r - .15f, y + 1.3f, Skins.Damask, true);
             float dy = y + 1.55f, dh = 4.4f; float ly = b.Dome(St, xm, dy, r - .1f, dh, 13, .24f, 0); Func<float, float> half = q => (r - .1f) * MathF.Sqrt(MathF.Max(0, 1 - (q - dy) * (q - dy) / (dh * dh)));
             b.Slices(dy, dy + dh - .1f, .32f, q => xm - half(q), q => xm + half(q), Skins.Paint2, true);
-            foreach (float px in new[] { -2.6f, 0f, 2.6f }) b.Post(St, xm + px, .22f, dy, Bld.UnderDome(xm, dy, r - .1f, dh, 13, .24f, xm + px, .22f), 1.5f, 0, .25f);
+            foreach (float px in new[] { -2.6f, 0f, 2.6f }) b.Post(St, xm + px, .22f, dy, Bld.UnderDome(xm, dy, r - .1f, dh, 13, .24f, xm + px, .22f) - (px == 0 ? Bld.Bite : 0), 1.5f, 0, .25f);
             b.Box(Co, xm - .8f, ly, xm + .8f, ly + .25f, 0, 0, .9f); b.Post(Ma, xm - .55f, .2f, ly + .25f, ly + 1.45f, 1.2f, 0, .7f); b.Post(Ma, xm + .55f, .2f, ly + .25f, ly + 1.45f, 1.2f, 0, .7f); b.Box(Gl, xm - .3f, ly + .25f, xm + .3f, ly + 1.45f, Lit, 1, .4f);
             b.Box(Co, xm - .85f, ly + 1.45f, xm + .85f, ly + 1.65f, 0, 0, .9f); float lt = b.Dome(Fe, xm, ly + 1.65f, .6f, .65f, 5, .12f); b.Box(Fe, xm - .05f, lt, xm + .05f, ly + 3.9f, 0, 0, .05f); b.Box(Ti, xm + .05f, ly + 3.2f, xm + 1.05f, ly + 3.85f, 0, 1, .03f);
             b.Pipe(x1, 1.2f); b.Pipe(x2, 1.2f); b.Pipe(cx[1], 9.5f); b.Pipe(W - .25f, 7f); b.Pipe(cx[2], 13f);

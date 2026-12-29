@@ -8,6 +8,7 @@ priv fn make(name: str) -> Option<Model> {
     if name == "rocking_horse" { return .Some(fit(rocking_horse(), 1.1, 1.0)) }
     if name == "grandfather_clock" { return .Some(fit(grandfather_clock(), 0.55, 2.1)) }
     if name == "gramophone" { return .Some(fit(gramophone(), 0.6, 0.9)) }
+    if name == "sewing_machine" { return .Some(fit(sewing_machine(), 0.9, 1.0)) }
     if name == "trophy" { return .Some(fit(trophy(), 0.35, 0.55)) }
     if name == "birdcage" { return .Some(fit(birdcage(), 0.6, 1.5)) }
     if name == "jukebox" { return .Some(fit(jukebox(), 0.9, 1.5)) }
@@ -17,7 +18,39 @@ priv fn make(name: str) -> Option<Model> {
     if name == "chandelier" { return .Some(fit(chandelier(), 1.6, 1.2)) }
     if name == "time_clock" { return .Some(fit(time_clock(), 0.45, 0.7)) }
     if name == "teapot" { return .Some(fit(teapot(), 0.35, 0.3)) }
+    if name == "diving_helmet" { return .Some(fit(diving_helmet(), 0.5, 0.6)) }
+    if name == "telescope" { return .Some(fit(telescope(), 1.2, 1.5)) }
+    if name == "portrait" { return .Some(fit(portrait(), 0.9, 1.1)) }
+    if name == "bell_brass" { return .Some(fit(bell_brass(), 0.6, 0.65)) }
+    if name == "bench" { return .Some(fit(bench(), 1.6, 0.85)) }
+    if name == "cat_window" { return .Some(fit(cat_window(), 1.2, 1.4)) }
+    if name == "phone_box" { return .Some(fit(phone_box(), 0.95, 2.4)) }
+    if name == "statue" { return .Some(fit(statue(), 1.0, 2.6)) }
+    if name == "bus_shelter" { return .Some(fit(bus_shelter(), 2.8, 2.4)) }
+    if name == "pigeon_loft" { return .Some(fit(pigeon_loft(), 1.6, 1.8)) }
+    if name == "flower_bed" { return .Some(fit(flower_bed(), 2.0, 0.5)) }
+    if name == "weathervane" { return .Some(fit(weathervane(), 0.8, 1.3)) }
+    if name == "memorial_clock" { return .Some(fit(memorial_clock(), 1.1, 4.2)) }
+    if name == "house_base" { return .Some(fit(house_base(), 7.0, 0.5)) }
+    if name == "house_wall_l" { return .Some(fit(house_wall_l(), 0.6, 2.7)) }
+    if name == "house_wall_r" { return .Some(fit(house_wall_r(), 0.6, 2.7)) }
+    if name == "house_back" { return .Some(fit(house_back(), 6.4, 2.7)) }
+    if name == "house_floor" { return .Some(fit(house_floor(), 6.6, 0.3)) }
+    if name == "house_upper_l" { return .Some(fit(house_upper_l(), 0.6, 2.4)) }
+    if name == "house_upper_r" { return .Some(fit(house_upper_r(), 0.6, 2.4)) }
+    if name == "house_roof" { return .Some(fit(house_roof(), 7.6, 2.6)) }
+    if name == "house_chimney" { return .Some(fit(house_chimney(), 0.9, 1.8)) }
+    if name == "house_door" { return .Some(fit(house_door(), 1.0, 2.1)) }
+    if name == "house_window" { return .Some(fit(house_window(), 1.2, 1.4)) }
+    if name == "house_lamp" { return .Some(fit(house_lamp(), 0.35, 0.6)) }
+    if name == "house_gate" { return .Some(fit(house_gate(), 1.2, 1.0)) }
+    if name == "house_back_upper" { return .Some(fit(house_back_upper(), 6.4, 2.4)) }
+    if name == "tree" { return .Some(tree_in(0u32)) }
+    if name == "tree_leaves" { return .Some(tree_in(1u32)) }
+    if name == "tree_wood" { return .Some(tree_in(2u32)) }
+    if name == "cat_sit" { return .Some(cat_alone(.CatSit, "cat_sit", 2600u64)) }
+    if name == "cat_walk" { return .Some(cat_alone(.CatWalk, "cat_walk", 2600u64)) }
     .None
 }
-priv const ALL: [str; 15] = ["piano", "safe", "gnome", "rocking_horse", "grandfather_clock", "gramophone", "trophy", "birdcage", "jukebox", "carousel_horse", "ships_wheel", "neon_sign", "chandelier", "time_clock", "teapot"]
+priv const ALL: [str; 48] = ["piano", "safe", "gnome", "rocking_horse", "grandfather_clock", "gramophone", "sewing_machine", "trophy", "birdcage", "jukebox", "carousel_horse", "ships_wheel", "neon_sign", "chandelier", "time_clock", "teapot", "diving_helmet", "telescope", "portrait", "bell_brass", "bench", "cat_window", "phone_box", "statue", "bus_shelter", "pigeon_loft", "flower_bed", "weathervane", "memorial_clock", "house_base", "house_wall_l", "house_wall_r", "house_back", "house_floor", "house_upper_l", "house_upper_r", "house_roof", "house_chimney", "house_door", "house_window", "house_lamp", "house_gate", "house_back_upper", "tree", "tree_leaves", "tree_wood", "cat_sit", "cat_walk"]
 pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

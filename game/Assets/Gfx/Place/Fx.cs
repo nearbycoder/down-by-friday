@@ -11,7 +11,8 @@ namespace DBF.Game
     [DefaultExecutionOrder(400)]
     public sealed class Fx : MonoBehaviour
     {
-        public static Fx Main { get; private set; } public bool LowFlashes { get; set; } int quality = 2; public int Quality { get => quality; set => quality = Mathf.Clamp(value, 0, 3); }
+        public static Fx Main { get; private set; } /// <summary>Pictures only: draw for this camera and no other.</summary>
+        public static Camera Only; public bool LowFlashes { get; set; } int quality = 2; public int Quality { get => quality; set => quality = Mathf.Clamp(value, 0, 3); }
         /// <summary>Set by the game each frame if it likes: height of the rubble at x, so that dust rolls over the pile and chips land on it.</summary>
         public System.Func<float, float> Ground;
         /// <summary>Raised when something heavy lands: x and size 0..1. Birds, washing and the camera listen.</summary>
@@ -178,7 +179,7 @@ namespace DBF.Game
                     ref var p = ref puff[order[j]]; float t = p.Age / p.Life, r = Rad(p, t) * 1.25f, c = Mathf.Cos(p.Rot), s = Mathf.Sin(p.Rot), a = p.A * Mathf.Min(1, p.Age * 9) * Mathf.Pow(1 - t, 1.15f); Vector3 x = (right * c + up * s) * r, y = (up * c - right * s) * r; float u = (p.Cell % 4) * .25f, v = 1 - (p.Cell / 4 + 1) * .25f; var q = Pack(p.C, a); var kk = new Vector4(r, p.Heat * Mathf.Clamp01(1 - t * 3.2f), t * t * .75f, p.Seed); int o = j * 4;
                     dv[o] = new DV { P = p.P - x - y, C = q, U = new Vector4(u, v, c, s), K = kk }; dv[o + 1] = new DV { P = p.P - x + y, C = q, U = new Vector4(u, v + .25f, c, s), K = kk }; dv[o + 2] = new DV { P = p.P + x + y, C = q, U = new Vector4(u + .25f, v + .25f, c, s), K = kk }; dv[o + 3] = new DV { P = p.P + x - y, C = q, U = new Vector4(u + .25f, v, c, s), K = kk };
                 }
-                dm.SetVertexBufferData(dv, 0, 0, np * 4, 0, quiet); dm.SetSubMesh(0, new SubMeshDescriptor(0, np * 6), quiet); Graphics.RenderMesh(new RenderParams(dustMat) { worldBounds = new Bounds(at, Vector3.one * 4000), shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, layer = 0 }, dm, 0, Matrix4x4.identity);
+                dm.SetVertexBufferData(dv, 0, 0, np * 4, 0, quiet); dm.SetSubMesh(0, new SubMeshDescriptor(0, np * 6), quiet); Graphics.RenderMesh(new RenderParams(dustMat) { camera = Only, worldBounds = new Bounds(at, Vector3.one * 4000), shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, layer = 0 }, dm, 0, Matrix4x4.identity);
             }
             if (ns > 0)
             {
@@ -187,14 +188,14 @@ namespace DBF.Game
                     ref var b = ref bit[j]; float t = b.Age / b.Life; Vector3 x, y; float size = b.Size; if (b.Kind >= 2) { float f = b.Len; Vector3 a1 = right * Mathf.Cos(f) + up * Mathf.Sin(f * .7f) * .6f, a2 = Vector3.Cross(a1.normalized, fwd); x = a1.normalized * size; y = a2 * size * Mathf.Lerp(.35f, 1, Mathf.Abs(Mathf.Sin(f * 1.3f))); } else if (b.Len > 0) { var v = b.V - fwd * Vector3.Dot(b.V, fwd); float sp = v.magnitude; x = sp > .01f ? v / sp : up; y = Vector3.Cross(x, fwd) * size; x *= size + sp * b.Len * .5f; } else { x = right * size; y = up * size; }
                     float fade = b.Kind == 0 ? (1 - t) * (1 - t) : Mathf.Min(1, (1 - t) * 4); var q = Pack(b.C, b.Kind == 0 ? 0 : b.C.a * fade); int o = j * 4; float g = b.Kind == 0 ? b.Glow * fade : 1; sv[o] = new SV { P = b.P - x - y, C = q, U = new Vector4(0, 0, b.Kind, g) }; sv[o + 1] = new SV { P = b.P - x + y, C = q, U = new Vector4(0, 1, b.Kind, g) }; sv[o + 2] = new SV { P = b.P + x + y, C = q, U = new Vector4(1, 1, b.Kind, g) }; sv[o + 3] = new SV { P = b.P + x - y, C = q, U = new Vector4(1, 0, b.Kind, g) };
                 }
-                sm.SetVertexBufferData(sv, 0, 0, ns * 4, 0, quiet); sm.SetSubMesh(0, new SubMeshDescriptor(0, ns * 6), quiet); Graphics.RenderMesh(new RenderParams(sparkMat) { worldBounds = new Bounds(at, Vector3.one * 4000), shadowCastingMode = ShadowCastingMode.Off, layer = 0 }, sm, 0, Matrix4x4.identity);
+                sm.SetVertexBufferData(sv, 0, 0, ns * 4, 0, quiet); sm.SetSubMesh(0, new SubMeshDescriptor(0, ns * 6), quiet); Graphics.RenderMesh(new RenderParams(sparkMat) { camera = Only, worldBounds = new Bounds(at, Vector3.one * 4000), shadowCastingMode = ShadowCastingMode.Off, layer = 0 }, sm, 0, Matrix4x4.identity);
             }
             for (int k = 0; k < 4; k++)
             {
                 int n = 0; for (int i = 0; i < nc; i++) { ref var c = ref chip[i]; if (c.Kind != k) continue; float f = Mathf.Clamp01((c.Life - c.Age) * 1.5f); mats[n] = Matrix4x4.TRS(c.P, c.Q, c.S * f); cols[n] = c.C; if (++n == Batch) { Flush(k, n, at); n = 0; } } if (n > 0) Flush(k, n, at);
             }
         }
-        void Flush(int k, int n, Vector3 at) { mpb.Clear(); mpb.SetVectorArray(ColId, cols); Graphics.RenderMeshInstanced(new RenderParams(k == 3 ? glassMat : chipMat) { matProps = mpb, worldBounds = new Bounds(at, Vector3.one * 4000), shadowCastingMode = k == 3 || quality < 2 ? ShadowCastingMode.Off : ShadowCastingMode.On, receiveShadows = true, layer = 0 }, lumps[k], 0, mats, n); }
+        void Flush(int k, int n, Vector3 at) { mpb.Clear(); mpb.SetVectorArray(ColId, cols); Graphics.RenderMeshInstanced(new RenderParams(k == 3 ? glassMat : chipMat) { camera = Only, matProps = mpb, worldBounds = new Bounds(at, Vector3.one * 4000), shadowCastingMode = k == 3 || quality < 2 ? ShadowCastingMode.Off : ShadowCastingMode.On, receiveShadows = true, layer = 0 }, lumps[k], 0, mats, n); }
         /// <summary>Living puffs, bits and chips, for the profiler page and tests.</summary>
         public (int, int, int) Alive => (np, ns, nc);
     }

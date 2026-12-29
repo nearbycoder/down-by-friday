@@ -20,10 +20,10 @@ def _reed(n, f, fm, amp, bright, form):
 
 # formants (Hz, width, gain), rolloff, brightness soft/loud, attack, release, vibrato cents, breath
 WIND = {
-    "cornet":    dict(F=[(1150, 650, 1.5), (2300, 800, .5)], cut=4600, b=(.44, .74), a=.030, r=.075, vib=9, br=.010, o=0),
+    "cornet":    dict(F=[(1150, 650, 1.5), (2300, 800, .5)], cut=5200, b=(.47, .78), a=.030, r=.075, vib=9, br=.010, o=0),
     "muted":     dict(F=[(1750, 420, 3.2), (3000, 500, 1.2), (480, 200, -.45)], cut=5200, b=(.52, .78), a=.026, r=.07, vib=10, br=.012, o=0),
-    "flugel":    dict(F=[(620, 420, 1.0)], cut=2100, b=(.36, .62), a=.042, r=.10, vib=8, br=.014, o=0),
-    "horn":      dict(F=[(430, 260, 1.1)], cut=1700, b=(.40, .68), a=.048, r=.11, vib=3, br=.010, o=0),
+    "flugel":    dict(F=[(620, 420, 1.0)], cut=2400, b=(.38, .65), a=.042, r=.10, vib=8, br=.014, o=0),
+    "horn":      dict(F=[(430, 260, 1.1)], cut=1900, b=(.42, .70), a=.048, r=.11, vib=3, br=.010, o=0),
     "euph":      dict(F=[(360, 240, .9), (850, 380, .35)], cut=1900, b=(.42, .70), a=.045, r=.10, vib=9, br=.010, o=0),
     "tuba":      dict(F=[(210, 150, .9), (430, 200, .4)], cut=950, b=(.44, .68), a=.042, r=.09, vib=0, br=.012, o=0),
 }
@@ -81,8 +81,8 @@ def glock(m, dur, vel, r): f = hz(m); return modal(T(1.6), f * np.array([1, 2.75
 def drum(kind, vel, r):
     if kind == "kick": n = T(.4); return (thump(n, 105, 52, .016, .11, drive=1.4) + .04 * lp(r.standard_normal(n), 900) * ex(n, .006)) * vel * .6
     if kind == "tap": n = T(.22); return (hp(lp(r.standard_normal(n), 6000), 900) * ex(n, .024) * .30 + modal(n, [196, 322, 455], [.22, .15, .08], [.05, .035, .02], r)) * vel * .5
-    if kind == "swish": n = T(.42); t = np.arange(n) / n; return bp(r.standard_normal(n), 1300, 6200, 1) * np.sin(np.pi * t ** .7) ** 1.6 * vel * .11
-    if kind == "hat": n = T(.09); return hp(r.standard_normal(n), 5200) * ex(n, .014) * vel * .10
+    if kind == "swish": n = T(.42); t = np.arange(n) / n; return bp(r.standard_normal(n), 1300, 6200, 1) * np.sin(np.pi * t ** .7) ** 1.6 * vel * .085
+    if kind == "hat": n = T(.09); return hp(r.standard_normal(n), 5200) * ex(n, .014) * vel * .07
     if kind == "snare": n = T(.25); return (bp(r.standard_normal(n), 900, 6500, 1) * ex(n, .045) * .38 + modal(n, [188, 331], [.35, .2], [.05, .03], r)) * vel * .45
     if kind == "bassdrum": n = T(1.0); return (thump(n, 74, 43, .03, .28, drive=1.5) + .06 * lp(r.standard_normal(n), 500) * ex(n, .02)) * vel * .75
     if kind == "cymbal": n = T(2.4); t = np.arange(n) / SR; return hp(r.standard_normal(n), 2600) * np.minimum(1, t / .01) * np.exp(-t / .55) * vel * .10

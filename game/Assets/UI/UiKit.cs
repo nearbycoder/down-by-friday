@@ -106,6 +106,8 @@ namespace DBF.Game
             for (int k = 0; k < n; k++) for (int s = 0; s < 4; s++) { int a = k * 4 + s, b = k * 4 + (s + 1) % 4, c = a + 4, e = b + 4; I(a); I(c); I(e); I(a); I(e); I(b); }
         }
 
+        public static void Grad(MeshGenerationContext m, Rect r, Color top, Color bottom) { if (r.width <= 0 || r.height <= 0) return; var d = m.Allocate(4, 6); void V(float x, float y, Color c) => d.SetNextVertex(new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = c }); V(r.xMin, r.yMin, top); V(r.xMax, r.yMin, top); V(r.xMax, r.yMax, bottom); V(r.xMin, r.yMax, bottom); d.SetNextIndex(0); d.SetNextIndex(1); d.SetNextIndex(2); d.SetNextIndex(0); d.SetNextIndex(2); d.SetNextIndex(3); }
+
         public static float Hash(int i) { uint x = (uint)i * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return (x & 0xFFFFFF) / 16777216f; }
         public static float EaseOut(float t) { t = 1 - Mathf.Clamp01(t); return 1 - t * t * t; }
         public static float Back(float t) { t = Mathf.Clamp01(t) - 1; return 1 + 2.4f * t * t * t + 1.4f * t * t; }
@@ -230,7 +232,7 @@ namespace DBF.Game
     {
         public enum Look { Enamel, Paper, Bare, Tag }
         public Action Click; public Action<bool> Held; public bool Enabled = true; public Color Plate; public readonly Look Style; public Label Label; public Icon Icon; public bool Pressed; bool focus; float press, target; public static bool ShowFocus; public static Action<string> Sound;
-        public float Rad = 5;
+        public float Rad = 5; float downY; bool dragging; ScrollView list;
         public Btn(Look look, Color plate, string text = null, float size = 20, string icon = null, float iconSize = 24, Color? ink = null)
         {
             Style = look; Plate = plate; focusable = true; pickingMode = PickingMode.Position; this.Row(Align.Center, Justify.Center); style.minHeight = 44; style.minWidth = 44; this.Fix();
@@ -238,8 +240,10 @@ namespace DBF.Game
             if (icon != null) { Icon = new Icon(icon, iconSize, c, 2.2f); Add(Icon); }
             if (text != null) { Label = Kit.Text(text, look == Look.Enamel ? Kit.Head : Kit.Bold, size, c, TextAnchor.MiddleCenter, false); if (look == Look.Enamel) Label.Track(.5f); if (icon != null) Label.Mar(0, 0, 0, 8); Add(Label); }
             generateVisualContent += Draw;
-            RegisterCallback<PointerDownEvent>(e => { if (!Enabled || e.button > 0) return; this.CapturePointer(e.pointerId); Set(true); e.StopPropagation(); });
-            RegisterCallback<PointerUpEvent>(e => { if (!Pressed) return; bool over = localBound.width > 0 && ContainsPoint(new Vector2(e.localPosition.x, e.localPosition.y)); Set(false); this.ReleasePointer(e.pointerId); e.StopPropagation(); if (over) Fire(); });
+            RegisterCallback<PointerDownEvent>(e => { if (!Enabled || e.button > 0) return; this.CapturePointer(e.pointerId); downY = e.position.y; dragging = false; Set(true); e.StopPropagation(); });
+            RegisterCallback<PointerUpEvent>(e => { if (!Pressed) { if (dragging) { dragging = false; this.ReleasePointer(e.pointerId); } return; } bool over = localBound.width > 0 && ContainsPoint(new Vector2(e.localPosition.x, e.localPosition.y)); Set(false); this.ReleasePointer(e.pointerId); e.StopPropagation(); if (over) Fire(); });
+            // a finger that starts on a button can still drag the list under it
+            RegisterCallback<PointerMoveEvent>(e => { if (!Pressed && !dragging || !this.HasPointerCapture(e.pointerId)) return; if (!dragging && Mathf.Abs(e.position.y - downY) > 12) { list = GetFirstAncestorOfType<ScrollView>(); if (list == null || list.contentContainer.layout.height <= list.contentViewport.layout.height + 2) return; dragging = true; Set(false); } if (dragging) list.scrollOffset -= new Vector2(0, e.deltaPosition.y); });
             RegisterCallback<PointerCancelEvent>(e => Set(false)); RegisterCallback<PointerCaptureOutEvent>(e => Set(false));
             RegisterCallback<NavigationSubmitEvent>(e => { if (!Enabled) return; e.StopPropagation(); Fire(); });
             RegisterCallback<FocusInEvent>(e => { focus = true; MarkDirtyRepaint(); }); RegisterCallback<FocusOutEvent>(e => { focus = false; MarkDirtyRepaint(); });
@@ -256,7 +260,7 @@ namespace DBF.Game
             if (Style == Look.Enamel)
             {
                 Kit.Shadow(m, r, 7 - d * 4, .42f, new Vector2(0, 5 - d * 3)); Round(p, new Rect(r.x, r.y + 3 - d * 2, r.width, r.height), Rad, Plate.Mul(.42f));      // the edge of the plate
-                Round(p, r, Rad, Plate.Mul(1 + h * .3f)); var g = Kit.Tex("enamel"); Kit.Tiled(m, new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), g, Color.white, 256);
+                Round(p, r, Rad, Plate.Mul(1 + h * .3f)); var g = Kit.Tex("enamel"); Kit.Tiled(m, new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), g, Color.white, 256); Kit.Grad(m, new Rect(r.x + 2, r.y + 2, r.width - 4, (r.height - 4) * .48f), new Color(1, 1, 1, .30f), new Color(1, 1, 1, .06f)); Kit.Grad(m, new Rect(r.x + 2, r.y + r.height * .62f, r.width - 4, r.height * .38f - 2), new Color(0, 0, 0, 0), new Color(.15f, .05f, 0, .22f));
                 Ring(p, new Rect(r.x + .75f, r.y + .75f, r.width - 1.5f, r.height - 1.5f), Rad, new Color(1, 1, 1, .38f), 1.2f); Ring(p, new Rect(r.x + 4, r.y + 4, r.width - 8, r.height - 8), Rad - 2, (Lum(Plate) > .45f ? Ink.Black : Ink.Cream).A(.55f), 1.4f);
                 if (r.width > 70 && r.height > 40) foreach (float x in new[] { r.x + 9.5f, r.xMax - 9.5f }) { var c = new Vector2(x, r.center.y); Kit.Disc(p, c + new Vector2(0, .8f), 2.8f, Ink.Black.A(.5f)); Kit.Disc(p, c, 2.5f, Plate.Mul(.62f)); Kit.Stroke(p, Ink.Black.A(.6f), .9f, c + new Vector2(-1.4f, -1), c + new Vector2(1.4f, 1)); }
             }

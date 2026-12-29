@@ -74,7 +74,7 @@ pub fn dot(a: bloodshot.V3, b: bloodshot.V3) -> f32 { a.x * b.x + a.y * b.y + a.
 pub fn norm(a: bloodshot.V3) -> bloodshot.V3 { a.mul(1.0 / sq(mx(1.0e-12, dot(a, a)))) }
 pub fn lin(c: bloodshot.V3) -> bloodshot.V3 { v(pw(c.x, 2.2), pw(c.y, 2.2), pw(c.z, 2.2)) }
 
-pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio, std.tasks.PoolTasks } {
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } {
     let args = std.os.args(); if args.len() < 1 || args[0] == "list" { for l in layers() { std.sys.Stdio.eprintln(l.name.clone()) }; return 0u8 }
     if args.len() < 4 { std.sys.Stdio.eprintln("dbf_surfaces bake|extra <out> <previews or -> <name ...>"); return 1u8 }
     for i in 3..args.len() { if args[0] == "bake" { for l in layers() { if l.name == args[i] { bake(l, args[1].clone(), args[2].clone()) } } } else { extra(args[i].clone(), args[1].clone(), args[2].clone()) } }

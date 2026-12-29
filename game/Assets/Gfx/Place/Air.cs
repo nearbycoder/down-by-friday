@@ -36,7 +36,7 @@ namespace DBF.Game
 
         void LateUpdate() { if (!Application.isPlaying) return; Clock += Time.deltaTime; Tick(); Mirror(Eye.pixelWidth, Eye.pixelHeight, false); }
         /// <summary>Hands lamps, dust and time to the shaders. LateUpdate does it in play; lab pictures call it themselves.</summary>
-        public void Tick() { if (Quality != (int)Kit.Gfx.Tier) Quality = (int)Kit.Gfx.Tier; Shader.SetGlobalFloat(T, Clock); Lamps.Push(Eye.transform.position); Post.Tick(Eye); }
+        public void Tick() { if (Quality != (int)global::Kit.Gfx.Tier) Quality = (int)global::Kit.Gfx.Tier; Shader.SetGlobalFloat(T, Clock); Lamps.Push(Eye.transform.position); Post.Tick(Eye); }
 
         void Begin(ScriptableRenderContext _, Camera c)
         {
@@ -45,7 +45,7 @@ namespace DBF.Game
         }
 
         // the kit has its own fog feature on the renderer; ours replaces it
-        static RenderPipelineAsset seen; static void KitFogOff() { var a = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; if (a == seen || !a) return; seen = a; foreach (var d in a.rendererDataList) if (d) foreach (var f in d.rendererFeatures) if (f is Kit.VolumetricFog && f.isActive) f.SetActive(false); }
+        static RenderPipelineAsset seen; static void KitFogOff() { var a = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; if (a == seen || !a) return; seen = a; foreach (var d in a.rendererDataList) if (d) foreach (var f in d.rendererFeatures) if (f is global::Kit.VolumetricFog && f.isActive) f.SetActive(false); }
 
         // ---------- the mirror: an ordinary camera turned over below the street, so winding stays right on every device
         public static float MirrorHeight = 0; public static bool MirrorOn = true; public static LayerMask MirrorMask = ~(1 << 4 | 1 << 5);

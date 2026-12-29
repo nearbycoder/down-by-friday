@@ -1,0 +1,134 @@
+/// The crawler tracks and the house. The house's origin is the middle of the slew ring, 1.1 m above the ground; the boom hinge is at (1.2, 1.25, 0) from there. Its front is +X, the player's side is +Z.
+namespace bloodshot.dbf
+
+pub fn crane_tracks() -> Model {
+    let m = Model { name: "crane_tracks" }; let shoes = mesh(); let far = mesh(); let steel = mesh(); let body = mesh(); let dark = mesh()
+    let r = 0.44f32; let cx = 1.76f32; let cy = 0.50f32; let flat = cx * 2.0; let round = PI * (r + 0.02); let total = 2.0 * flat + 2.0 * round; let n = 52u64
+    for side in [1.0f32, -1.0f32] { let z = 1.30 * side
+        for i in 0..n {
+            let s = (i.to_f32() + 0.3) / n.to_f32() * total; let (px, py, a) = if s < flat { (-cx + s, cy + r + 0.03 - 0.035 * sn(PI * s / flat) * ab(sn(2.0 * PI * s / flat)), 0.0f32) } else if s < flat + round { let t = (s - flat) / round * PI; (cx + (r + 0.03) * sn(t), cy + (r + 0.03) * cs(t), -t) } else if s < flat * 2.0 + round { (cx - (s - flat - round), cy - r - 0.03, -PI) } else { let t = (s - 2.0 * flat - round) / round * PI; (-cx - (r + 0.03) * sn(t), cy - (r + 0.03) * cs(t), -PI - t) }
+            let k = mesh(); let w = total / n.to_f32() * 0.5 - 0.008; let near = side > 0.0
+            bx(mut k, -w, -0.022, -0.355, w, 0.018, 0.355, if near { 0.009 } else { 0.0 }); bx(mut k, -w * 0.72, 0.016, -0.345, -w * 0.30, 0.056, 0.345, 0.0); bx(mut k, w * 0.40, 0.016, -0.345, w * 0.62, 0.036, 0.345, 0.0)
+            for q in [-0.12f32, 0.12f32] { bx(mut k, -w * 1.1, -0.085, q - 0.03, w * 1.1, -0.02, q + 0.03, 0.0) }
+            if near { for q in [-0.20f32, 0.20f32] { bolt(mut k, v(0.02, 0.018, q), Y(), 0.016) } }
+            let o = turn(Z(), a * 57.29578, v(px, py, z)); if near { put(mut shoes, k, o) } else { put(mut far, k, o) }
+        }
+        // sprocket at the back, idler at the front, rollers between
+        let tp: Vec<bloodshot.Point2> = []; for i in 0..14 { let a = i.to_f32() / 14.0 * 2.0 * PI; for (d, q) in [(-0.13f32, 0.375f32), (-0.07, 0.43), (0.07, 0.43), (0.13, 0.375)] { tp.push(pt(q * cs(a + d), q * sn(a + d))) } }
+        for q in [-0.20f32, 0.20f32] { put(mut steel, slab(tp.view_of(), 0.06, 0.008), at(-cx, cy, z + q)) }
+        let hub = [p(0.0, -0.30), p(0.12, -0.30), p(0.14, -0.27), p(0.14, -0.22), p(0.24, -0.20), p(0.24, 0.20), p(0.22, 0.25), p(0.14, 0.27), p(0.13, 0.31), p(0.10, 0.33), p(0.0, 0.33)]
+        for (x, o) in [(-cx, 1.0f32), (cx, 1.0)] { let l = lathe(hub, 24u32); put(mut steel, l, turn(X(), if side > 0.0 { 90.0 } else { -90.0 }, v(x, cy, z))) ; for i in 0..8 { let a = i.to_f32() * PI / 4.0; bolt(mut steel, v(x + 0.185 * cs(a), cy + 0.185 * sn(a), z + side * 0.255 * o), v(0.0, 0.0, side), 0.022) } }
+        wheelz(mut steel, [p(0.24, -0.24), p(0.36, -0.25), p(0.40, -0.23), p(0.42, -0.10), p(0.42, 0.10), p(0.40, 0.23), p(0.36, 0.25), p(0.24, 0.24)], 30u32, v(cx, cy, z)); for i in 0..5 { let a = (i.to_f32() + 0.5) * PI * 0.4; wheelz(mut dark, [p(0.0, 0.0), p(0.045, 0.0), p(0.045, 0.012), p(0.0, 0.012)], 12u32, v(cx + 0.30 * cs(a), cy + 0.30 * sn(a), z + 0.238 * side)) }
+        for i in 0..6 { let x = -1.18 + 0.472 * i.to_f32(); wheelz(mut steel, [p(0.0, -0.31), p(0.06, -0.31), p(0.07, -0.27), p(0.13, -0.26), p(0.17, -0.24), p(0.17, -0.15), p(0.14, -0.13), p(0.14, 0.13), p(0.17, 0.15), p(0.17, 0.24), p(0.13, 0.26), p(0.07, 0.27), p(0.06, 0.31), p(0.0, 0.31)], 18u32, v(x, 0.225, z)); if side > 0.0 { bolt(mut steel, v(x, 0.225, z + 0.305), Z(), 0.035) } }
+        for x in [-0.62f32, 0.62f32] { wheelz(mut steel, [p(0.0, -0.22), p(0.085, -0.22), p(0.10, -0.20), p(0.10, 0.20), p(0.085, 0.22), p(0.0, 0.22)], 16u32, v(x, 0.80, z)) }
+        // the side frame: a deep plate with holes in it, ribs and a step
+        let holes: Vec<Vec<bloodshot.Point2>> = []; for i in 0..4 { let c = -1.02 + 0.68 * i.to_f32(); let h: Vec<bloodshot.Point2> = []; for j in 0..16 { let a = j.to_f32() / 16.0 * 2.0 * PI; h.push(pt(c + 0.12 * cs(a), 0.545 + 0.085 * sn(a))) }; holes.push(move h) }
+        let outline = [pt(-1.52, 0.42), pt(-1.36, 0.30), pt(1.36, 0.30), pt(1.52, 0.42), pt(1.60, 0.56), pt(1.36, 0.70), pt(-1.36, 0.70), pt(-1.60, 0.56)]
+        put(mut body, bloodshot.Mesh3D.extrude_polygon(outline, holes.view_of(), bloodshot.ExtrudeOptions { depth: 0.05, bevel: 0.010, bevel_segments: 1u32, centered: true }), at(0.0, 0.0, z + 0.275 * side)); put(mut body, slab(outline, 0.05, 0.010), at(0.0, 0.0, z - 0.275 * side)); bx(mut body, -1.38, 0.66, z - 0.27, 1.38, 0.70, z + 0.27, 0.0); bx(mut body, -1.40, 0.675, z + 0.27 * side, 1.40, 0.715, z + 0.335 * side, 0.008)
+        for i in 0..5 { let x = -1.36 + 0.68 * i.to_f32(); bx(mut body, x - 0.018, 0.31, z + 0.295 * side, x + 0.018, 0.68, z + 0.33 * side, 0.006) }
+        // tensioner: a big screw behind the idler
+        tube(mut steel, v(1.30, cy, z + 0.31 * side), v(1.62, cy, z + 0.31 * side), 0.035, 12u64); box_c(mut steel, v(1.44, cy, z + 0.31 * side), v(0.09, 0.12, 0.08), 0.01)
+    }
+    // the car body between, and the ring on top
+    let k = mesh(); put(mut k, slab([pt(-1.25, -0.72), pt(-0.62, -1.05), pt(0.62, -1.05), pt(1.25, -0.72), pt(1.25, 0.72), pt(0.62, 1.05), pt(-0.62, 1.05), pt(-1.25, 0.72)], 0.30, 0.02), turn(X(), -90.0, v(0.0, 0.76, 0.0))); for x in [-0.95f32, 0.95f32] { bx(mut k, x - 0.17, 0.40, -1.10, x + 0.17, 0.74, 1.10, 0.015) }
+    let br = dice(k, 0.35); put(mut body, br, here()); turned(mut dark, [p(0.0, 0.90), p(0.80, 0.90), p(0.82, 0.93), p(0.82, 0.985), p(0.76, 0.995), p(0.76, 1.03), p(0.80, 1.04), p(0.80, 1.085), p(0.70, 1.10), p(0.0, 1.10)], 40u32, v(0.0, 0.0, 0.0)); for i in 0..20 { let a = i.to_f32() / 20.0 * 2.0 * PI; bolt(mut steel, v(0.79 * cs(a), 0.985, 0.79 * sn(a)), Y(), 0.022) }
+    m.dyed("root", "steel_bare#8E8A84", move shoes, |q, n| over(ink(0x5C4630u32, ramp(-0.2, 0.9, fuzz(q, 4.0)) * 0.75 + 0.12), rusty(q, n, 0.9))); m.dyed("root", "steel_bare#8E8A84", move far, |q, n| over(ink(0x4C3A28u32, 0.5), rusty(q, n, 0.9)))
+    m.dyed("root", "steel_paint#33363A", move body, |q, n| over(ink(0x6B5338u32, ramp(0.75, 0.25, q.y + 0.18 * fuzz(q, 5.0)) * 0.7), old(q, n, 0.1, 0.9))); m.metal("steel_bare#A8A6A2", move steel, 1.0); m.metal(IRON, move dark, 1.0); m
+}
+
+/// A steel door in the side: leaf, hinges, handle, and louvres if asked. Faces +Z at z.
+priv fn door_leaf(mut pan: bloodshot.Mesh3D, mut bits: bloodshot.Mesh3D, mut dark: bloodshot.Mesh3D, x0: f32, y0: f32, x1: f32, y1: f32, z: f32, slats: u64) {
+    let k = mesh(); let w = 0.05f32; bx(mut k, x0, y0, z, x0 + w, y1, z + 0.028, 0.006); bx(mut k, x1 - w, y0, z, x1, y1, z + 0.028, 0.006); bx(mut k, x0 + w, y0, z, x1 - w, y0 + w, z + 0.028, 0.006); bx(mut k, x0 + w, y1 - w, z, x1 - w, y1, z + 0.028, 0.006)
+    if slats == 0 { bx(mut k, x0 + w, y0 + w, z - 0.01, x1 - w, y1 - w, z + 0.012, 0.0); for i in 1..3 { let x = x0 + (x1 - x0) * i.to_f32() / 3.0; bx(mut k, x - 0.016, y0 + w + 0.04, z + 0.008, x + 0.016, y1 - w - 0.04, z + 0.024, 0.006) } }
+    else { let mid = y0 + (y1 - y0) * 0.36; bx(mut k, x0 + w, y0 + w, z - 0.01, x1 - w, mid, z + 0.012, 0.0); bx(mut k, x0 + w, mid, z, x1 - w, mid + 0.04, z + 0.024, 0.006); bx(mut dark, x0 + w, mid + 0.04, z - 0.03, x1 - w, y1 - w, z - 0.022, 0.0)
+        for i in 0..slats { let y = mid + 0.05 + (y1 - w - mid - 0.06) * (i.to_f32() + 0.5) / slats.to_f32(); let h = (y1 - w - mid) / slats.to_f32() * 0.42; let a = x0 + w; let b = x1 - w; quad(mut k, v(a, y - h, z + 0.030), v(b, y - h, z + 0.030), v(b, y + h, z - 0.018), v(a, y + h, z - 0.018)); quad(mut k, v(a, y - h - 0.008, z + 0.026), v(b, y - h - 0.008, z + 0.026), v(b, y - h, z + 0.030), v(a, y - h, z + 0.030)); quad(mut k, v(a, y + h, z - 0.022), v(b, y + h, z - 0.022), v(b, y - h - 0.008, z + 0.024), v(a, y - h - 0.008, z + 0.024)) } }
+    put(mut pan, dice(k, 0.22), here())
+    for y in [y0 + 0.16, y1 - 0.16] { tube(mut bits, v(x0 - 0.004, y - 0.055, z + 0.030), v(x0 - 0.004, y + 0.055, z + 0.030), 0.014, 8u64); bx(mut bits, x0, y - 0.035, z + 0.026, x0 + 0.10, y + 0.035, z + 0.036, 0.003) }
+    let hy = y0 + (y1 - y0) * 0.30; bx(mut bits, x1 - 0.045, hy - 0.05, z + 0.026, x1 - 0.008, hy + 0.05, z + 0.034, 0.003); tube(mut bits, v(x1 - 0.026, hy, z + 0.03), v(x1 - 0.026, hy, z + 0.062), 0.010, 8u64); strut(mut bits, v(x1 - 0.026, hy + 0.012, z + 0.062), v(x1 - 0.034, hy - 0.10, z + 0.062), 0.016, 0.012)
+    for (x, y) in [(x0 + 0.025, y0 + 0.025), (x1 - 0.025, y0 + 0.025), (x0 + 0.025, y1 - 0.025), (x1 - 0.025, y1 - 0.025)] { dot_(mut bits, v(x, y, z + 0.028), Z(), 0.010) }
+}
+priv const RX: f32 = 1.2
+priv const RY: f32 = 1.25
+
+pub fn crane_house() -> Model {
+    let m = Model { name: "crane_house" }; let yel = mesh(); let cream = mesh(); let blk = mesh(); let bits = mesh(); let dark = mesh(); let steel = mesh(); let glass = mesh(); let iron = mesh(); let ink_ = mesh(); let shade = mesh(); let red = mesh()
+    // deck: two long beams, plate, bolts
+    let deck = mesh(); bx(mut deck, -2.62, 0.05, -1.24, 1.78, 0.10, 1.40, 0.008); for z in [-1.22f32, -0.45f32, 0.45f32, 1.34f32] { bx(mut deck, -2.60, 0.10, z - 0.035, 1.76, 0.27, z + 0.035, 0.0) }; bx(mut deck, -2.62, 0.265, -1.28, 1.80, 0.31, 1.44, 0.010); bx(mut deck, 1.72, 0.06, -1.22, 1.78, 0.28, 1.38, 0.01); put(mut blk, dice(deck, 0.4), here())
+    for i in 0..12 { bolt(mut bits, v(-2.4 + 0.37 * i.to_f32(), 0.185, 1.375), Z(), 0.018) }
+    // engine house: a section with round shoulders, drawn along X
+    let sec: Vec<bloodshot.Point2> = [pt(-1.22, 0.31), pt(1.28, 0.31), pt(1.28, 1.74), pt(-1.22, 1.74)]
+    let body = mesh(); put(mut body, slab(sec.view_of(), 2.56, 0.012), turn(Y(), -90.0, v(-0.86, 0.0, 0.0))); let fx = mesh(); put(mut fx, body, here()); put(mut yel, dice(fx, 0.30), here())
+    // the upper band and the rounded roof
+    let rs: Vec<bloodshot.Point2> = [pt(1.30, 1.735), pt(1.30, 2.10)]; for i in 0..7 { let a = i.to_f32() / 6.0 * PI * 0.5; rs.push(pt(1.06 + 0.24 * cs(a), 2.10 + 0.20 * sn(a))) }; for i in 0..7 { let a = PI * 0.5 + i.to_f32() / 6.0 * PI * 0.5; rs.push(pt(-1.00 + 0.24 * cs(a), 2.10 + 0.20 * sn(a))) }; rs.push(pt(-1.24, 1.735))
+    let rf = mesh(); put(mut rf, slab(rs.view_of(), 2.62, 0.012), turn(Y(), -90.0, v(-0.86, 0.0, 0.0))); put(mut cream, dice(rf, 0.26), here())
+    bx(mut yel, -2.19, 1.715, 1.27, 0.47, 1.755, 1.335, 0.010); bx(mut yel, -2.19, 1.715, -1.27, 0.47, 1.755, -1.21, 0.010); bx(mut yel, -2.21, 1.715, -1.24, -2.15, 1.755, 1.32, 0.010); tube(mut yel, v(-2.17, 2.10, 1.315), v(0.45, 2.10, 1.315), 0.014, 8u64); for i in 0..10 { dot_(mut bits, v(-2.08 + 0.27 * i.to_f32(), 1.775, 1.30), Z(), 0.011) }
+    for x in [-1.62f32, -1.08f32, -0.54f32, 0.0f32] { bx(mut cream, x - 0.02, 2.285, -0.98, x + 0.02, 2.318, 1.02, 0.006) }
+    // side doors on the player's side
+    door_leaf(mut yel, mut bits, mut dark, -2.10, 0.36, -1.30, 1.68, 1.283, 9u64); door_leaf(mut yel, mut bits, mut dark, -1.27, 0.36, -0.42, 1.68, 1.283, 0u64); door_leaf(mut yel, mut bits, mut dark, -0.39, 0.36, 0.40, 1.68, 1.283, 9u64)
+    // lettering
+    letters_at(mut shade, "HALLORAN & DAUGHTER", 0.215, 0.003, -0.848, 1.838, 1.302); letters_at(mut ink_, "HALLORAN & DAUGHTER", 0.215, 0.004, -0.86, 1.85, 1.304); let sg = mesh(); letters_at(mut sg, "DEMOLITION", 0.125, 0.004, -0.845, 1.17, 1.296); letters_at(mut sg, "EST. 1951", 0.075, 0.004, -0.845, 1.03, 1.296); put(mut ink_, sg, here())
+    let bk = mesh(); letters_at(mut bk, "HALLORAN & DAUGHTER", 0.215, 0.004, 0.86, 1.85, 1.244); put(mut ink_, bk, turn(Y(), 180.0, v(0.0, 0.0, 0.0)))
+    // front wall kit: fuel cap, a fire bucket; roof: exhaust with rain cap, air cleaner, lifting eyes, hatch
+    tube(mut iron, v(-1.55, 2.28, 0.55), v(-1.55, 2.86, 0.55), 0.062, 16u64); turned(mut iron, [p(0.062, 2.29), p(0.12, 2.30), p(0.12, 2.32), p(0.062, 2.34)], 16u32, v(-1.55, 0.0, 0.55)); turned(mut steel, [p(0.092, 2.40), p(0.092, 2.72)], 16u32, v(-1.55, 0.0, 0.55)); turned(mut steel, [p(0.075, 2.72), p(0.092, 2.72), p(0.092, 2.40), p(0.075, 2.40)], 16u32, v(-1.55, 0.0, 0.55)); let capm = mesh(); turned(mut capm, [p(0.0, -0.008), p(0.078, -0.008), p(0.080, 0.0), p(0.076, 0.008), p(0.0, 0.012)], 16u32, v(0.0, 0.0, 0.0)); put(mut iron, capm, turn(Z(), 34.0, v(-1.57, 2.90, 0.55))); box_c(mut iron, v(-1.62, 2.86, 0.55), v(0.03, 0.05, 0.04), 0.0)
+    turned(mut blk, [p(0.0, 2.28), p(0.09, 2.28), p(0.09, 2.42), p(0.17, 2.44), p(0.19, 2.48), p(0.19, 2.58), p(0.15, 2.64), p(0.0, 2.66)], 22u32, v(-0.72, 0.0, 0.62)); let hatch = mesh(); bx(mut hatch, -0.35, 2.29, -0.55, 0.25, 2.345, 0.25, 0.012); put(mut cream, hatch, here()); for (x, z) in [(-2.0f32, -0.7f32), (-2.0, 0.75), (0.3, -0.7), (0.3, 0.80)] { hoop(mut steel, v(x, 2.335, z), Z(), 0.045, 0.012, 14u64, 7u64) }
+    // A-frame that carries the boom's ropes: back legs, front legs, sheaves at the top
+    let fr = mesh(); for z in [-0.66f32, 0.72f32] { let top = v(-1.42, 3.02, 0.03 + (z - 0.03) * 0.36); strut(mut fr, v(-2.10, 2.26, z), top, 0.075, 0.075); strut(mut fr, v(-0.42, 2.26, z), top, 0.075, 0.075); box_c(mut fr, v(-2.08, 2.30, z), v(0.20, 0.07, 0.14), 0.01); box_c(mut fr, v(-0.44, 2.30, z), v(0.20, 0.07, 0.14), 0.01); for x in [-2.14f32, -2.02f32, -0.50f32, -0.38f32] { bolt(mut bits, v(x, 2.335, z), Y(), 0.016) } }
+    tube(mut fr, v(-1.42, 3.02, -0.28), v(-1.42, 3.02, 0.34), 0.05, 12u64); strut(mut fr, v(-1.76, 2.64, -0.46), v(-1.76, 2.64, 0.52), 0.05, 0.05); strut(mut fr, v(-0.92, 2.64, -0.46), v(-0.92, 2.64, 0.52), 0.05, 0.05); put(mut yel, fr, here())
+    for z in [-0.09f32, 0.03f32, 0.15f32] { wheelz(mut steel, [p(0.04, -0.045), p(0.15, -0.045), p(0.155, -0.035), p(0.12, 0.0), p(0.155, 0.035), p(0.15, 0.045), p(0.04, 0.045)], 20u32, v(-1.42, 3.02, z)) }
+    // counterweight: one curved casting across the back
+    let cp: Vec<bloodshot.Point2> = []; cp.push(pt(-2.20, -1.30)); for i in 0..13 { let a = -1.0 + 2.0 * i.to_f32() / 12.0; cp.push(pt(-2.56 - 0.26 * cs(a * PI * 0.5), a * 1.32)) }; cp.push(pt(-2.20, 1.32)); let cw = mesh(); put(mut cw, slab(cp.view_of(), 1.16, 0.035), turn(X(), 90.0, v(0.0, 0.76, 0.0))); let cwd = dice(cw, 0.22)
+    m.dyed("root", "steel_paint#D2981B", move cwd, |q, n| over(ink(0x5A3A22u32, ramp(0.15, 0.7, fuzz(q, 4.5)) * 0.35), old(q, n, 0.1, 1.1)))
+    let rear = mesh(); let hz = mesh(); let hb = mesh(); hazard(mut hz, -1.02, 0.22, 1.02, 0.44, 0.0, 0.11); put(mut hb, dice(hz, 0.16), here()); for q in 0..hb.positions.len() { let z0 = hb.positions[q].x; let y = hb.positions[q].y; let e = sq(mx(0.0, 1.0 - 0.0 * z0)); hb.positions[q] = v(-2.56 - 0.26 * cs(z0 / 1.32 * PI * 0.5) - 0.004 * e, y, z0); hb.normals[q] = v(-1.0, 0.0, 0.3 * z0).unit() }; m.paint(BLACK, move hb, -2.0, 0.6)
+    let ct = mesh(); let tx = dice(text("HALLORAN", 0.20, 0.03, 0.0), 0.12); put(mut ct, tx, here()); for q in 0..ct.positions.len() { let a = ct.positions[q]; let z0 = a.x; ct.positions[q] = v(-2.56 - 0.26 * cs(z0 / 1.32 * PI * 0.5) - 0.012 - a.z, a.y + 0.80, z0); let n = ct.normals[q]; ct.normals[q] = v(-n.z, n.y, n.x) }; m.dyed("root", "steel_paint#EFE4C6", move ct, |q, n| old(q, n, -2.0, 0.8))
+    for z in [-1.02f32, 1.04f32] { let xx = -2.56 - 0.26 * cs(z / 1.32 * PI * 0.5); bx(mut blk, xx - 0.05, 1.05, z - 0.09, xx + 0.03, 1.17, z + 0.09, 0.012); let l = mesh(); bx(mut l, xx - 0.062, 1.066, z - 0.074, xx - 0.045, 1.154, z + 0.074, 0.006); m.add("root", "enamel#FF2A18+2.2", move l) }
+    for z in [-0.7f32, 0.0f32, 0.7f32] { hoop(mut steel, v(-2.52, 1.375, z), X(), 0.055, 0.016, 14u64, 7u64) }
+    // radiator grille over the counterweight, at the back
+    let g = mesh(); bx(mut dark, -2.172, 1.36, -1.0, -2.150, 1.70, 1.06, 0.0); for i in 0..15 { let z = -0.98 + 0.145 * i.to_f32(); bx(mut g, -2.20, 1.36, z - 0.022, -2.165, 1.71, z + 0.022, 0.0) }; bx(mut g, -2.205, 1.34, -1.04, -2.16, 1.375, 1.10, 0.006); put(mut yel, g, here())
+    // the winch in front of the engine house, its rope, and the feet that hold the boom
+    wheelz(mut steel, [p(0.0, -0.36), p(0.30, -0.36), p(0.30, -0.33), p(0.17, -0.32), p(0.17, 0.32), p(0.30, 0.33), p(0.30, 0.36), p(0.0, 0.36)], 26u32, v(0.82, 0.66, 0.0)); let rope = mesh(); for i in 0..15 { hoop(mut rope, v(0.82, 0.66, -0.29 + 0.0415 * i.to_f32()), Z(), 0.19, 0.021, 20u64, 5u64) }; m.metal("steel_bare#77716A", move rope, 1.2)
+    for z in [-0.385f32, 0.385f32] { put(mut yel, slab([pt(0.78, 0.31), pt(1.62, 0.31), pt(1.62, 0.44), pt(RX + 0.13, RY + 0.06), pt(RX + 0.07, RY + 0.12), pt(RX - 0.07, RY + 0.12), pt(RX - 0.13, RY + 0.06)], 0.045, 0.010), at(0.0, 0.0, z)); wheelz(mut steel, [p(0.0, -0.045), p(0.085, -0.045), p(0.085, 0.045), p(0.0, 0.045)], 18u32, v(RX, RY, z)); bolt(mut bits, v(RX, RY, z + (if z > 0.0 { 0.045 } else { -0.045 })), v(0.0, 0.0, if z > 0.0 { 1.0 } else { -1.0 }), 0.05) }
+    // machinery box on the far side of the boom, with a tool chest and a jerrycan
+    bx(mut yel, 0.50, 0.31, -1.20, 1.60, 0.98, -0.48, 0.018); bx(mut blk, 0.60, 0.98, -1.12, 1.50, 1.02, -0.56, 0.008); bx(mut red, 0.66, 1.02, -1.02, 1.02, 1.42, -0.80, 0.02); hoop(mut red, v(0.84, 1.45, -0.91), Z(), 0.05, 0.011, 12u64, 6u64)
+    cab(mut m, mut yel, mut cream, mut blk, mut bits, mut steel, mut glass, mut red, mut dark)
+    // steps up to the cab
+    for y in [-0.42f32, -0.14f32] { bx(mut blk, 0.86, y, 1.36, 1.26, y + 0.03, 1.56, 0.006); for x in [0.875f32, 1.245f32] { strut(mut blk, v(x, y, 1.46), v(x, y + 0.36, 1.42), 0.022, 0.03) } }
+    m.dyed("root", YEL, move yel, |q, n| over(ink(0x15120Fu32, 0.0), old(q, n, 0.25, 1.0))); m.dyed("root", CREAM, move cream, |q, n| over(ink(0x1C1916u32, ramp(0.55, 0.05, v(q.x + 1.55, 0.0, q.z - 0.55).length()) * ramp(2.2, 2.3, q.y) * 0.7), old(q, n, 1.5, 0.8)))
+    m.paint(BLACK, move blk, -0.4, 1.0); m.metal("steel_bare#B9B4AA", move bits, 0.7); m.add("root", "steel_paint#0E0F10", move dark); m.metal(STEEL, move steel, 0.9); m.dyed("root", "steel_rust#B8A090", move iron, |q, n| ink(0x12100Eu32, ramp(2.6, 2.9, q.y) * 0.85)); m.dyed("root", "steel_paint#1E2B3A", move ink_, |q, n| ink(0xDDA01Cu32, 0.0)); m.dyed("root", "steel_paint#C0482E", move shade, |q, n| ink(0x5A3A22u32, 0.1)); m.paint(RED, move red, 0.6, 0.9); m.add("root", "glass#CFE4E2", move glass); m
+}
+
+priv fn cab(mut m: Model, mut yel: bloodshot.Mesh3D, mut cream: bloodshot.Mesh3D, mut blk: bloodshot.Mesh3D, mut bits: bloodshot.Mesh3D, mut steel: bloodshot.Mesh3D, mut glass: bloodshot.Mesh3D, mut red: bloodshot.Mesh3D, mut dark: bloodshot.Mesh3D) {
+    let x0 = 0.52f32; let x1 = 1.74f32; let z0 = 0.47f32; let z1 = 1.44f32; let y0 = 0.31f32; let sill = 1.02f32; let top = 2.18f32; let w = 0.065f32; let k = mesh()
+    // floor, lower walls (the door on the player's side stands open above the sill), posts
+    bx(mut dark, x0, y0, z0, x1, y0 + 0.03, z1, 0.0); bx(mut k, x1 - 0.045, y0, z0, x1, sill, z1, 0.012); bx(mut k, x0, y0, z0, x0 + 0.045, sill + 0.35, z1, 0.012); bx(mut k, x0, y0, z0, x1, sill, z0 + 0.04, 0.012); bx(mut k, x0, y0, z1 - 0.045, x1, sill, z1, 0.012)
+    for (x, z) in [(x0, z0), (x0, z1 - w), (x1 - w, z0), (x1 - w, z1 - w)] { bx(mut k, x, y0, z, x + w, top, z + w, 0.012) }; bx(mut k, 1.06, sill, z1 - 0.05, 1.11, top, z1, 0.010)
+    for z in [z0, z1 - w] { bx(mut k, x0, top - 0.07, z, x1, top, z + w, 0.010) }; for x in [x0, x1 - w] { bx(mut k, x, top - 0.07, z0, x + w, top, z1, 0.010) }; bx(mut k, x1 - 0.055, sill - 0.01, z0, x1 + 0.02, sill + 0.03, z1, 0.008)
+    // door leaf: raised frame on the outside, handle
+    bx(mut k, 0.60, y0 + 0.05, z1, 1.05, sill - 0.05, z1 + 0.018, 0.008); bx(mut k, 1.12, y0 + 0.05, z1, 1.66, sill - 0.05, z1 + 0.018, 0.008); put(mut yel, dice(k, 0.24), here())
+    bx(mut bits, 1.52, 0.86, z1 + 0.018, 1.63, 0.89, z1 + 0.05, 0.006); for y in [0.45f32, 0.90f32] { tube(mut bits, v(1.115, y - 0.05, z1 + 0.018), v(1.115, y + 0.05, z1 + 0.018), 0.013, 8u64) }; tube(mut steel, v(1.80, 0.55, z1 - 0.06), v(1.80, 1.75, z1 - 0.06), 0.014, 8u64); for y in [0.55f32, 1.75f32] { tube(mut steel, v(1.72, y, z1 - 0.06), v(1.80, y, z1 - 0.06), 0.014, 8u64) }
+    // roof with a brow over the front, rain gutter
+    let r = mesh(); put(mut r, slab([pt(x0 - 0.05, top), pt(x1 + 0.17, top), pt(x1 + 0.18, top + 0.035), pt(x1 + 0.02, top + 0.115), pt(x0 + 0.02, top + 0.125), pt(x0 - 0.05, top + 0.08)], z1 - z0 + 0.10, 0.018), at(0.0, 0.0, (z0 + z1) * 0.5)); put(mut cream, dice(r, 0.3), here())
+    // glass: windscreen, far side, back light, and a slid-back pane on the near side
+    bx(mut glass, x1 - 0.035, sill + 0.03, z0 + w, x1 - 0.029, top - 0.07, z1 - w, 0.0); bx(mut glass, x0 + w, sill, z0 + 0.03, x1 - w, top - 0.07, z0 + 0.036, 0.0); bx(mut glass, x0 + w, sill + 0.35, z1 - 0.03, 0.78, top - 0.07, z1 - 0.024, 0.0); bx(mut blk, 0.765, sill, z1 - 0.036, 0.785, top - 0.07, z1 - 0.018, 0.0)
+    bx(mut blk, x1 - 0.045, 1.60, z0 + w, x1 - 0.02, 1.625, z1 - w, 0.0); tube(mut blk, v(x1 - 0.01, top - 0.09, 0.98), v(x1 - 0.008, 1.68, 0.80), 0.008, 5u64); strut(mut blk, v(x1 - 0.012, 1.86, 0.74), v(x1 - 0.012, 1.42, 0.90), 0.012, 0.014)
+    // working lights on the brow, a beacon, a mirror
+    let gl = mesh(); for z in [z0 + 0.20, z1 - 0.20] { put(mut blk, lathe([p(0.0, 0.0), p(0.05, 0.0), p(0.085, 0.05), p(0.09, 0.09), p(0.0, 0.09)], 18u32), turn(Z(), -90.0, v(x1 + 0.03, top + 0.20, z))); tube(mut blk, v(x1 + 0.06, top + 0.09, z), v(x1 + 0.06, top + 0.14, z), 0.014, 6u64); put(mut gl, lathe([p(0.0, 0.0), p(0.078, 0.0), p(0.07, 0.012), p(0.0, 0.02)], 18u32), turn(Z(), -90.0, v(x1 + 0.121, top + 0.20, z))) }; m.add("root", "enamel#FFE9BE+4", move gl)
+    let bc = mesh(); turned(mut blk, [p(0.0, 0.0), p(0.075, 0.0), p(0.075, 0.035), p(0.0, 0.035)], 16u32, v(0.86, top + 0.12, 1.20)); turned(mut bc, [p(0.0, 0.0), p(0.06, 0.0), p(0.058, 0.07), p(0.045, 0.10), p(0.0, 0.115)], 16u32, v(0.86, top + 0.155, 1.20)); m.add("root", "enamel#FF9A1E+2.6", move bc)
+    pipe(mut blk, [v(x1 - 0.02, top - 0.12, z1), v(x1 + 0.12, top - 0.12, z1 + 0.14), v(x1 + 0.14, top - 0.20, z1 + 0.17)], 0.010, 0.010, 6u64, 10u64); bx(mut blk, x1 + 0.12, top - 0.52, z1 + 0.09, x1 + 0.15, top - 0.18, z1 + 0.25, 0.012); let mi = mesh(); bx(mut mi, x1 + 0.113, top - 0.505, z1 + 0.105, x1 + 0.121, top - 0.195, z1 + 0.235, 0.0); m.add("root", "steel_bare#E8EEF2", move mi)
+    // inside: seat with a hi-vis over its back, levers, dash with the radio and a mug, a warm bulb
+    let seat = mesh(); put(mut seat, bloodshot.Mesh3D.slab_segs(v(0.44, 0.13, 0.46), 0.05, 2), at(0.90, 0.86, 0.95)); put(mut seat, bloodshot.Mesh3D.slab_segs(v(0.12, 0.62, 0.44), 0.05, 2), turn(Z(), 10.0, v(0.68, 1.18, 0.95))); m.dyed("root", "leather#5A3420", move seat, |q, n| ink(0x9A7048u32, 0.45 * ramp(0.2, 0.9, fuzz(q, 9.0)))); turned(mut blk, [p(0.0, 0.33), p(0.18, 0.33), p(0.16, 0.37), p(0.06, 0.40), p(0.06, 0.80), p(0.0, 0.80)], 14u32, v(0.90, 0.0, 0.95))
+    let hv = sheet(12u64, 14u64, true, 70.0, |a, b| { let z = 0.70 + a * 0.50; let t = b * 0.62; let f = 0.018 * sn(a * 17.0 + b * 3.0) * b; if t < 0.10 { v(0.70 - 0.11 * cs(t * 31.4) * 0.6 + 0.0, 1.50 + 0.05 * sn(t * 31.4), z) } else { v(0.765 + f + 0.03 * (t - 0.1), 1.50 - (t - 0.10), z) } }); m.dyed("root", "fabric#F0641E", move hv, |q, n| if ab(q.y - 1.22) < 0.035 || ab(q.y - 1.10) < 0.035 { ink(0xE8ECE4u32, 0.95) } else { ink(0x4A2A14u32, 0.15) })
+    bx(mut blk, 1.42, 0.98, z0 + 0.05, 1.69, 1.04, z1 - 0.06, 0.012); bx(mut blk, 1.50, 0.34, z0 + 0.10, 1.68, 0.98, z1 - 0.12, 0.012); for (i, z) in [(0u64, 0.72f32), (1, 0.84), (2, 1.06), (3, 1.18)] { let t = v(1.24 + 0.03 * i.to_f32(), 1.12, z); tube(mut steel, v(1.34, 0.36, z), t, 0.011, 7u64); let kn = mesh(); turned(mut kn, [p(0.0, -0.03), p(0.02, -0.024), p(0.028, 0.0), p(0.02, 0.024), p(0.0, 0.03)], 12u32, t); put(mut red, kn, here()) }
+    let mg = mug(); m.join(mg, turn(Y(), 60.0, v(1.52, 1.04, 1.26))); let rd = radio(); let sm = turn(Y(), -62.0, v(1.56, 1.04, 0.86)); m.join(rd, bloodshot.Transform3D { x: sm.x.mul(0.8), y: sm.y.mul(0.8), z: sm.z.mul(0.8), origin: sm.origin })
+    tube(mut blk, v(1.10, top - 0.005, 0.95), v(1.10, top - 0.13, 0.95), 0.006, 6u64); let bl = mesh(); turned(mut bl, [p(0.0, -0.075), p(0.03, -0.062), p(0.042, -0.03), p(0.032, 0.0), p(0.016, 0.022), p(0.0, 0.024)], 14u32, v(1.10, top - 0.155, 0.95)); m.add("root", "fabric#FFD9A0+9", move bl); let sh = mesh(); turned(mut sh, [p(0.014, 0.05), p(0.085, 0.0), p(0.088, 0.004), p(0.016, 0.058)], 18u32, v(1.10, top - 0.15, 0.95)); m.paint("enamel#2E5B4A", move sh, -2.0, 0.6)
+    // a snapshot tucked in the frame, and a card in the back window
+    let ph = mesh(); bx(mut ph, 1.692, 1.30, z0 + 0.09, 1.697, 1.41, z0 + 0.17, 0.0); m.add("root", "paper#F4EBDA", move ph)
+}
+
+/// Two more slabs for the back of the house, on hangers. Same origin as the house.
+pub fn crane_counterweight() -> Model {
+    let m = Model { name: "crane_counterweight" }; let s = mesh(); let b = mesh(); let hz = mesh(); let t = mesh()
+    for (i, x) in [(0u64, -3.005f32), (1, -3.225)] { let h = if i == 0 { 1.10f32 } else { 0.94 }; let k = mesh(); let cp: Vec<bloodshot.Point2> = [pt(-1.12, 0.12), pt(1.12, 0.12), pt(1.18, 0.20), pt(1.18, 0.12 + h - 0.18), pt(1.02, 0.12 + h), pt(0.34, 0.12 + h), pt(0.26, 0.12 + h - 0.12), pt(-0.26, 0.12 + h - 0.12), pt(-0.34, 0.12 + h), pt(-1.02, 0.12 + h), pt(-1.18, 0.12 + h - 0.18), pt(-1.18, 0.20)]; put(mut k, slab(cp.view_of(), 0.20, 0.022), turn(Y(), -90.0, v(x, 0.0, 0.0))); put(mut s, dice(k, 0.24), here()) }
+    let hh = mesh(); hazard(mut hh, -1.14, 0.16, 1.14, 0.36, 0.0, 0.12); put(mut hz, dice(hh, 0.25), turn(Y(), -90.0, v(-3.330, 0.0, 0.0))); let tt = text("3 TONS", 0.22, 0.03, 0.0); put(mut t, tt, turn(Y(), -90.0, v(-3.335, 0.50, 0.0)))
+    for z in [-0.80f32, 0.80f32] { tube(mut b, v(-3.40, 0.80, z), v(-2.70, 0.80, z), 0.035, 10u64); bolt(mut b, v(-3.36, 0.80, z), v(-1.0, 0.0, 0.0), 0.075); bx(mut b, -3.10, 1.16, z - 0.05, -2.55, 1.20, z + 0.05, 0.006); hoop(mut b, v(-3.0, 1.27, z), X(), 0.055, 0.017, 14u64, 7u64); hoop(mut b, v(-3.225, 1.11, z), X(), 0.055, 0.017, 14u64, 7u64) }
+    m.paint("steel_paint#D2981B", move s, 0.1, 1.2); m.paint(BLACK, move hz, -2.0, 0.6); m.paint(CREAM, move t, -2.0, 0.9); m.metal(STEEL, move b, 1.0); m
+}

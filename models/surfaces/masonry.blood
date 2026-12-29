@@ -23,7 +23,7 @@ pub fn brick(u: f32, w: f32, kind: u32) -> Px {
     let mort = 0.76 + 0.10 * g1 + 0.09 * g2
     let o = Px {}
     let mcol = mc(hx(0xB7AC98u32), hx(0x8D8374u32), sat(0.4 + 0.6 * g0)); if glazed { mcol = mc(hx(0x9A9388u32), hx(0x6C665Du32), sat(0.45 + 0.6 * g0)) }; if kind == 1u32 { mcol = mc(hx(0xA2998Au32), hx(0x605A52u32), sat(0.45 + 0.7 * g0)) }
-    mcol = mcol.mul(0.80 + 0.32 * mort)
+    mcol = mcol.mul(0.74 + 0.36 * mort + 0.10 * pn(u, w, 260i32, 260i32, s + 44u32))
     let hollow = ss(0.25, 0.75, fb(u, w, 14i32, 14i32, 3u32, s + 15u32)); let hm = -3.4 - 3.8 * hollow + 0.55 * g1 + 0.65 * g2
     let pit = wo(u + 0.004 * g1, w + 0.003 * g2, 84i32, 84i32, s + 16u32); let pr = pit.id2 * pit.id2 * (if kind == 1u32 { 0.42 } else { 0.32 }); let ph = if pit.id < (if kind == 1u32 { 0.26 } else { 0.13 }) { (1.0 - ss(0.3, 1.0, (pit.d + 0.10 * g2) / (0.08 + pr))) * (0.4 + 0.6 * pit.id2) } else { 0.0 }
     // Every brick sits a little in or out and a little crooked.
@@ -47,14 +47,14 @@ pub fn brick(u: f32, w: f32, kind: u32) -> Px {
     // Fire marks: darker towards one end, a paler band where the next brick was stacked.
     let flame = fb(u + id.n(34u32), w, 12i32, 30i32, 3u32, s + 18u32); let end = ss(0.1, 0.5, (id.n(35u32) - 0.5) * jx / wide * 3.0 + flame * 0.35)
     let cf = mc(base, base.mul(0.62), end * 0.75); let kiss = ss(12.0, 7.0, ab(jx - (id.n(36u32) - 0.5) * wide * 0.7 + 6.0 * g1)) * (if id.n(37u32) < 0.4 { 1.0 } else { 0.0 }); cf = mc(cf, base.mul(1.22), kiss * 0.5)
-    cf = cf.mul(1.0 + 0.22 * g1 + 0.15 * g2 + 0.16 * flame + 0.12 * (id.n(38u32) - 0.5)); let speck = wo(u, w, 170i32, 170i32, s + 19u32); if speck.id < 0.10 { cf = mc(cf, if speck.id2 < 0.6 { hx(0x2E2321u32) } else { hx(0xC9A98Au32) }, (1.0 - ss(0.2, 0.45, speck.d)) * 0.65) }
+    cf = cf.mul(1.0 + 0.22 * g1 + 0.15 * g2 + 0.16 * flame + 0.12 * (id.n(38u32) - 0.5)); let speck = wo(u, w, 170i32, 170i32, s + 19u32); if speck.id < 0.07 { cf = mc(cf, if speck.id2 < 0.7 { hx(0x352927u32) } else { hx(0xB89A80u32) }, (1.0 - ss(0.1, 0.45, speck.d + 0.1 * g2)) * 0.45) }; let sandy = pn(u, w, 340i32, 340i32, s + 43u32); cf = cf.mul(1.0 + 0.13 * sandy)
     cf = cf.mul(1.0 - 0.45 * ph)
     let fresh = mc(base.mul(1.12), base.mul(0.85), sat(0.5 + g2))
     let soot = sat(0.18 + 0.55 * g0 + 0.35 * fb(u, w, 18i32, 5i32, 3u32, s + 40u32)) * (if kind == 1u32 { 0.85 } else { 0.55 })
     let salt = ss(0.32, 0.75, fb(u, w, 7i32, 7i32, 4u32, s + 41u32)) * ss(16.0, 1.0, d + 5.0 * g1) * sat(0.5 + g2) * 0.75
     o.c = mc(mc(mcol, fresh, raw), cf, face); o.c = mc(o.c, hx(0x2B2725u32), soot * (0.55 - 0.15 * face)); o.c = mc(o.c, hx(0xD9D2C6u32), salt * face * 0.75)
-    let drag = fb(u, w, 24i32, 190i32, 2u32, s + 42u32)
-    let hf = sit + 0.34 * g1 + 0.38 * g2 + 0.28 * drag - 1.7 * ph + 1.0 * mn(d, 14.0) / 14.0 - 2.2 * cracked
+    let drag = st(u, w, 24i32, 190i32, 2u32, s + 42u32)
+    let hf = sit + 0.42 * g1 + 0.46 * g2 + 0.30 * drag + 0.16 * sandy - 1.7 * ph + 1.0 * mn(d, 14.0) / 14.0 - 2.2 * cracked
     o.h = mix(mix(hm, -2.2 + 1.3 * g1 + 0.7 * g2, raw), hf, face); o.c = o.c.mul(1.0 - 0.6 * cracked)
     o.ro = mix(0.95, (if burnt { 0.40 } else { 0.80 }) + 0.12 * g1 + 0.09 * g2 - 0.12 * end + 0.1 * salt, face) - 0.16 * soot
     o
@@ -83,23 +83,23 @@ pub fn concrete(u: f32, w: f32, wet: bool) -> Px {
     let b = w + 0.0012 * fb(u, w, 7i32, 7i32, 2u32, s + 3u32); let k = fl(b * 10.0); let bi = md(k.to_i32(), 10i32); let fy = b * 10.0 - k; let e = mn(fy, 1.0 - fy) * 150.0
     let joinx = rn(bi, 1i32, s + 4u32); let jd = ab(fr(u - joinx + 0.5) - 0.5) * 1500.0
     let seam = 1.0 - ss(0.0, 3.2, mn(e, if bi % 3i32 == 0i32 { jd } else { 99.0 }) + 1.2 * g1)
-    let grain = fb(u + rn(bi, 2i32, s), w, 5i32, 110i32, 3u32, s + 5u32 + bi.to_u32()); let knot = pn(u + rn(bi, 5i32, s), w, 6i32, 20i32, s + 6u32)
+    let grain = st(u + rn(bi, 2i32, s), w, 5i32, 110i32, 3u32, s + 5u32 + bi.to_u32()); let knot = pn(u + rn(bi, 5i32, s), w, 6i32, 20i32, s + 6u32)
     let grain2 = sn((knot * 5.0 + fy * 9.0) * 3.0) * 0.5
     let p1 = wo(u + 0.004 * g1, w + 0.004 * g1, 34i32, 34i32, s + 7u32); let h1 = if p1.id < 0.20 { 1.0 - ss(0.6, 1.0, p1.d / (0.05 + 0.17 * p1.id2 * p1.id2 * p1.id2)) } else { 0.0 }
     let p2 = wo(u, w, 100i32, 100i32, s + 8u32); let h2 = if p2.id < 0.16 { 1.0 - ss(0.03, 0.10 + 0.18 * p2.id2, p2.d) } else { 0.0 }; let pin = mx(h1, 0.7 * h2)
     // Two by two tie holes with a plug set back in each.
     let tx = (fr(u * 2.0) - 0.5) * 750.0; let ty = (fr(w * 2.0 + 0.15) - 0.5) * 750.0; let td = hy(tx, ty) + 1.0 * g1; let tie = 1.0 - ss(12.0, 14.5, td); let lip = ss(26.0, 15.0, td)
     let honey = ss(0.42, 0.7, fb(u, w, 5i32, 8i32, 4u32, s + 9u32)) * ss(24.0, 2.0, e); let stone = wo(u, w, 70i32, 70i32, s + 10u32); let hs = honey * (1.0 - ss(0.0, 0.5, stone.e * 2.0))
-    let run = ss(0.05, 0.8, fb(u, w, 34i32, 2i32, 4u32, s + 11u32)) * sat(0.55 + g0); let bt = rn(bi, 3i32, s) - 0.5
+    let run = ss(0.05, 0.8, st(u, w, 34i32, 2i32, 4u32, s + 11u32)) * sat(0.55 + g0); let bt = rn(bi, 3i32, s) - 0.5
     o.h = 0.35 * bt * 3.0 + 1.1 * seam + 0.28 * grain + 0.14 * grain2 + 0.35 * g0 + 0.28 * g1 + 0.16 * g2 - 3.0 * pin - 7.0 * tie - 2.4 * hs - 0.4 * lip * (1.0 - tie)
     let t = 0.60 + 0.05 * g0 + 0.055 * g1 + 0.045 * g2 + 0.05 * bt + 0.025 * grain; o.c = mulc(gray(t), mc(v(1.02, 0.995, 0.95), v(0.97, 0.99, 1.0), sat(0.5 + g0)))
-    o.c = mc(o.c, hx(0x4E4A44u32), 0.42 * run); o.c = mc(o.c, hx(0xC9C5BBu32), 0.45 * ss(0.4, 0.95, fb(u, w, 20i32, 3i32, 4u32, s + 12u32))); o.c = mc(o.c, hx(0x3B3733u32), 0.75 * pin + 0.6 * tie); o.c = o.c.mul(1.0 - 0.18 * seam)
+    o.c = mc(o.c, hx(0x4E4A44u32), 0.42 * run); o.c = mc(o.c, hx(0xC9C5BBu32), 0.45 * ss(0.4, 0.95, st(u, w, 20i32, 3i32, 4u32, s + 12u32))); o.c = mc(o.c, hx(0x3B3733u32), 0.75 * pin + 0.6 * tie); o.c = o.c.mul(1.0 - 0.18 * seam)
     let rust = ss(16.0, 5.0, ab(tx + 5.0 * g1)) * ss(-10.0, 30.0, ty) * ss(330.0, 40.0, ty) * (1.0 - tie); o.c = mc(o.c, hx(0x8A5A38u32), 0.42 * rust * sat(0.6 + g1) * (if fr(u * 1.0) < 0.5 { 1.0 } else { 0.35 }))
     o.ro = 0.82 + 0.10 * g1 + 0.07 * g2 - 0.16 * run - 0.12 * ss(0.2, 0.8, grain) + 0.1 * bt
     if wet {
         let level = 0.42 * g0 + 0.30 * run - 0.12 * o.h + 0.22; let film = ss(0.0, 0.55, level); let damp = sat(0.55 + 0.6 * film)
         let algae = ss(0.15, 0.8, fb(u, w, 12i32, 4i32, 4u32, s + 13u32)) * damp
-        o.c = o.c.mul(mix(0.88, 0.50, damp)); o.c = mc(o.c, hx(0x3E4A33u32), 0.42 * algae); o.c = mc(o.c, hx(0xB9B7ADu32), 0.35 * ss(0.5, 1.0, fb(u, w, 26i32, 2i32, 3u32, s + 14u32)))
+        o.c = o.c.mul(mix(0.88, 0.50, damp)); o.c = mc(o.c, hx(0x3E4A33u32), 0.42 * algae); o.c = mc(o.c, hx(0xB9B7ADu32), 0.35 * ss(0.5, 1.0, st(u, w, 26i32, 2i32, 3u32, s + 14u32)))
         o.ro = mix(o.ro * 0.72, 0.07 + 0.05 * sat(g1), film); o.h = mix(o.h, 0.35 * o.h + 0.2, film * 0.8)
     }
     o
@@ -114,9 +114,9 @@ pub fn lichen(u: f32, w: f32, g1: f32, g2: f32, g0: f32, s: u32) -> f32 {
 /// Riven slates: six courses at 250 mm, half bond. The tail of each lies on the head of the one below it.
 pub fn slate(u: f32, w: f32) -> Px {
     let s = 6000u32; let g0 = fb(u, w, 4i32, 4i32, 4u32, s); let g1 = fb(u, w, 30i32, 30i32, 4u32, s + 1u32); let g2 = fb(u, w, 130i32, 130i32, 2u32, s + 2u32)
-    let y = w * 6.0 + 0.010 * fb(u, w, 26i32, 6i32, 3u32, s + 3u32); let r0 = fl(y); let ci0 = md(r0.to_i32(), 6i32); let slip = (rn((fl(u * 6.0 + (if ci0 % 2i32 == 0i32 { 0.0 } else { 0.5 })).to_i32() + 6i32) % 6i32, ci0, s + 4u32) - 0.5) * 0.05
+    let y = w * 6.0 + 0.010 * st(u, w, 26i32, 6i32, 3u32, s + 3u32); let r0 = fl(y); let ci0 = md(r0.to_i32(), 6i32); let slip = (rn((fl(u * 6.0 + (if ci0 % 2i32 == 0i32 { 0.0 } else { 0.5 })).to_i32() + 6i32) % 6i32, ci0, s + 4u32) - 0.5) * 0.05
     let yy = y + slip; let row = fl(yy); let ri = md(row.to_i32(), 6i32); let fy = yy - row
-    let x = u * 6.0 + (if ri % 2i32 == 0i32 { 0.0 } else { 0.5 }) + 0.006 * fb(u, w, 8i32, 40i32, 2u32, s + 5u32); let col = fl(x); let ci = md(col.to_i32(), 6i32); let fx = x - col
+    let x = u * 6.0 + (if ri % 2i32 == 0i32 { 0.0 } else { 0.5 }) + 0.006 * st(u, w, 8i32, 40i32, 2u32, s + 5u32); let col = fl(x); let ci = md(col.to_i32(), 6i32); let fx = x - col
     let id = Who { x: ci, y: ri, s: s + 10u32 }
     let side = mn(fx, 1.0 - fx) * 250.0; let gap = 1.0 - ss(1.2, 3.2, side + 0.6 * g1); let tail = (1.0 - fy) * 250.0
     let nib = mx(0.0, fb(u, w, 40i32, 40i32, 3u32, s + 6u32)) * 8.0; let corner = mx(0.0, (if id.n(0u32) < 0.3 { 18.0 } else { 3.0 }) - (tail + side)) ; let gone = ss(0.0, 2.5, corner) 
@@ -127,7 +127,7 @@ pub fn slate(u: f32, w: f32) -> Px {
     o.h = mix(o.h - 2.2, o.h, hang); o.h = mix(o.h, -4.5, mx(gap, gone))
     let t = id.n(6u32); let base = if t < 0.4 { hx(0x4F5760u32) } else if t < 0.66 { hx(0x5A5F69u32) } else if t < 0.80 { hx(0x54534Fu32) } else if t < 0.9 { hx(0x646B70u32) } else { hx(0x5A5560u32) }
     o.c = base.mul(1.0 + 0.16 * (id.n(7u32) - 0.5) + 0.20 * ledge + 0.10 * g1 + 0.09 * g2 + 0.10 * g0); let edge = ss(7.0, 1.0, tail) ; o.c = mc(o.c, hx(0x9BA3A8u32), 0.30 * edge)
-    let wash = ss(0.1, 0.8, fb(u, w, 26i32, 3i32, 4u32, s + 8u32)); o.c = mc(o.c, hx(0x857F6Eu32), 0.28 * wash); let shade = ss(40.0, 0.0, fy * 250.0); o.c = o.c.mul(1.0 - 0.45 * shade)
+    let wash = ss(0.1, 0.8, st(u, w, 26i32, 3i32, 4u32, s + 8u32)); o.c = mc(o.c, hx(0x857F6Eu32), 0.28 * wash); let shade = ss(40.0, 0.0, fy * 250.0); o.c = o.c.mul(1.0 - 0.45 * shade)
     let lich = lichen(u, w, g1, g2, g0, s + 9u32); let li = wo(u, w, 9i32, 9i32, s + 77u32); o.c = mc(o.c, if li.id2 < 0.75 { hx(0x9FA08Au32) } else { hx(0xA58A50u32) }, 0.62 * lich); o.h += 0.5 * lich
     let moss = mx(gap, shade * 0.8) * ss(0.0, 0.5, g0 + 0.2 * g1); o.c = mc(o.c, hx(0x46512Cu32), 0.75 * moss); o.h += 1.6 * moss * sat(0.6 + g2)
     o.c = mc(o.c, hx(0x17191Cu32), 0.8 * mx(gap, gone) * (1.0 - moss)); o.ao = 1.0 - 0.35 * shade * (1.0 - moss)
@@ -162,13 +162,13 @@ pub fn ashlar(u: f32, w: f32) -> Px {
     let worn = 3.0 * mx(0.0, fb(u, w, 22i32, 22i32, 3u32, s + 4u32)) * (0.4 + 2.2 * id.n(0u32) * id.n(0u32)); let d = mn(hw - ab(jx), 150.0 - ab(jy)) - worn
     let o = Px {}; let joint = 1.0 - ss(2.0, 3.6, d); let arris = ss(2.0, 11.0, d)
     // Tooling at a slant, bedding along the course, fossils and holes.
-    let lean = if id.n(1u32) < 0.5 { 1i32 } else { -1i32 }; let tool = pn(u + w * lean.to_f32(), w, 95i32, 12i32, s + 5u32); let bed = fb(u + id.n(2u32), w + 0.02 * g0, 3i32, 46i32, 4u32, s + 6u32)
+    let lean = if id.n(1u32) < 0.5 { 1i32 } else { -1i32 }; let tool = pn(u + w * lean.to_f32(), w, 95i32, 12i32, s + 5u32); let bed = st(u + id.n(2u32), w + 0.02 * g0, 3i32, 46i32, 4u32, s + 6u32)
     let p = wo(u + 0.01 * g1, w + 0.004 * g1, 30i32, 44i32, s + 7u32); let hr = 0.05 + 0.34 * p.id2 * p.id2 * p.id2; let hole = if p.id < 0.16 { 1.0 - ss(0.4, 1.0, (hy(p.dx * 0.7, p.dy * 1.3) + 0.08 * g2) / hr) } else { 0.0 }
     let spall = ss(0.42, 0.62, fb(u + id.n(3u32), w, 6i32, 6i32, 4u32, s + 8u32)) * (if id.n(4u32) < 0.45 { 1.0 } else { 0.0 })
     o.h = mix(-4.0 + 0.4 * g2, 1.2 * arris + (id.n(5u32) - 0.5) * 2.0 + 0.30 * tool * (1.0 - spall) + 0.38 * bed + 0.35 * g1 + 0.22 * g2 - 2.6 * hole - 2.2 * spall - 0.7 * spall * g1, 1.0 - joint)
     let t = id.n(6u32); let base = if t < 0.35 { hx(0xC4B08Au32) } else if t < 0.6 { hx(0xB8A583u32) } else if t < 0.82 { hx(0xD0BE9Cu32) } else { hx(0xA99A80u32) }
     o.c = base.mul(1.0 + 0.10 * bed + 0.07 * g1 + 0.07 * g2 + 0.05 * tool); o.c = mc(o.c, hx(0xD2A768u32), 0.35 * ss(0.2, 0.9, fb(u + id.n(7u32), w, 5i32, 9i32, 4u32, s + 9u32))); o.c = mc(o.c, hx(0xDCCBA8u32), 0.4 * spall); o.c = mc(o.c, hx(0x4A4237u32), 0.6 * hole)
-    let soot = sat(0.12 + 0.55 * g0 + 0.5 * fb(u, w, 22i32, 3i32, 4u32, s + 20u32) + 0.35 * ss(40.0, 0.0, 150.0 - jy) - 0.25 * spall); o.c = mc(o.c, hx(0x37332Eu32), 0.55 * soot); o.c = mc(o.c, mc(hx(0x9A8F7Bu32), hx(0x4B443Bu32), sat(0.4 + g0)), joint)
+    let soot = sat(0.12 + 0.55 * g0 + 0.5 * st(u, w, 22i32, 3i32, 4u32, s + 20u32) + 0.35 * ss(40.0, 0.0, 150.0 - jy) - 0.25 * spall); o.c = mc(o.c, hx(0x37332Eu32), 0.55 * soot); o.c = mc(o.c, mc(hx(0x9A8F7Bu32), hx(0x4B443Bu32), sat(0.4 + g0)), joint)
     o.ro = 0.84 + 0.09 * g1 + 0.08 * g2 - 0.10 * bed - 0.22 * soot + 0.08 * spall; o
 }
 
@@ -194,7 +194,7 @@ pub fn tiles(u: f32, w: f32) -> Px {
     let chip = if id.n(11u32) < 0.2 { ss(9.0, 7.0, far + 5.0 * g1 - 6.0 * id.n(12u32)) } else { 0.0 }; let gone = 0.0f32
     let face = ss(0.0, 1.0, d) * (1.0 - chip) * (1.0 - gone); let body = ss(0.0, 1.0, d) * (1.0 - gone) * (1.0 - face); let o = Px {}
     let base = mc(hx(0xE9EAE2u32), hx(0xDCE2DAu32), id.n(14u32)); if id.n(15u32) < 0.1 { base = hx(0xE6DFCBu32) }; let craze = wo(u + 0.004 * g1, w, 80i32, 80i32, s + 5u32); let cz = if id.n(16u32) < 0.35 { 1.0 - ss(0.0, 0.09, craze.e) } else { 0.0 }
-    let scum = sat(0.15 + 0.5 * g0 + 0.35 * fb(u, w, 40i32, 4i32, 3u32, s + 6u32)) ; let rim = ss(12.0, 0.0, d + 3.0 * g1)
+    let scum = sat(0.15 + 0.5 * g0 + 0.35 * st(u, w, 40i32, 4i32, 3u32, s + 6u32)) ; let rim = ss(12.0, 0.0, d + 3.0 * g1)
     let cf = mc(base, hx(0x8E8A78u32), 0.35 * cz + 0.34 * rim * sat(0.5 + g0)); cf = mc(cf, hx(0xC5C2B2u32), 0.25 * scum); cf = mc(cf, hx(0x3A3631u32), 0.85 * line)
     let grout = mc(hx(0xA9A596u32), hx(0x5E594Eu32), sat(0.45 + 0.8 * g0 + 0.3 * g1)); let old = mc(hx(0xA79C88u32), hx(0x8B8069u32), sat(0.5 + g1)).mul(0.9 + 0.2 * g2)
     o.c = mc(mc(mc(grout, old, gone), hx(0xC9B59Au32).mul(0.9 + 0.2 * g2), body), cf, face); let pil = mn(d, 7.0) / 7.0; pil = pil * (2.0 - pil)

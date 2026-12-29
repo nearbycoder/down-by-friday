@@ -19,7 +19,7 @@ namespace DBF.Game
 
         void BuildHud()
         {
-            var h = hud = new Hud(); h.shown = R.S.Money; bool tall = Tall, left = Set.LeftHanded; keepShow = 6; bool finale = game.Phase == Phase.Finale; float pad = Narrow || Short ? 10 : 18;
+            var h = hud = new Hud(); h.shown = R.S.Money; bool tall = Tall, left = Set.LeftHanded; keepShow = 6; keepAt = 0; keepLook = 0; bool finale = game.Phase == Phase.Finale; float pad = Narrow || Short ? 10 : 18;
             // money: a cream enamel plate with stencilled figures
             var mp = Kit.Box(hudL).Abs(pad, pad).Row().Pad(5, 18, 6, 18); mp.generateVisualContent += m => Plate(m, new Rect(0, 0, mp.layout.width, mp.layout.height), Ink.Cream); h.money = Kit.Text(Kit.MoneyShort(h.shown), Kit.Stencil, Narrow || Short ? 28 : 38, Ink.Black, TextAnchor.MiddleLeft).In(mp); mp.style.transformOrigin = new TransformOrigin(0, 0); h.money.name = "money"; mp.name = "moneyPlate";
             // menu
@@ -34,14 +34,14 @@ namespace DBF.Game
                 h.elev = new Drawn(DrawElevation).Size(ew, eh - 22).In(ep); h.down = Kit.Text("0% down", Kit.Bold, Narrow || Short ? 14 : 17, Ink.Cream, TextAnchor.MiddleCenter).In(ep);
             }
             // tools, by the thumb
-            h.tools = Kit.Box(hudL); h.tools.Abs(left ? pad : null, null, left ? null : pad, Short ? 10 : tall ? 22 : 22); h.tools.Row(Align.FlexEnd, Justify.FlexEnd, true); h.tools.style.flexDirection = left ? FlexDirection.Row : FlexDirection.RowReverse; h.tools.style.maxWidth = tall ? UW - 2 * pad : UW * .6f;
+            h.tools = Kit.Box(hudL); h.tools.Abs(left ? pad : null, null, left ? null : pad, Short ? 10 : tall ? 22 : 22); h.tools.Row(Align.FlexEnd, Justify.FlexEnd, true); h.tools.style.flexDirection = left ? FlexDirection.Row : FlexDirection.RowReverse; h.tools.style.flexWrap = Wrap.WrapReverse; h.tools.style.maxWidth = tall ? UW - 2 * pad - 118 : UW * .62f;
             // knock off early
             if (!finale) { h.off = new Btn(Btn.Look.Paper, Ink.Buff, Narrow ? "Knock off" : "Knock off early", 15, Icon.Dusk, 22).In(hudL); h.off.focusable = false; if (tall) h.off.Abs(left ? null : pad, null, left ? pad : null, 22); else if (left) h.off.Abs(null, null, pad, Short ? 10 : 22); else h.off.Abs(pad, null, null, Short ? 10 : 22); h.off.Click = () => { if (game.ShiftTime < .5f && game.Site != null && !game.Site.IsDown) Confirm("Knock off already? The day's not half gone.", "Knock off", () => game.EndShift()); else game.EndShift(); }; }
             Tools(); keepMark = Kit.Box(hudL).Show(false); BuildKeep(); SampleSite(); SlideIn(mp, -30, 0); SlideIn(h.tools, left ? -40 : 40, 0);
         }
         static void Plate(MeshGenerationContext m, Rect r, Color c)
         {
-            if (r.width < 10) return; var p = m.painter2D; Kit.Shadow(m, r, 7, .4f, new Vector2(0, 4)); Btn.Round(p, new Rect(r.x, r.y + 2.5f, r.width, r.height), 5, c.Mul(.45f)); Btn.Round(p, r, 5, c); Kit.Tiled(m, new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), Kit.Tex("enamel"), Color.white, 256); Btn.Ring(p, new Rect(r.x + 4, r.y + 4, r.width - 8, r.height - 8), 3, Ink.Black.A(.7f), 1.5f);
+            if (r.width < 10) return; var p = m.painter2D; Kit.Shadow(m, r, 7, .4f, new Vector2(0, 4)); Btn.Round(p, new Rect(r.x, r.y + 2.5f, r.width, r.height), 5, c.Mul(.45f)); Btn.Round(p, r, 5, c); Kit.Tiled(m, new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), Kit.Tex("enamel"), Color.white, 256); Kit.Grad(m, new Rect(r.x + 2, r.y + 2, r.width - 4, (r.height - 4) * .48f), new Color(1, 1, 1, .34f), new Color(1, 1, 1, .05f)); Kit.Grad(m, new Rect(r.x + 2, r.y + r.height * .62f, r.width - 4, r.height * .38f - 2), new Color(0, 0, 0, 0), new Color(.15f, .05f, 0, .2f)); Btn.Ring(p, new Rect(r.x + 4, r.y + 4, r.width - 8, r.height - 8), 3, Ink.Black.A(.7f), 1.5f);
             foreach (float x in new[] { r.x + 10, r.xMax - 10 }) { var o = new Vector2(x, r.center.y); Kit.Disc(p, o + new Vector2(0, .8f), 2.6f, Ink.Black.A(.5f)); Kit.Disc(p, o, 2.3f, c.Mul(.6f)); Kit.Stroke(p, Ink.Black.A(.6f), .9f, o + new Vector2(-1.3f, 1), o + new Vector2(1.3f, -1)); }
         }
         // which tools: only what is owned
@@ -55,13 +55,13 @@ namespace DBF.Game
                 return b;
             }
             bool pad = game.PadActive;
-            if (game.Phase == Phase.Finale) { h.letGo = T("SET DOWN", Icon.LetGo, Ink.Yellow, big + 8, pad ? "A" : "Space"); h.letGo.Held = on => game.ActionHeld = on; return; }
+            if (game.Phase == Phase.Finale) return;
             if (c.CanSlip) { h.letGo = T("LET GO", Icon.LetGo, Ink.Yellow, big, pad ? "A" : "Space"); h.letGo.Held = on => game.ActionHeld = on; }
-            if (c.Thumper) { h.thump = T("THUMP", Icon.Thump, Ink.Red, small, pad ? "X" : "T"); h.thump.Click = () => { game.Thump(); if (!Calm) Play(.25f, k => h.thump.Off(0, Mathf.Sin(k * Mathf.PI) * 8)); }; }
+            if (c.Thumper) { h.thump = T("THUMP", Icon.Thump, Ink.Red, small, pad ? "X" : "E"); h.thump.Click = () => { game.Thump(); if (!Calm) Play(.25f, k => h.thump.Off(0, Mathf.Sin(k * Mathf.PI) * 8)); }; }
             if (c.Dynamite > 0)
             {
-                h.fuse = T("LIGHT IT", Icon.Fuse, Ink.Red, small, pad ? "B" : "F"); h.fuse.Click = () => game.LightFuse(); h.fuse.Show(false);
-                h.dyn = T("STICKS", Icon.Dynamite, Ink.Cream, small, pad ? "Y" : "R"); h.tnt = Kit.Text("", Kit.Stencil, 20, Ink.Red).Abs(6, 2).In(h.dyn); h.dyn.Click = () => { game.ArmDynamite(!game.DynamiteArmed); if (game.DynamiteArmed) { gooseArmed = false; Toast("Tap the building where you want it."); } };
+                h.fuse = T("LIGHT IT", Icon.Fuse, Ink.Red, small, pad ? "Y" : "F"); h.fuse.Click = () => game.LightFuse(); h.fuse.Show(false);
+                h.dyn = T("STICKS", Icon.Dynamite, Ink.Cream, small, pad ? "Y" : "Q"); h.tnt = Kit.Text("", Kit.Stencil, 20, Ink.Red).Abs(6, 2).In(h.dyn); h.dyn.Click = () => { game.ArmDynamite(!game.DynamiteArmed); if (game.DynamiteArmed) { gooseArmed = false; Toast("Tap the building where you want it."); } };
             }
             if (c.Goose) { h.goose = T("BARBARA", Icon.Goose, Ink.Teal, small, pad ? "RB" : "G"); h.goose.Click = () => { gooseArmed = !gooseArmed; if (gooseArmed) { game.ArmDynamite(false); Toast("Tap where Barbara should go. She may even go there."); } }; }
         }
@@ -124,12 +124,13 @@ namespace DBF.Game
         }
 
         // ---- the thing to leave standing
-        VisualElement keepArrow; Label keepText;
+        VisualElement keepArrow; Label keepText; int keepAt; float keepLook;
         void BuildKeep() { var job = R.CurrentJob; string s = job?.KeepNote; keepMark.Clear(); if (string.IsNullOrEmpty(s) || game.Phase == Phase.Finale) return; keepMark.Abs(0, 0); keepMark.Row(Align.Center); var tag = Kit.Box(keepMark).Row().Pad(4, 9, 5, 9); tag.generateVisualContent += m => { var r = new Rect(0, 0, tag.layout.width, tag.layout.height); Kit.Shadow(m, r, 4, .35f, new Vector2(0, 2)); Kit.Rect(m.painter2D, r, Ink.Yellow); Kit.Tiled(m, r, Kit.Tex("grain"), Color.white, 256); Btn.Ring(m.painter2D, new Rect(2.5f, 2.5f, r.width - 5, r.height - 5), 0, Ink.Black.A(.7f), 1.2f); }; keepText = Kit.Text("Leave " + LowerFirst(s), Kit.Bold, 14, Ink.Black).In(tag); keepText.style.maxWidth = 190; keepText.style.overflow = Overflow.Hidden; keepText.style.textOverflow = TextOverflow.Ellipsis; keepArrow = new Drawn((m, r) => { var c = r.center; void T(float q, Color col) => Kit.Poly(m.painter2D, col, c + new Vector2(9 + q, 0), c + new Vector2(-6 - q, -8 - q), c + new Vector2(-6 - q, 8 + q)); T(2, Ink.Black); T(0, Ink.Yellow); }).Size(26, 26).In(keepMark); }
         static string LowerFirst(string s) => string.IsNullOrEmpty(s) ? "" : s.Length > 1 && char.IsUpper(s[1]) ? s : char.ToLowerInvariant(s[0]) + s.Substring(1);
         void TickKeep(float dt)
         {
-            var s = game.Site; if (keepMark == null || keepArrow == null || s == null || s.Blocks == null) return; int f = -1; float bx = 0, by = 0, ba; for (int i = 0; i < s.BlockCount; i++) if ((s.Blocks[i].Flags & BlockFlags.Keep) != 0 && (s.Blocks[i].Flags & BlockFlags.Gone) == 0) { f = i; break; }
+            var s = game.Site; if (keepMark == null || keepArrow == null || s == null || s.Blocks == null) return; int f = keepAt < s.BlockCount && (s.Blocks[keepAt].Flags & BlockFlags.Keep) != 0 && (s.Blocks[keepAt].Flags & BlockFlags.Gone) == 0 ? keepAt : -1; float bx = 0, by = 0, ba; if (f < 0 && time > keepLook) for (int i = 0; i < s.BlockCount; i++) if ((s.Blocks[i].Flags & BlockFlags.Keep) != 0 && (s.Blocks[i].Flags & BlockFlags.Gone) == 0) { f = keepAt = i; break; }
+            if (f < 0 && time > keepLook) keepLook = time + 1;
             if (f < 0 || !s.KeepIntact || modal != null && !modalSoft) { keepMark.Show(false); return; } s.WorldPose(f, out bx, out by, out ba); var v = ToView(new Vector2(bx, by + s.Blocks[f].Hy + .3f)); bool on = v.x > .03f && v.x < .97f && v.y > .05f && v.y < .97f; keepShow -= dt; bool show = !on || keepShow > 0; keepMark.Show(show); if (!show) return;
             float w = float.IsNaN(keepMark.layout.width) ? 160 : keepMark.layout.width, hh = 34; var at = new Vector2(v.x * W - builtSafe.xMin, v.y * H - builtSafe.yMin); if (on) { keepMark.style.flexDirection = FlexDirection.Column; keepArrow.Rot(90); keepMark.Off(Mathf.Clamp(at.x - w / 2, 8, UW - w - 8), at.y - 64 + (Calm ? 0 : Mathf.Sin(time * 4) * 4)).Op(Mathf.Clamp01(keepShow)); }
             else { bool right = v.x > .5f; keepMark.style.flexDirection = right ? FlexDirection.Row : FlexDirection.RowReverse; float ang = Mathf.Atan2(at.y - Mathf.Clamp(at.y, 120, UH - 150), at.x - (right ? UW : 0)) * Mathf.Rad2Deg; keepArrow.Rot(ang); keepMark.Op(1).Off(right ? UW - w - 8 : 8, Mathf.Clamp(at.y - hh / 2, Tall ? 160 : 120, UH - 150)); }

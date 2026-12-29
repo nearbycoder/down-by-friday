@@ -10,18 +10,18 @@ namespace DBF.Game
     /// <summary>
     /// Draws the building: every block, the furniture and the insides of the rooms, all instanced, straight from the simulation.
     ///   Bind(site)        once per building
-    ///   Stepped()         after every site.Step, so two states are kept
-    ///   Alpha             0..1 between them, set before the frame is drawn
-    /// It draws itself in LateUpdate for all cameras. Editor captures call Draw(camera) themselves.
+    ///   Stepped()         right after every site.Step: keeps the last two states
+    ///   Alpha, Draw(cam)  once a frame: 0..1 between the two, then draw (for all cameras, culled for this one)
+    /// Set SelfDraw to let it draw in LateUpdate instead (with Alpha).
     /// </summary>
     [ExecuteAlways]
     public sealed class SiteView : MonoBehaviour
     {
         [Range(0, 1)] public float Alpha = 1;
         public Camera Eye;                                  // for culling; Camera.main if empty
-        public bool SelfDraw = true;                        // LateUpdate draws. Off: call Draw
+        public bool SelfDraw;                               // LateUpdate draws; otherwise call Draw
         public float LampPower = 3.4f;                      // how strong the room lamps are; raise it as the day goes
-        public Color LampColour = new Color(1f, .67f, .36f);
+        public Color LampColour = new Color(1f, .77f, .50f);
         public Color Dust = new Color(.55f, .47f, .38f);    // what the rubble is powdered with
         public float DustEverywhere;                        // 0..1: after a big fall, let it sink back slowly
         public bool Spotter;                                // show stress
@@ -68,8 +68,12 @@ namespace DBF.Game
         void Grow(int n) { if (looks.Length >= n) return; n = Mathf.NextPowerOfTwo(n); Array.Resize(ref looks, n); Array.Resize(ref was, n); Array.Resize(ref now, n); Array.Resize(ref torn, n); Array.Resize(ref beside, n * 12); Array.Resize(ref propMesh, n); Array.Resize(ref propAsked, n); }
         /// <summary>Forget the state before this one (after a load, or a new building).</summary>
         public void Snap() { if (Site == null) return; Take(now); Array.Copy(now, was, now.Length); stepped = 2; }
-        /// <summary>Call after every site.Step.</summary>
-        public void Stepped() { if (Site == null) return; if (Site.Blocks.Length > looks.Length) Grow(Site.Blocks.Length); (was, now) = (now, was); Take(now); stepped = 2; }
+        /// <summary>Right after every site.Step.</summary>
+        public void Stepped() { if (Site == null) return; Fit(); (was, now) = (now, was); Take(now); stepped = 2; }
+        /// <summary>The other way to do it: Before() just before every step, Draw(alpha) once a frame.</summary>
+        public void Before() { if (Site == null) return; Fit(); Take(was); stepped = 2; }
+        public void Draw(float alpha) { if (Site == null) return; Alpha = alpha; Fit(); Take(now); Draw(Eye ? Eye : Camera.main); }
+        void Fit() { if (Site.Blocks.Length > looks.Length) Grow(Site.Blocks.Length); }
         void Take(Pose[] p) { var b = Site.Blocks; int n = Site.BlockCount; for (int i = 0; i < n; i++) { if ((b[i].Flags & BlockFlags.Gone) != 0) continue; Site.WorldPose(i, out p[i].x, out p[i].y, out p[i].a); } }
 
         // Who stood next to whom in the drawing: three places along each side. -1 open air, -2 - room when a room is there.
@@ -108,7 +112,7 @@ namespace DBF.Game
                 case Mat.Concrete: layer = skin == 1 ? Surfaces.ConcreteWet : Surfaces.Concrete; kind = floor ? K_FloorConcrete : K_Concrete; break;
                 case Mat.Steel: layer = skin == 1 ? Surfaces.SteelRust : skin == 2 ? Surfaces.SteelBare : Surfaces.SteelPaint; kind = K_Steel; bevel = .02f; if (skin == 0) tint = PaintTint; break;
                 case Mat.Glass: layer = Surfaces.Glass; kind = K_Glass; bevel = .008f; tint = skin == 1 ? new Color(.80f, .42f, .22f) : new Color(.86f, .84f, .78f); break;
-                case Mat.Tile: layer = skin == 0 ? Surfaces.TileClay : skin == 1 ? Surfaces.Slate : Surfaces.Asphalt; kind = K_Roof; break;
+                case Mat.Tile: layer = skin == 0 ? Surfaces.TileClay : skin == 1 ? Surfaces.Slate : Surfaces.Asphalt; kind = original && b.La < -.02f ? 13 : K_Roof; break;
                 case Mat.Stone: layer = Surfaces.Stone; kind = K_Stone; bevel = .02f; break;
                 case Mat.Iron: layer = Surfaces.IronCast; kind = K_Steel; bevel = .02f; break;
                 case Mat.Marble: layer = Surfaces.Marble; kind = K_Stone; bevel = .018f; break;
@@ -183,7 +187,7 @@ namespace DBF.Game
         }
 
         // ------------------------------------------------------------ drawing
-        void LateUpdate() { if (Application.isPlaying && SelfDraw && Site != null) Draw(Eye ? Eye : Camera.main); }
+        void LateUpdate() { if (Application.isPlaying && SelfDraw && Site != null) Draw(Alpha); }
         static Matrix4x4 At(float x, float y, float z, float a) { float c = Mathf.Cos(a), s = Mathf.Sin(a); var m = new Matrix4x4(); m.m00 = c; m.m01 = -s; m.m10 = s; m.m11 = c; m.m22 = 1; m.m03 = x; m.m13 = y; m.m23 = z; m.m33 = 1; return m; }
 
         public void Draw(Camera eye)

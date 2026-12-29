@@ -1,0 +1,5 @@
+/// A small workshop: only what the surfaces need from Bloodshot, so that it compiles in seconds.
+Workspace {
+    toolchain: "0.0.23"
+    members: ["src"]
+}

@@ -122,18 +122,19 @@ namespace DBF.Rules
                 ChainCuts = Active("saw") || Melted(Station.Chain), Winch = Active("winch") || Melted(Station.Chain), CanSlip = Active("slip"),
                 Thumper = Active("thumper"), Goose = Active("goose") || Twist == "geese", Spotter = Active("spotter"), Mattress = Active("mattress"),
                 AutoSwing = Active("kev") || Melted(Station.Crew), AutoSkill = Melted(Station.Crew) ? 0.9f : Active("kev2") ? 0.78f : 0.4f,
-                Flywheel = Active("flywheel") ? (Melted(Station.Engine) ? 0.9f : 0.6f) : Melted(Station.Engine) ? 0.6f : 0f,
+                Flywheel = Active("flywheel2") ? 1f : Active("flywheel") ? (Melted(Station.Engine) ? 0.8f : 0.55f) : Melted(Station.Engine) ? 0.55f : 0f,
                 Dynamite = (Active("dyn3") ? 7 : Active("dyn2") ? 4 : Active("dyn1") ? 2 : 0) + (Twist == "gas" ? 2 : 0),
                 Sweepers = (Active("sweep3") ? 5 : Active("sweep2") ? 3 : Active("sweep1") ? 1 : 0) + (Melted(Station.Crew) ? 1 : 0) + (Twist == "council" ? 2 : 0),
                 DamageScale = (1f + 0.1f * S.Melted.Count) * (Twist == "storm" ? 1.3f : 1f)
             };
-            c.WinchSpeed = 2.2f + (Active("winch2") ? 1.8f : 0f) + (Melted(Station.Chain) ? 2.2f : 0f) + 0.08f * (c.TipHeight - 8f);
+            c.WinchSpeed = 2.2f + (Active("winch2") ? 1.8f : 0f) + (Active("winch3") ? 3.5f : 0f) + (Melted(Station.Chain) ? 2.2f : 0f) + 0.08f * (c.TipHeight - 8f);
             c.Chain = Active("bungee") ? ChainKind.Bungee : Active("bar") ? ChainKind.Bar : ChainKind.Chain;
             if (Active("magnet")) c.Ball = BallKind.Magnet; else if (Active("furnace")) c.Ball = BallKind.Furnace;
             else if (Active("piano")) c.Ball = BallKind.Piano; else if (Active("bell")) c.Ball = BallKind.Bell;
             c.CrackSpread = Math.Min(1f, (c.Spikes ? 0.4f : 0f) + (c.Ball == BallKind.Bell ? 0.6f : 0f));
             // Without a winch the lowest ball hangs at shoulder height; the longer chain lets it down to the knees.
             float r = c.BallRadius, low = c.ExtraBalls > 0 ? r * 0.8f : r, under = c.ExtraBalls * Math.Max(1.3f, r * 2.4f);
+            c.TipHeight = Math.Max(c.TipHeight, under + low + 1.35f + 2.0f + r);    // three big balls need headroom whatever the boom
             c.ChainMax = Math.Max(2.4f, c.TipHeight - under - low - (Active("chain2") ? c.Winch ? 0.25f : 0.9f : 1.35f));
             c.ChainMin = Active("chain3") ? r + 1.0f : Math.Max(2.0f + r * 0.5f, c.TipHeight * 0.32f);
             if (c.ChainMin > c.ChainMax - 0.5f) c.ChainMin = c.ChainMax - 0.5f;
@@ -216,7 +217,7 @@ namespace DBF.Rules
         double ComboFor(float t)
         {
             if (!(comboTotal > 0) || t <= 0) return 1;
-            double share = t / comboTotal, x = 1 + Math.Max(0, Math.Min(2.0, (share - 0.08) * 4.8));
+            double share = t / comboTotal, x = 1 + Math.Max(0, Math.Min(2.0, (share - (Active("film") ? 0.04 : 0.08)) * 4.8));
             if (Twist == "scouts") x = 1 + (x - 1) * 1.5;
             return Math.Round(x * 10) / 10;
         }
@@ -304,16 +305,19 @@ namespace DBF.Rules
             if (found == "") found = n;
         }
 
+        /// At the end of a day this much is as good as down: Kev does the stumps with a crowbar, so nobody spends a week chasing a doorstep.
+        public const float NearEnough = 0.78f;
+
         public Tally EndShift(ISite site)
         {
             var job = CurrentJob; var t = new Tally(); double v = ValueOf(job);
-            bool down = site != null && site.IsDown && !TownDone;
+            bool down = site != null && (site.IsDown || site.Down >= NearEnough) && !TownDone;
             if (site != null) { Flush(site); if (down) { fall = 0; comboTotal = site.TotalMass; Flush(site, true); } }   // what is left standing at that point is swept up with the rest
             if (fall > 0) EndFall();
             for (int i = 0; i < tonnes.Length; i++) t.Tonnes += (float)tonnes[i];
             t.Rubble = rubble; t.Combo = comboMoney; t.BiggestFall = biggest;
             double photo = 0, belt = 0;
-            if (Active("photo") && biggest > 0 && comboTotal > 0) { photo = v * 0.35 * Math.Min(1, biggest / comboTotal); Earn(photo); }
+            if (Active("photo") && biggest > 0 && comboTotal > 0) { photo = v * (Active("film") ? 1.05 : 0.35) * Math.Min(1, biggest / comboTotal); Earn(photo); }
             if (Active("belt")) { belt = rubble * (Melted(Station.Sorting) ? 2 : 1); Earn(belt); }
             t.Sorting = sortMoney + belt; t.Combo += photo;
             t.Lines.Add(("Rubble, " + Tonnes(t.Tonnes), rubble));

@@ -28,7 +28,7 @@ namespace DBF.Game
             // the stamps
             var st = Kit.Box(right).Row(Align.Center, Justify.Center, true).Mar(wide ? 0 : 14); st.style.minHeight = wide ? 60 : 66; float sw = tw + (Calm ? .1f : .6f); int si = 0; void S(string s, Color c, string small) { var x = new Stamp(s, c, Narrow ? 24 : 28, small).Mar(5, 7, 5, 7).In(st); float rot = new[] { -7f, 4f, -3f }[si % 3]; x.Op(0).Rot(rot); Play(Calm ? .15f : .2f, q => { if (q <= 0) { x.Op(0); return; } x.Op(.9f * q); if (!Calm) x.Scl(2.1f - 1.1f * q * q); }, () => { UiSound?.Invoke("stamp"); if (!Calm && Set.Shake > 0) Play(.18f, q => d.Off(Mathf.Sin(q * 22) * (1 - q) * 3 * Set.Shake, 0)); }, sw + si * .38f); si++; }
             if (t.JobDone) S(t.OnTimeDone ? "ON TIME" : "DOWN", t.OnTimeDone ? Ink.Green : Ink.Red, t.OnTimeDone ? "Friday, or before" : "overtime"); else S("STILL STANDING", Ink.Red, R.S.JobDown > 0 ? Mathf.FloorToInt(Mathf.Clamp01(R.S.JobDown / DBF.Sim.Tuning.DownGoal) * 100) + "% down" : null); if (t.KeptIt && job != null) S("KEPT", Ink.Teal, string.IsNullOrEmpty(job.KeepNote) ? null : LowerFirst(job.KeepNote)); if (!string.IsNullOrEmpty(t.KeepsakeFound)) S("FOUND", Ink.Blue, Nice(t.KeepsakeFound));
-            var go = new Btn(Btn.Look.Enamel, Ink.Yellow, "TO THE YARD", 26).Mar(wide ? 8 : 18).In(wide ? right : d); go.style.alignSelf = Align.Center; go.style.minHeight = 56; go.style.minWidth = 200; go.Click = () => game.GoTo(null); first = go; SlideIn(d, 0, 90, -.7f); AfterOpen();
+            var go = new Btn(Btn.Look.Enamel, Ink.Yellow, "TO THE YARD", 26).Mar(wide ? 8 : 18).In(wide ? right : d); go.style.alignSelf = Align.Center; go.style.minHeight = 56; go.style.minWidth = 200; go.Click = () => game.NextShift(); first = go; SlideIn(d, 0, 90, -.7f); AfterOpen();
             bg.RegisterCallback<PointerDownEvent>(e => { rush = true; foreach (var a in anims) a.wait = Mathf.Min(a.wait, .02f); });
         }
         JobDef LastJob(Tally t) { var j = R.CurrentJob; if (t.JobDone && R.Jobs != null) { int i = -1; for (int q = 0; q < R.Jobs.Count; q++) if (R.Jobs[q] == j) i = q; if (i > 0) return R.Jobs[i - 1]; } return j; }
@@ -42,7 +42,6 @@ namespace DBF.Game
 
         void BuildYard()
         {
-            if (movePreview) { BuildMove(); return; }
             float pad = Narrow || Short ? 10 : 18; var mp = Kit.Box(screenL).Abs(pad, pad).Row().Pad(5, 18, 6, 18); mp.generateVisualContent += m => Plate(m, new Rect(0, 0, mp.layout.width, mp.layout.height), Ink.Cream); var money = Kit.Text(Kit.MoneyShort(R.S.Money), Kit.Stencil, Narrow || Short ? 28 : 38, Ink.Black).In(mp);
             var pause = new Btn(Btn.Look.Enamel, Ink.Teal, null, 20, Icon.Pause, 24, Ink.Cream).Pad(0).Size(48, 48).Abs(null, pad, pad).In(screenL); pause.Click = OpenMenu;
             double shown = R.S.Money; tick = dt => { if (Math.Abs(shown - R.S.Money) > .5) { shown += (R.S.Money - shown) * (1 - Math.Exp(-dt * 9)); if (Math.Abs(shown - R.S.Money) < 1) shown = R.S.Money; money.text = Kit.MoneyShort(shown); } };
@@ -54,7 +53,18 @@ namespace DBF.Game
                 if (can) new Drawn((m, r) => { Kit.Disc(m.painter2D, r.center, 7, Ink.Black); Kit.Disc(m.painter2D, r.center, 5.4f, Ink.Red); Kit.Disc(m.painter2D, r.center - new Vector2(1.6f, 1.6f), 1.6f, Color.white.A(.6f)); }).Size(16, 16).Mar(0, 0, 0, 8).In(p); else if (any == 0) new Icon(Icon.Tick, 16, Ink.Green, 3).Mar(0, 0, 0, 8).In(p);
                 b.Click = () => { game.GoTo(s); station = game.AtStation; BuildPhase(); AfterOpen(); }; b.style.transformOrigin = new TransformOrigin(15, Length.Percent(50)); tags.Add((b, s, i)); if (first == null && can) first = b; p.name = "tag";
             }
-            float sheetH = Short ? 118 : 0; void Place() { foreach (var (b, s, i) in tags) { var v = StationScreen?.Invoke(s); float w = float.IsNaN(b.layout.width) ? 120 : b.layout.width, h = float.IsNaN(b.layout.height) ? 44 : b.layout.height; Vector2 at; if (v != null) at = new Vector2(v.Value.x * W - builtSafe.xMin, v.Value.y * H - builtSafe.yMin); else { int cols = Tall ? 2 : 6; float cw = (UW - 2 * pad) / cols; at = Tall ? new Vector2(pad + cw * (i % 2 + .5f), UH * (.2f + .105f * (i / 2)) + (i % 2) * 18) : new Vector2(pad + cw * (i + .5f), UH * (Short ? .3f : .34f) + (i % 2) * (Short ? 52 : 74)); } b.Off(Mathf.Clamp(at.x - w / 2, 6, UW - w - 6), Mathf.Clamp(at.y - h / 2, pad + 60, UH - h - 8 - sheetH)); if (!Calm) b.Rot(Mathf.Sin(time * 1.3f + i * 1.7f) * 1.6f); } }
+            // each hangs on a thread from its bench; on a narrow screen they take turns in rows
+            var from = new Vector2[tags.Count]; var knot = new Vector2[tags.Count]; var threads = new Drawn((m, r) => { for (int i = 0; i < from.Length; i++) { if (from[i] == Vector2.zero) continue; var d = knot[i] - from[i]; if (d.sqrMagnitude < 60) continue; var mid = (from[i] + knot[i]) / 2 + new Vector2(d.y * .06f, 0); var p = m.painter2D; foreach (var (c, w) in new[] { (Ink.Black.A(.55f), 3f), (Ink.Cream, 1.4f) }) { p.strokeColor = c; p.lineWidth = w; p.BeginPath(); p.MoveTo(from[i]); p.QuadraticCurveTo(mid, knot[i]); p.Stroke(); } Kit.Disc(m.painter2D, from[i], 3.4f, Ink.Black); Kit.Disc(m.painter2D, from[i], 2.2f, Ink.Cream); } }).Fill().In(screenL); threads.SendToBack();
+            float sheetH = Short ? 122 : 0; void Place()
+            {
+                float rowH = Narrow ? 52 : Short ? 48 : 58; int rows = Narrow ? 3 : UW < 1000 ? 2 : 1;
+                foreach (var (b, s, i) in tags)
+                {
+                    float w = float.IsNaN(b.layout.width) ? 120 : b.layout.width, h = float.IsNaN(b.layout.height) ? 44 : b.layout.height; var v = StationScreen?.Invoke(s) ?? YardSpot(s); Vector2 at = v != null ? new Vector2(v.Value.x * W - builtSafe.xMin, v.Value.y * H - builtSafe.yMin) : new Vector2(pad + (UW - 2 * pad) * (i + .5f) / 6, UH * .4f);
+                    float y = at.y - h - 14 - (rows > 1 ? (rows == 3 ? new[] { 2, 0, 1, 2, 0, 1 }[i] : i % 2) * rowH : 0); var q = new Vector2(Mathf.Clamp(at.x - w / 2, 6, UW - w - 6), Mathf.Clamp(y, pad + 60, UH - h - 8 - sheetH)); b.Off(q.x, q.y); if (!Calm) b.Rot(Mathf.Sin(time * 1.3f + i * 1.7f) * 1.4f); from[i] = at; knot[i] = q + new Vector2(15, h / 2);
+                }
+                threads.MarkDirtyRepaint();
+            }
             var t0 = tick; tick = dt => { t0(dt); Place(); }; Place();
             // the job sheet, pinned
             bool move = R.CanMove; var job = R.CurrentJob; float jw = Narrow ? UW - 20 : Short ? 440 : 400; var js = new Paper(Sheet.Card, Ink.Cream, 21) { Lift = 12 }.Pad(Short ? 10 : 16, 18, Short ? 10 : 16, 18).In(screenL); js.W(Mathf.Min(jw, UW - 20)).Abs(null, null, Narrow ? 10 : pad, Narrow ? 12 : pad); js.name = "jobsheet";
@@ -68,8 +78,11 @@ namespace DBF.Game
                 var ft = Kit.Box(textCol).Row(Align.Center, Justify.SpaceBetween, true); if (R.S.JobDown > .005f) Kit.Text(Mathf.FloorToInt(Mathf.Clamp01(R.S.JobDown / DBF.Sim.Tuning.DownGoal) * 100) + "% down so far", Kit.Bold, 15, Ink.Teal).In(ft); if (job.Pay > 0 && R.S.Today != Day.Overtime) Kit.Text(Kit.MoneyShort(job.Pay) + " if it's down by Friday", Kit.Bold, 15, Ink.Teal).In(ft); if (!string.IsNullOrEmpty(R.S.MondayTwist) && !Short) Kit.Text(R.S.MondayTwist, Kit.Hand, 16, Ink.Blue, TextAnchor.UpperLeft, true).Mar(4).In(textCol);
             }
             var row = Kit.Box(btnCol).Row(Align.Center, Justify.SpaceBetween).Mar(Short ? 0 : 10); if (Short) row.style.flexDirection = FlexDirection.ColumnReverse; int sc = R.S.Keepsakes.Count; var sh = new Btn(Btn.Look.Paper, Ink.Buff, "Shelf " + sc, 16, Icon.Shelf, 22).In(row); sh.Click = () => { shelfOpen = true; BuildPhase(); AfterOpen(); };
-            var go = new Btn(Btn.Look.Enamel, Ink.Yellow, move ? "MOVE ON" : "DRIVE OUT", Short ? 22 : 26).Mar(0, 0, Short ? 6 : 0, Short ? 0 : 10).In(row); if (!Short) go.Grow(); go.style.minHeight = Short ? 48 : 56; go.Click = () => { if (move) { movePreview = true; BuildPhase(); AfterOpen(); } else game.NextShift(); }; if (first == null) first = go; SlideIn(js, 0, 60, .5f);
+            var go = new Btn(Btn.Look.Enamel, Ink.Yellow, move ? "MOVE ON" : "DRIVE OUT", Short ? 22 : 26).Mar(0, 0, Short ? 6 : 0, Short ? 0 : 10).In(row); if (!Short) go.Grow(); go.style.minHeight = Short ? 48 : 56; go.Click = () => { game.NextShift(); }; if (first == null) first = go; SlideIn(js, 0, 60, .5f);
         }
+
+        YardPlace yardPlace;
+        Vector2? YardSpot(Station s) { if (!yardPlace) yardPlace = FindAnyObjectByType<YardPlace>(); var c = Camera.main; if (!yardPlace || !c) return null; var v = c.WorldToViewportPoint(yardPlace.At(s) + new Vector3(0, 3.1f, .5f)); return v.z <= 0 ? (Vector2?)null : new Vector2(v.x, 1 - v.y); }
 
         // ---- one bench: two or three things, either/or as two halves of one card
         void BuildBench(Station s, float pad)

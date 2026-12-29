@@ -107,9 +107,9 @@ impl bloodshot.SdfField for Clump {
                 let z = v(q.x, q.y, ab(q.z)); let d = ell(q, v(0.0, 0.095, 0.0), v(0.098, 0.060, 0.054)); d = un(d, ell(q, v(0.060, 0.112, 0.0), v(0.052, 0.054, 0.046)), 0.02); d = un(d, cap(q, v(0.080, 0.135, 0.0), v(0.092, 0.178, 0.0), 0.034, 0.023), 0.02); d = un(d, ell(q, v(0.098, 0.192, 0.0), v(0.029, 0.026, 0.024)), 0.010); d = un(d, cap(q, v(0.122, 0.188, 0.0), v(0.146, 0.180, 0.0), 0.008, 0.003), 0.006); d = un(d, rbox(q, v(-0.125, 0.082 + (q.x + 0.125) * 0.12, 0.0), v(0.055, 0.004, 0.026), 0.004), 0.02); un(d, ell(z, v(-0.020, 0.104, 0.048), v(0.090, 0.042, 0.016)), 0.006)
             },
             .Canary => { let z = v(q.x, q.y, ab(q.z)); let d = cap(q, v(-0.018, 0.045, 0.0), v(0.016, 0.066, 0.0), 0.026, 0.024); d = un(d, q.sub(v(0.030, 0.094, 0.0)).length() - 0.021, 0.014); d = un(d, cap(q, v(0.050, 0.092, 0.0), v(0.062, 0.089, 0.0), 0.006, 0.0015), 0.004); d = un(d, cap(q, v(-0.035, 0.034, 0.0), v(-0.092, 0.002, 0.0), 0.012, 0.006), 0.012); un(d, ell(z, v(-0.012, 0.054, 0.022), v(0.034, 0.019, 0.009)), 0.003) },
-            .Corselet => { let r = v(q.x * 0.80, 0.0, q.z).length(); let w = 0.205 - 0.115 * ramp(0.03, 0.175, q.y); let d = mx(ab(r - w) - 0.008, mx(q.y - 0.175, -q.y - 0.020 * cs(q.x * 7.0) + 0.012)); d - 0.003 },
+            .Corselet => { let r = v(q.x * 0.80, 0.0, q.z).length(); let w = 0.205 - 0.115 * ramp(0.03, 0.175, q.y); let d = mx(ab(r - w) - 0.008, mx(q.y - 0.175, -q.y - 0.018 * cs(q.x * 5.0) + 0.012)); d - 0.003 },
         }
     }
 }
 /// Fur. q in the cat's own space, along runs nose to tail.
-pub fn ginger(along: f32, q: bloodshot.V3, white: f32) -> u32 { let s = sn(along * 88.0 + 2.2 * fuzz(q, 16.0)); over(ink(0xA8470F, 0.72 * ramp(0.10, 0.70, s) + 0.12 * fuzz(q, 40.0)), ink(0xFFF4E4, white)) }
+pub fn ginger(along: f32, q: bloodshot.V3, white: f32) -> u32 { let s = sn(along * 88.0 + 2.2 * fuzz(q, 16.0)); over(ink(0xA8470F, 0.80 * ramp(0.05, 0.60, s) + 0.12 * fuzz(q, 40.0)), ink(0xFFF4E4, white)) }

@@ -24,7 +24,7 @@ namespace DBF.Sim
         int NextBond(int e, int block) { return bonds[e].A == block ? bonds[e].NextA : bonds[e].NextB; }
 
         // kN/m a joint holds whatever it carried in the drawing, when pulled apart. Shear is 1.6 times and crushing 14 times that.
-        static readonly float[] Pull = { 8f, 4f, 16f, 22f, 90f, 3f, 3.5f, 9f, 5f, 60f, 12f };
+        static readonly float[] Pull = { 15f, 7f, 34f, 40f, 170f, 5f, 6f, 17f, 8f, 110f, 20f };
         static readonly double[] Stiff = { 1.0, .5, .6, 2.5, 12, .7, .4, 1.5, .5, 8, 1.5 };
 
         // skyline matrix
@@ -37,7 +37,7 @@ namespace DBF.Sim
 
         void BuildStructure()
         {
-            bondCount = 0; looseCheck = false; loadsChanged = true;
+            bondCount = 0; looseCheck = false; loadsChanged = true; for (int k = 0; k < blowT.Length; k++) blowT[k] = -9999;
             // joints between everything that touches
             for (int i = 0; i < n0; i++)
             {
@@ -118,7 +118,7 @@ namespace DBF.Sim
             looseCheck = false;
             DropUnanchoredAtStart();
             SyncK(); factorAt = 0; Factor(long.MaxValue); factoring = false; factorFrom = rows; structChanged = false; stressLive = false; weak = 1; SolveLoads(); loadsChanged = false;
-            float sf = Math.Max(1.15f, bp.SafetyFactor);
+            float sf = Math.Max(1.15f, bp.SafetyFactor * 1.45f);
             for (int e = 0; e < bondCount; e++)
             {
                 ref Bond b = ref bonds[e]; if (!b.Alive) continue;
@@ -202,16 +202,25 @@ namespace DBF.Sim
                 float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
                 for (int q = 0; q < n; q++) { int a = tmpB[q]; x0 = Math.Min(x0, wx[a] - blocks[a].Hx - .1f); x1 = Math.Max(x1, wx[a] + blocks[a].Hx + .1f); y0 = Math.Min(y0, wy[a] - blocks[a].Hy - .1f); y1 = Math.Max(y1, wy[a] + blocks[a].Hy + .15f); }
                 WakeBox(x0, y0, x1, y1);
+                // a tall piece goes over like a tree, towards the side that has nothing under it any more
+                if (y1 - y0 > 2.2f * (x1 - x0) && y0 > .2f || y1 - y0 > 6 && y1 - y0 > 1.5f * (x1 - x0))
+                {
+                    float sm = 0, sx = 0; for (int k = 0; k < n0; k++) if (blocks[k].Body == Stand && stamp[k] == st && blocks[k].Prop < 0 && wy[k] < y0 + 1.5f && wx[k] > x0 - 1 && wx[k] < x1 + 1 && tmpIsland(k, n)) { float g = blocks[k].Mass * (wy[k] > y0 - 2 ? 1 : .3f); sm += g; sx += g * wx[k]; }
+                    float off = sm > 0 ? x - sx / sm : 0; if (Abs(w) < .25f) w = Clamp(w - (Abs(off) > .08f ? (off > 0 ? 1 : -1) : Rnd() < .5f ? 1 : -1) * Math.Min(.2f, .9f / (y1 - y0)), -.6f, .6f);
+                }
                 int bi = NewBody(tmpB, 0, n, vx, vy, w, x, y);
                 for (int q = 0; q < n; q++) if (IsKeepsake(tmpB[q])) FoundProp(tmpB[q]);
                 Emit(Ev.Release, x, y, m, blocks[i].Mat, bi, blocks[i].Prop);
             }
         }
 
+        bool tmpIsland(int k, int n) { for (int q = 0; q < n; q++) if (tmpB[q] == k) return false; return true; }
+
         void KillBond(int e)
         {
             ref Bond b = ref bonds[e]; if (!b.Alive) return;
             b.Alive = false; b.R = 0;
+            if (blocks[b.A].Body == Stand) RowChanged(b.A); if (b.B >= 0 && blocks[b.B].Body == Stand) RowChanged(b.B);
         }
         /// A joint gives way, in the standing building or inside something that is falling.
         void BreakBond(int e)
@@ -228,7 +237,7 @@ namespace DBF.Sim
         void AddPress(int i, float px, float py)
         {
             // momentum per tick to a smoothed force; a blow is short, so only part of it counts as load
-            pressX[i] += px * (.10f / Dt); pressY[i] += py * (.10f / Dt);
+            pressX[i] += px * (.05f / Dt); pressY[i] += py * (.05f / Dt);
             if (!pressed[i]) { pressed[i] = true; pressList[pressCount++] = i; }
         }
         float[] pressX = new float[1024], pressY = new float[1024]; bool[] pressed = new bool[1024]; int[] pressList = new int[1024]; int pressCount;
@@ -332,6 +341,19 @@ namespace DBF.Sim
             float r = Math.Max(t, Math.Max(c, s)); return r > 0 ? r / Math.Max(b.Hp, .05f) : 0;
         }
 
+        // A collapse feeds on the blow that started it and dies away sideways, so a long building comes down in bites.
+        readonly float[] blowX = new float[6]; readonly int[] blowT = new int[6]; int blowAt;
+        void Blow(float x)
+        {
+            for (int k = 0; k < blowX.Length; k++) if (tick - blowT[k] < 480 && Abs(blowX[k] - x) < .8f) { blowT[k] = tick; return; }
+            blowX[blowAt] = x; blowT[blowAt] = tick; blowAt = (blowAt + 1) % blowX.Length;
+        }
+        float Reach(float x)
+        {
+            if (isDown) return 1; float d = 1e9f; for (int k = 0; k < blowX.Length; k++) if (tick - blowT[k] < 480 && Abs(blowX[k] - x) < d) d = Abs(blowX[k] - x);
+            return 1f / (1f + .5f * Clamp(d - 2.4f, 0, 12));
+        }
+
         int creakAt; float weak = 1;             // weak < 1: after the building counts as down the rest is let go gently
         void StructureTick()
         {
@@ -360,7 +382,7 @@ namespace DBF.Sim
                 for (int e = 0; e < bondCount; e++)
                 {
                     ref Bond b = ref bonds[e]; if (!b.Alive || !b.InK) continue;
-                    Load(ref b, out float N, out float V, out float M); b.R = Ratio(ref b, N, V, M) / weak;
+                    Load(ref b, out float N, out float V, out float M); b.R = Ratio(ref b, N, V, M) / weak * Reach(b.X);
                 }
                 stressLive = true;
             }

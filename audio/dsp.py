@@ -63,7 +63,7 @@ def ex(n, d): return np.exp(-np.arange(n) / (d * SR))
 def env(n, pts):
     t, v = zip(*pts); return np.interp(np.arange(n) / SR, t, v)
 def fade(x, a=.002, b=.01):
-    x = np.array(x, float); na, nb = T(a), T(b)
+    x = np.array(x, float); na, nb = min(T(a), x.shape[-1] // 3), min(T(b), int(x.shape[-1] * .4))
     w = np.ones(x.shape[-1])
     if na: w[:na] = .5 - .5 * np.cos(np.pi * np.arange(na) / na)
     if nb: w[-nb:] *= .5 + .5 * np.cos(np.pi * np.arange(nb) / nb)
@@ -169,17 +169,17 @@ def ir(kind, seed=0):
     _ir[k] = out; return out
 def verb(x, kind="street", wet=.3, tail=None):
     """Mono in, mono out."""
-    h = ir(kind); n = len(x) + T(tail if tail is not None else len(h) / SR); y = ss.fftconvolve(x, h)[:n]; y = np.pad(y, (0, max(0, n - len(y)))) * wet; y[:len(x)] += x; return y
+    x = fade(x, 0, .02); h = ir(kind); n = len(x) + T(tail if tail is not None else len(h) / SR); y = ss.fftconvolve(x, h)[:n]; y = np.pad(y, (0, max(0, n - len(y)))) * wet; y[:len(x)] += x; return y
 def verb2(x, kind="hall", wet=.3, tail=None):
     """Mono or stereo in, stereo out."""
-    x = np.atleast_2d(x); L, R = (x[0], x[0]) if len(x) == 1 else (x[0], x[1]); n = x.shape[-1] + T(tail if tail is not None else len(ir(kind)) / SR); o = np.zeros((2, n))
+    x = fade(np.atleast_2d(x), 0, .02); L, R = (x[0], x[0]) if len(x) == 1 else (x[0], x[1]); n = x.shape[-1] + T(tail if tail is not None else len(ir(kind)) / SR); o = np.zeros((2, n))
     for c, s in enumerate((L, R)):
         y = ss.fftconvolve(s, ir(kind, c + 1))[:n]; o[c, :len(y)] += y * wet; o[c, :len(s)] += s
     return o
 
 # finishing -----------------------------------------------------------------------------------------------
 def soft(x, d=1.5): return np.tanh(x * d) / np.tanh(d)
-def trim(x, floor=-54, keep=.03):
+def trim(x, floor=-45, keep=.05):
     m = np.abs(x).max(axis=0) if x.ndim == 2 else np.abs(x); k = np.nonzero(m > m.max() * db(floor))[0]
     return x if len(k) == 0 else x[..., :min(x.shape[-1], k[-1] + T(keep))]
 def kw(x):
@@ -207,7 +207,7 @@ def _rel(g, k):
     return o
 def dc(x): return hp(x, 22, 2)
 
-def save(name, x, q=.35, target=None, ceil=-3.0, tail_fade=.03, head_fade=.0008, tr=True):
+def save(name, x, q=.0, target=None, ceil=-3.0, tail_fade=.06, head_fade=.0008, tr=True):
     """target: punch loudness in dB the effect is brought to; the limiter keeps the peak at ceil."""
     x = np.asarray(x, float); x = np.stack([dc(c) for c in x]) if x.ndim == 2 else dc(x)
     if tr: x = trim(x)
@@ -215,14 +215,15 @@ def save(name, x, q=.35, target=None, ceil=-3.0, tail_fade=.03, head_fade=.0008,
     if target is not None:
         for _ in range(3):
             x = x * db(np.clip(target - punch(x), -30, 7)); x = limit(x, db(ceil))
-    write(name, x, q); return x
-def saveloop(name, x, X=.5, q=.35, target=-20.0, ceil=-4.0):
+        x = fade(x, head_fade, .004)
+    abr(name, x, 60 if x.ndim == 2 else 40) if x.size > 1.6 * SR else write(name, x, q); return x
+def saveloop(name, x, X=.5, q=.0, target=-20.0, ceil=-4.0):
     """x is one exact period. The file is one period plus X seconds of the next, so the player can cross over at leisure."""
     x = np.asarray(x, float); x = x - x.mean(axis=-1, keepdims=True); y = np.concatenate([x, x, x[..., :T(X)]], axis=-1); n = x.shape[-1]
     f = lambda c: hp(c, 25); y = np.stack([f(c) for c in y]) if y.ndim == 2 else f(y); y = y[..., n:]
     y = y * db(target - lufs(y)); m = np.abs(y).max()
     if m > db(ceil): y = np.tanh(y / db(ceil) * .9) / np.tanh(.9) * db(ceil) if m < db(ceil) * 1.6 else limit(np.concatenate([y, y], -1), db(ceil))[..., :y.shape[-1]]
-    write(name, y, q); return y
+    abr(name, y, 48) if name.startswith("amb_") else write(name, y, q); return y
 def wrap(x, n):
     """Fold everything after n back onto the start: makes any ringing pattern periodic."""
     x = np.asarray(x, float); o = np.zeros(x.shape[:-1] + (n,))
@@ -234,3 +235,9 @@ def write(name, x, q):
     with sf.SoundFile(t, "w", SR, d.shape[1] if d.ndim == 2 else 1, format="OGG", subtype="VORBIS", compression_level=1 - q) as f:
         for i in range(0, len(d), 8192): f.write(d[i:i + 8192])   # libsndfile falls over on very long single writes
     os.replace(t, p)
+
+def abr(name, x, kbps):
+    """Long files go through ffmpeg at an average bitrate."""
+    import subprocess
+    d = (x.T if x.ndim == 2 else x[:, None]).astype("<f4"); p = os.path.join(OUT, name + ".ogg"); t = os.path.join(OUT, "..", "..", "..", "..", "..", "scratch", "audio", name + ".tmp.ogg")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", str(d.shape[1]), "-i", "-", "-c:a", "libvorbis", "-b:a", f"{kbps}k", t], input=d.tobytes(), check=True); os.replace(t, p)

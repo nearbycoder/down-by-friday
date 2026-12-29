@@ -4,6 +4,16 @@ using UnityEngine.Rendering;
 
 namespace DBF.Game
 {
+    /// <summary>The materials on DBF/World, ready to use.</summary>
+    public static class WorldMaterial
+    {
+        /// <summary>For meshes from Models.Get. Per object: _Tint (linear rgb), _Glow (rgb), _Kind.z (room + 1).</summary>
+        public static Material Model { get { Surfaces.Bind(); return Surfaces.Model; } }
+        /// <summary>For PieceMesh boxes: _Size, _Rest, _Skin4, _Kind as in DBFWorld.hlsl.</summary>
+        public static Material Block { get { Surfaces.Bind(); return Surfaces.Block; } }
+        public static Material Pane { get { Surfaces.Bind(); return Surfaces.Pane; } }
+    }
+
     /// <summary>The 32 surfaces of the game as three texture arrays, handed to every shader as globals. Resources/Surfaces holds the baked ones; plain stand-ins are drawn in code if they are missing.</summary>
     public static class Surfaces
     {
@@ -27,7 +37,7 @@ namespace DBF.Game
             Shader.SetGlobalTexture(A, a); Shader.SetGlobalTexture(N, n); Shader.SetGlobalTexture(M, m);
             if (Shader.GetGlobalVector(Lab.A) == Vector4.zero && Shader.GetGlobalVector(Lab.B) == Vector4.zero && Shader.GetGlobalVector(Lab.C) == Vector4.zero) Lab.Push(null);
         }
-        public static void Use(Texture2DArray albedo, Texture2DArray normal, Texture2DArray mask) { a = albedo; n = normal; m = mask; Baked = true; Bind(); }
+        public static void Use(Texture2DArray albedo, Texture2DArray normal, Texture2DArray mask) { a = albedo; n = normal; m = mask; foreach (var t in new[] { a, n, m }) t.hideFlags = HideFlags.HideAndDontSave; Baked = true; Bind(); }
 
         static Shader World => shader ? shader : shader = Resources.Load<Shader>("DBFWorld");
         static Material Make(string key) { var x = new Material(World) { name = "World " + key, enableInstancing = true, hideFlags = HideFlags.DontSave }; if (key.Length > 0) x.EnableKeyword(key); return x; }

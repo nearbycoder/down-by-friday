@@ -9,31 +9,31 @@ namespace DBF.Game
 {
     public sealed partial class Place : MonoBehaviour
     {
-        public static Place Main { get; private set; } public static bool HasSea { get; private set; }
+        public static Place Main { get; private set; } bool sea; public static bool HasSea => Main && Main.sea;
         public int Town { get; private set; } public float Width { get; private set; } = 10; public byte Weather { get; private set; }
         /// <summary>The main street line: things nearer than Kerb are on the road.</summary>
         public const float Kerb = -3.4f, RoadNear = -14f;
-        Material ground, small, grassMat, cloth, birdFly, birdSit, rainMat, moteMat, foreMat; readonly List<Object> own = new List<Object>(); Transform root; System.Random rnd; readonly List<Vector4> smoke = new List<Vector4>(); // xyz, size
+        internal Material small; Material ground, grassMat, cloth, birdFly, birdSit, rainMat, moteMat, foreMat; readonly List<Object> own = new List<Object>(); Transform root; System.Random rnd; readonly List<Vector4> smoke = new List<Vector4>(); // xyz, size
         readonly List<Bounds> perch = new List<Bounds>();
         float burstX, burst; Vector4 wind = new Vector4(.18f, .35f, 0, 0);
         public static readonly Color Sodium = new Color(2.6f, 1.15f, .30f), Warm = new Color(2.4f, 1.35f, .58f), Cool = new Color(1.3f, 1.7f, 2.1f);
-        void OnDestroy() { Clean(); if (Main == this) Main = null; } void OnEnable() { Main = this; Fx.Big += OnBig; } void OnDisable() { Fx.Big -= OnBig; }
+        void OnDestroy() { Clean(); if (Main == this) Main = null; } void OnEnable() { Main = this; Fx.Big += OnBig; foreach (var l in lamps) l.On = true; } void OnDisable() { Fx.Big -= OnBig; foreach (var l in lamps) l.On = false; Shader.SetGlobalVector("_DbfCau", Vector4.zero); Daylight.Flash = 0; if (Main == this) Main = null; }
         float F() => (float)rnd.NextDouble(); float F(float a, float b) => a + (b - a) * F();
         static void Kill(Object o) { if (!o) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
-        void Clean() { foreach (var l in lamps) Lamps.Remove(l); lamps.Clear(); if (root) Kill(root.gameObject); foreach (var o in own) Kill(o); own.Clear(); smoke.Clear(); perch.Clear(); birds.Clear(); movers.Clear(); burst = 0; Shader.SetGlobalVector("_DbfCau", Vector4.zero); HasSea = false; }
+        void Clean() { foreach (var l in lamps) Lamps.Remove(l); lamps.Clear(); if (root) Kill(root.gameObject); foreach (var o in own) Kill(o); own.Clear(); smoke.Clear(); perch.Clear(); birds.Clear(); movers.Clear(); burst = 0; Shader.SetGlobalVector("_DbfCau", Vector4.zero); sea = false; neon.Clear(); wheel = null; }
         readonly List<Lamps.One> lamps = new List<Lamps.One>();
         public static Material Mat(string shader, string name, List<Object> own) { var m = new Material(Resources.Load<Shader>(shader)) { name = name, hideFlags = HideFlags.DontSave, enableInstancing = true }; own?.Add(m); return m; }
 
         /// <summary>Builds the whole surroundings. width is the building's.</summary>
         public void Build(int town, JobDef job, float width)
         {
-            Main = this; Clean(); Town = Mathf.Clamp(town, 0, 6); Width = width; Weather = job != null ? job.Weather : (byte)0; rnd = new System.Random(town * 977 + (job != null ? job.Index * 131 : 5)); root = new GameObject("Set").transform; root.SetParent(transform, false); HasSea = town == 2;
+            Main = this; Clean(); Town = Mathf.Clamp(town, 0, 6); Width = width; Weather = job != null ? job.Weather : (byte)0; rnd = new System.Random(town * 977 + (job != null ? job.Index * 131 : 5)); root = new GameObject("Set").transform; root.SetParent(transform, false); sea = town == 2;
             small = Mat("DbfSmall", "Small", own); grassMat = Mat("DbfSmall", "Grass", own); grassMat.SetFloat("_Wind", 1); grassMat.SetFloat("_Rough", .6f); cloth = Mat("DbfSmall", "Cloth", own); cloth.SetFloat("_Wind", 1); cloth.SetFloat("_Detail", .12f); birdSit = Mat("DbfSmall", "Bird", own); birdFly = Mat("DbfSmall", "Bird flying", own); birdFly.SetFloat("_Bird", town == 2 ? 5.5f : 17); small.SetFloat("_Wind", 1);
             Ground_(); var g = new Geo(town * 31 + 7); var veg = new Geo(town * 17 + 3); switch (Town) { case 0: Lane(g, veg); break; case 1: Row(g, veg); break; case 2: Coast(g, veg); break; case 3: Works(g, veg); break; case 4: City(g, veg); break; default: Evening(g, veg); break; }
             Put(g, "Skyline", small); Put(veg, "Green", grassMat); Street(); Weather_(); Fore(); Birds(); own.TrimExcess();
         }
-        GameObject Put(Geo g, string name, Material m, bool shadow = true) { if (g.P.Count == 0) return null; var me = g.Make(name); own.Add(me); return Put(me, name, m, Vector3.zero, 0, 1, shadow); }
-        GameObject Put(Mesh me, string name, Material m, Vector3 at, float turn, float scale, bool shadow = true) { var o = new GameObject(name); o.transform.SetParent(root, false); o.transform.localPosition = at; o.transform.localRotation = Quaternion.Euler(0, turn, 0); o.transform.localScale = Vector3.one * scale; o.AddComponent<MeshFilter>().sharedMesh = me; var r = o.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadow ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; return o; }
+        internal GameObject Put(Geo g, string name, Material m, bool shadow = true) { if (g.P.Count == 0) return null; var me = g.Make(name); own.Add(me); return Put(me, name, m, Vector3.zero, 0, 1, shadow); }
+        internal GameObject Put(Mesh me, string name, Material m, Vector3 at, float turn, float scale, bool shadow = true) { var o = new GameObject(name); o.transform.SetParent(root, false); o.transform.localPosition = at; o.transform.localRotation = Quaternion.Euler(0, turn, 0); o.transform.localScale = Vector3.one * scale; o.AddComponent<MeshFilter>().sharedMesh = me; var r = o.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadow ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; return o; }
         /// <summary>One bloodshot model on the set. Null when it has not been built.</summary>
         public GameObject Model(string name, Vector3 at, float turn = 0, float scale = 1, bool shadow = true) { var me = Models.Get(name); if (!me) return null; return Put(me, name, Surfaces.Model, at, turn, scale, shadow); }
 
@@ -52,11 +52,11 @@ namespace DBF.Game
                 _ => (new Vector4(2, 3, 2, 2), C(.17f, .24f, .08f), C(.30f, .24f, .17f), C(.17f, .24f, .08f), C(.17f, .24f, .08f), new Vector4(RoadNear, -8.7f, 0, 0)),
             };
             ground.SetVector("_KindA", kinds); ground.SetColor("_ColPlot", plot.gamma); ground.SetColor("_ColRoad", road.gamma); ground.SetColor("_ColBack", back.gamma); ground.SetColor("_ColWalk", walk.gamma); ground.SetVector("_Zones", new Vector4(-2.6f, Width + 2.6f, Kerb, 5.2f)); ground.SetVector("_Zones2", z2);
-            float back1 = HasSea ? 15.5f : 420; var g = new Geo(); void Flat(float z0, float z1, float y0, float y1, int nx) { float x0 = -260, x1 = 300; int i0 = g.P.Count; for (int i = 0; i <= nx; i++) { float x = Mathf.Lerp(x0, x1, i / (float)nx); g.V(new Vector3(x, y0, z0), Vector3.up, Color.white); g.V(new Vector3(x, y1, z1), Vector3.up, Color.white); } for (int i = 0; i < nx; i++) { int k = i0 + i * 2; g.T.Add(k); g.T.Add(k + 1); g.T.Add(k + 3); g.T.Add(k); g.T.Add(k + 3); g.T.Add(k + 2); } }
-            Flat(-60, RoadNear, .11f, .11f, 8); Flat(RoadNear, Kerb, 0, 0, 8); Flat(Kerb, 24 < back1 ? 24 : back1 - 3, 0, 0, 8); if (HasSea) Flat(back1 - 3, back1 + 6, 0, -1.5f, 8); else Flat(24, back1, 0, 0, 8); var o = Put(g, "Ground", ground, false); o.layer = 4;
+            float back1 = sea ? 15.5f : 420; var g = new Geo(); void Flat(float z0, float z1, float y0, float y1, int nx) { float x0 = -260, x1 = 300; int i0 = g.P.Count; for (int i = 0; i <= nx; i++) { float x = Mathf.Lerp(x0, x1, i / (float)nx); g.V(new Vector3(x, y0, z0), Vector3.up, Color.white); g.V(new Vector3(x, y1, z1), Vector3.up, Color.white); } for (int i = 0; i < nx; i++) { int k = i0 + i * 2; g.T.Add(k); g.T.Add(k + 1); g.T.Add(k + 3); g.T.Add(k); g.T.Add(k + 3); g.T.Add(k + 2); } }
+            Flat(-60, RoadNear, .11f, .11f, 8); Flat(RoadNear, Kerb, 0, 0, 8); Flat(Kerb, 24 < back1 ? 24 : back1 - 3, 0, 0, 8); if (sea) Flat(back1 - 3, back1 + 6, 0, -1.5f, 8); else Flat(24, back1, 0, 0, 8); var o = Put(g, "Ground", ground, false); o.layer = 4;
             // kerbs with a face to catch the light
             if (Town != 0 && Town != 3 && Town < 5) { var k = new Geo(); foreach (float z in new[] { Kerb, RoadNear }) for (int i = 0; i < 260; i++) { float x = -120 + i * .92f; if (x > -2.2f && x < Width + 2 && z > -5) continue; k.Box(new Vector3(x + .46f, -.02f + .004f * F(), z), new Vector3(.905f, z > -5 ? .115f : .135f, .17f), Color.white); } Put(k, "Kerb", ground, true); }
-            if (HasSea) { var m = Mat("DbfSea", "Sea", own); m.SetFloat("_Shore", 16); var s = new Geo(); int nx = 90, nz = 70; for (int j = 0; j <= nz; j++) for (int i = 0; i <= nx; i++) { float t = j / (float)nz, z = 15 + 780 * t * t * t + 30 * t, w = 90 + z * .85f; s.V(new Vector3(Width * .5f + (i / (float)nx * 2 - 1) * w, -.55f, z), Vector3.up, Color.white); } for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++) { int a = j * (nx + 1) + i; s.T.Add(a); s.T.Add(a + nx + 1); s.T.Add(a + nx + 2); s.T.Add(a); s.T.Add(a + nx + 2); s.T.Add(a + 1); } var so = Put(s, "Sea", m, false); so.layer = 4; }
+            if (sea) { var m = Mat("DbfSea", "Sea", own); m.SetFloat("_Shore", 16); var s = new Geo(); int nx = 90, nz = 70; for (int j = 0; j <= nz; j++) for (int i = 0; i <= nx; i++) { float t = j / (float)nz, z = 15 + 780 * t * t * t + 30 * t, w = 90 + z * .85f; s.V(new Vector3(Width * .5f + (i / (float)nx * 2 - 1) * w, -.55f, z), Vector3.up, Color.white); } for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++) { int a = j * (nx + 1) + i; s.T.Add(a); s.T.Add(a + nx + 1); s.T.Add(a + nx + 2); s.T.Add(a); s.T.Add(a + nx + 2); s.T.Add(a + 1); } var so = Put(s, "Sea", m, false); so.layer = 4; }
         }
 
         // ---------- what stands about: bloodshot street furniture

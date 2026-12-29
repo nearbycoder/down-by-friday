@@ -1,3 +1,126 @@
-/// Not surfaces but made the same way.
+/// Not surfaces, but made the same way: noise, dust, smoke, a spark, light on the bottom of a pool, rain rings, clouds, torn edges and six skies.
 namespace bloodshot.dbf_surfaces
-pub fn extra(n: str, out: str, prev: str) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } { }
+
+priv fn grid3(x: i32, y: i32, z: i32, s: u32, dx: f32, dy: f32, dz: f32) -> f32 { let h = hh(x + 4096i32, y + 4096i32, s + (z + 4096i32).to_u32() * 7919u32); (((h & 1023u32).to_f32() / 512.0 - 1.0) * dx + (((h >> 10u32) & 1023u32).to_f32() / 512.0 - 1.0) * dy + (((h >> 20u32) & 1023u32).to_f32() / 512.0 - 1.0) * dz) * 1.5 }
+/// Noise in the round, not tileable.
+pub fn p3(x: f32, y: f32, z: f32, s: u32) -> f32 {
+    let xf = fl(x); let yf = fl(y); let zf = fl(z); let a = x - xf; let b = y - yf; let c = z - zf; let i = xf.to_i32(); let j = yf.to_i32(); let k = zf.to_i32(); let q = a * a * (3.0 - 2.0 * a); let r = b * b * (3.0 - 2.0 * b); let t = c * c * (3.0 - 2.0 * c)
+    let lo = mix(mix(grid3(i, j, k, s, a, b, c), grid3(i + 1i32, j, k, s, a - 1.0, b, c), q), mix(grid3(i, j + 1i32, k, s, a, b - 1.0, c), grid3(i + 1i32, j + 1i32, k, s, a - 1.0, b - 1.0, c), q), r)
+    let hi = mix(mix(grid3(i, j, k + 1i32, s, a, b, c - 1.0), grid3(i + 1i32, j, k + 1i32, s, a - 1.0, b, c - 1.0), q), mix(grid3(i, j + 1i32, k + 1i32, s, a, b - 1.0, c - 1.0), grid3(i + 1i32, j + 1i32, k + 1i32, s, a - 1.0, b - 1.0, c - 1.0), q), r); mix(lo, hi, t)
+}
+
+/// A 4x4 book of a billow in the round. R, G, B = how it looks lit from the right, from above, from the front. A = how much it hides.
+priv fn puff(smoke: bool) -> Vec<u8> {
+    let out = Vec.filled<u8>(1024 * 1024 * 4, 0u8); let n = 144u64; let nz = 80u64; let nn = n * n
+    for f in 0..16 {
+        let t = f.to_f32() / 15.0; let d = Vec.filled<f32>(nn * nz, 0.0f32); let grow = 0.52 + 0.40 * pw(t, 0.55)
+        for z in 0..nz { for y in 0..n { for x in 0..n {
+            let px = (x.to_f32() + 0.5) / n.to_f32() * 2.0 - 1.0; let py = 1.0 - (y.to_f32() + 0.5) / n.to_f32() * 2.0; let pz = ((z.to_f32() + 0.5) / nz.to_f32() * 2.0 - 1.0) * 0.85; let far2 = px * px + py * py + pz * pz; if far2 < 0.93 { let fade = ss(0.95, 0.70, sq(far2)); px = px * 0.60 + (if smoke { 0.02 } else { 0.03 }); py = py * 0.60 + 0.03; pz = pz * 0.60;
+                let v1 = -9.0f32
+                for k in 0i32..13i32 { let a = rn(k, 1i32, 91u32) * TAU; let e = rn(k, 2i32, 91u32) * 2.0 - 1.0; let r = 0.50 * pw(rn(k, 3i32, 91u32), 0.6) * grow; let q = sq(1.0 - e * e); let cx = r * q * cs(a); let cy = r * e * 0.85 + (if smoke { 0.10 * t } else { 0.04 * t }); let cz = r * q * sn(a) * 0.8; let size = (0.24 + 0.20 * rn(k, 4i32, 91u32)) * grow; let g = size - sq((px - cx) * (px - cx) + (py - cy) * (py - cy) + (pz - cz) * (pz - cz)); v1 = if v1 < -8.0 { g } else { let h = sat(0.5 + 0.5 * (g - v1) / 0.09); mix(v1, g, h) + 0.09 * h * (1.0 - h) } }
+                if v1 > -0.22 {
+                    let k = 1.0 / grow; let drift = t * 0.9; let w1 = p3(px * 2.0 * k + 5.0, py * 2.0 * k - drift, pz * 2.0 * k + 0.4 * drift, 21u32) * 0.35
+                    let n1 = -0.55 + 2.4 * ab(p3(px * 3.4 * k + w1, py * 3.4 * k - drift, pz * 3.4 * k + 0.5 * drift, 22u32)); let n2 = -0.55 + 2.4 * ab(p3(px * 7.6 * k + w1, py * 7.6 * k - drift * 1.4, pz * 7.6 * k + 0.7 * drift, 23u32)); let n3 = -0.55 + 2.4 * ab(p3(px * 16.0 * k, py * 16.0 * k - drift * 2.0, pz * 16.0 * k + drift, 24u32)); let n4 = p3(px * 31.0 * k, py * 31.0 * k - drift * 2.0, pz * 31.0 * k, 25u32)
+                    let bill = if smoke { 0.12 * p3(px * 2.6 * k + w1, py * 2.6 * k - drift, pz * 2.6 * k, 26u32) * 2.0 + 0.07 * n2 + 0.04 * n3 + 0.02 * n4 } else { 0.10 * n1 + 0.060 * n2 + 0.032 * n3 + 0.018 * n4 }
+                    let e = v1 + bill - 0.10 - (if smoke { 0.07 } else { 0.07 }) * t + (if smoke { 0.06 } else { 0.02 }); d[z * nn + y * n + x] = ss(0.0, if smoke { 0.22 } else { 0.10 + 0.10 * t }, e) * fade * (if smoke { 1.0 - 0.72 * t } else { 1.0 - 0.60 * t })
+                }
+            }
+        } } }
+        // Light runs in from three sides; what is left of it at each point is what the points in front let through.
+        let step = 2.0 / n.to_f32(); let kk = (if smoke { 7.0 } else { 13.0 }) * step; let lx = Vec.filled<f32>(d.len(), 0.0f32); let lyy = Vec.filled<f32>(d.len(), 0.0f32); let lz = Vec.filled<f32>(d.len(), 0.0f32); let zs = 0.85 * n.to_f32() / nz.to_f32()
+        for z in 0..nz { for y in 0..n { let a = 0.0f32; for x0 in 0..n { let i = z * nn + y * n + (n - 1 - x0); a = a * 0.995 + d[i]; lx[i] = a } } }
+        for z in 0..nz { for x in 0..n { let a = 0.0f32; for y in 0..n { let i = z * nn + y * n + x; a = a * 0.995 + d[i]; lyy[i] = a } } }
+        for y in 0..n { for x in 0..n { let a = 0.0f32; for z0 in 0..nz { let i = (nz - 1 - z0) * nn + y * n + x; a = a * 0.995 + d[i] * zs; lz[i] = a } } }
+        let img = Vec.filled<(f32, f32, f32, f32)>(nn, (0.0f32, 0.0f32, 0.0f32, 0.0f32))
+        for y in 0..n { for x in 0..n {
+            let tr = 1.0f32; let r = 0.0f32; let g = 0.0f32; let b = 0.0f32
+            for z0 in 0..nz { let i = (nz - 1 - z0) * nn + y * n + x; let q = d[i]; if q > 0.002 { let al = 1.0 - ex(-q * kk * zs * 1.5); let w1 = tr * al; r += w1 * shine(lx[i] * kk); g += w1 * shine(lyy[i] * kk); b += w1 * shine(lz[i] * kk * 0.8); tr *= 1.0 - al } }
+            let a = 1.0 - tr; let e = if a > 0.0001 { 1.0 / a } else { 0.0 }; img[y * n + x] = (r * e, g * e, b * e, a)
+        } }
+        let ox = (f % 4) * 256; let oy = (f / 4) * 256
+        for y in 0..256 { for x in 0..256 {
+            let u = mx(0.0, (x.to_f32() + 0.5) / 256.0 * n.to_f32() - 0.5); let w = mx(0.0, (y.to_f32() + 0.5) / 256.0 * n.to_f32() - 0.5); let x0 = fl(u).to_u64(); let y0 = fl(w).to_u64(); let x1 = if x0 + 1 < n { x0 + 1 } else { x0 }; let y1 = if y0 + 1 < n { y0 + 1 } else { y0 }; let p = fr(u); let q = fr(w); let r = 0.0f32; let g = 0.0f32; let b = 0.0f32; let a = 0.0f32
+            for (i, k) in [(y0 * n + x0, (1.0 - p) * (1.0 - q)), (y0 * n + x1, p * (1.0 - q)), (y1 * n + x0, (1.0 - p) * q), (y1 * n + x1, p * q)] { let (cr, cg, cb, ca) = img[i]; let m = k * (ca + 0.0001); r += cr * m; g += cg * m; b += cb * m; a += ca * k }
+            let e = 1.0 / (a + 0.0001); let i = ((oy + y) * 1024 + ox + x) * 4; let thin = ss(0.0, 0.06, a); out[i] = u8of(mix(0.5, r * e, thin)); out[i + 1] = u8of(mix(0.5, g * e, thin)); out[i + 2] = u8of(mix(0.5, b * e, thin)); out[i + 3] = u8of(a)
+        } }
+    }
+    out
+}
+priv fn shine(x: f32) -> f32 { 0.72 * ex(-1.5 * x) + 0.28 * ex(-0.28 * x) }
+
+/// Any function of the tile turned into a picture, two samples each way.
+priv fn px4(n: str, u: f32, w: f32) -> (f32, f32, f32, f32) {
+    if n == "noise_rgba" { return (sat(0.5 + 0.55 * fb(u, w, 4i32, 4i32, 6u32, 11u32)), sat(1.0 - wo(u, w, 9i32, 9i32, 12u32).d), sat(0.5 + 0.55 * fb(u, w, 24i32, 24i32, 4u32, 13u32)), rn((u * 256.0).to_i32(), (w * 256.0).to_i32(), 14u32)) }
+    if n == "spark" { let x = u * 2.0 - 1.0; let y = (w * 2.0 - 1.0); let t = 0.5 + 0.5 * x; let wide = 0.012 + 0.055 * pw(t, 1.6); let end = ss(0.97, 0.80, x) * ss(-1.0, -0.2, x); let core = ex(-(y / wide) * (y / wide)) * end * pw(t, 0.8); let head = ex(-((x - 0.66) * (x - 0.66) + y * y) * 34.0); let halo = ex(-ab(y) * 9.0) * end * t * 0.30 + 0.45 * head * head; let rim = ss(1.0, 0.75, mx(ab(x), ab(y))); let a = sat(core + halo) * rim; return (1.0, sat(0.50 + 0.62 * core), sat(0.16 + 0.95 * core * core), a) }
+    if n == "clouds" {
+        let a = u + 0.010 * fb(u, w, 8i32, 4i32, 2u32, 31u32); let b = w + 0.020 * fb(u, w, 8i32, 4i32, 2u32, 32u32); let d = cloud(a, b); let s = 0.0f32; for k in 1..9 { let q = k.to_f32() * 0.006; s += cloud(a - q * 0.55, b - q * 1.5) }
+        let lit = ex(-s * 0.36) * 0.85 + 0.15 * ex(-s * 0.06); let sx = u + 0.05 * fb(u, w, 4i32, 2i32, 3u32, 33u32); let wi = rg(sx, w + 0.04 * fb(u, w, 6i32, 3i32, 4u32, 34u32), 5i32, 17i32, 4u32, 35u32) * ss(-0.15, 0.7, fb(u, w, 5i32, 3i32, 4u32, 36u32)); return (d, lit, sat(wi * 1.25 - 0.12), sat(0.5 + 0.55 * fb(u, w, 32i32, 16i32, 5u32, 37u32)))
+    }
+    (0.0, 0.0, 0.0, 1.0)
+}
+priv fn cloud(u: f32, w: f32) -> f32 { let base = fb(u, w, 6i32, 3i32, 3u32, 41u32); let b1 = 1.0 - 2.0 * ab(pn(u, w, 18i32, 9i32, 42u32)); let b2 = 1.0 - 2.0 * ab(pn(u, w, 38i32, 19i32, 43u32)); let b3 = 1.0 - 2.0 * ab(pn(u, w, 80i32, 40i32, 44u32)); let b4 = pn(u, w, 170i32, 85i32, 45u32); ss(0.02, 0.52, base * 0.95 + 0.17 * b1 + 0.10 * b2 + 0.055 * b3 + 0.03 * b4 - 0.10) }
+
+/// Height in millimetres of the two that ship as a normal map.
+priv fn relief(n: str, u: f32, w: f32) -> f32 {
+    if n == "ripple_normal" { let a = u + 0.03 * fb(u, w, 3i32, 3i32, 2u32, 51u32); let b = w + 0.03 * fb(u, w, 3i32, 3i32, 2u32, 52u32); return 2.0 * pn(a, b, 3i32, 5i32, 53u32) + 1.6 * rg(a, b, 6i32, 11i32, 2u32, 54u32) + 0.9 * rg(a, b, 14i32, 22i32, 2u32, 55u32) + 0.25 * pn(a, b, 40i32, 52i32, 56u32) }
+    // Broken masonry: planes at three sizes, stones standing out, holes where stones were, sand.
+    let g1 = fb(u, w, 16i32, 16i32, 5u32, 61u32); let g2 = fb(u, w, 120i32, 120i32, 2u32, 62u32); let a = u + 0.012 * g1; let b = w + 0.012 * fb(u, w, 16i32, 16i32, 4u32, 63u32); let h = 7.0 * fb(u, w, 3i32, 3i32, 3u32, 64u32)
+    for (p, k, s) in [(5i32, 34.0f32, 65u32), (11i32, 17.0f32, 66u32), (24i32, 7.0f32, 67u32), (50i32, 2.6f32, 68u32)] { let c = wo(a, b, p, p, s); h += k * (c.dx * (c.id - 0.5) * 2.0 + c.dy * (c.id2 - 0.5) * 2.0 + 0.22 * (fr(c.id * 9.7) - 0.5)) }
+    let st = wo(a, b, 34i32, 34i32, 69u32); if st.id < 0.28 { let r = st.d / (0.20 + 0.20 * st.id2); let m = 1.0 - ss(0.85, 1.0, r); let bump = sq(1.0 - sat(r * r)) * 6.0; h += (if st.id < 0.17 { bump } else { -bump * 0.9 }) * m }
+    h + 1.6 * g1 + 0.8 * g2
+}
+priv fn relief_png(n: str, px: u64, size: f32, gain: f32, lo: f32, hi: f32) -> Vec<u8> {
+    let b = px * 2; let h: Vec<f32> = []; for y in 0..b { for x in 0..b { h.push(relief(n, (x.to_f32() + 0.5) / b.to_f32(), (y.to_f32() + 0.5) / b.to_f32())) } }; let k = gain * b.to_f32() / (2000.0 * size); let o: Vec<u8> = []
+    for y in 0..px { for x in 0..px { let nn = v(0.0, 0.0, 0.0); let s = 0.0f32; for j in 0..2 { for i in 0..2 { let p = x * 2 + i; let q = y * 2 + j; s += h[q * b + p]; let dx = (h[q * b + (p + 1) % b] - h[q * b + (p + b - 1) % b]) * k; let dy = (h[((q + 1) % b) * b + p] - h[((q + b - 1) % b) * b + p]) * k; nn = nn.add(norm(v(-dx, dy, 1.0))) } }; nn = norm(nn); for c in [nn.x, nn.y, nn.z] { o.push(u8of(c * 0.5 + 0.5)) }; o.push(u8of((s * 0.25 - lo) / (hi - lo))) } }
+    o
+}
+
+/// Light through moving water, by dropping a photon through every point of the surface and seeing where it lands. Two moments, in R and G.
+priv fn caustics() -> Vec<u8> {
+    let n = 512u64; let o: Vec<u8> = []; let two: Vec<Vec<f32>> = []
+    for f in 0..2 {
+        let a = Vec.filled<f32>(n * n, 0.0f32); let m = 1536u64; let ph = f.to_f32() * 1.7
+        for y in 0..m { for x in 0..m { let u = (x.to_f32() + 0.5) / m.to_f32(); let w = (y.to_f32() + 0.5) / m.to_f32(); let gx = 0.0f32; let gy = 0.0f32
+            for k in 0i32..30i32 { let kx = fl(rn(k, 1i32, 95u32) * 21.0) - 10.0; let ky = fl(rn(k, 2i32, 95u32) * 21.0) - 10.0; let l = mx(1.0, hy(kx, ky)); let c = cs(TAU * (kx * u + ky * w + rn(k, 3i32, 95u32)) + ph * sq(l)) / l; gx += kx / l * c * l * 0.5; gy += ky / l * c * l * 0.5 }
+            let tx = fr(u + gx * 0.0052 + 1.0) * n.to_f32(); let ty = fr(w + gy * 0.0052 + 1.0) * n.to_f32(); let ix = fl(tx - 0.5); let iy = fl(ty - 0.5); let p = tx - 0.5 - ix; let q = ty - 0.5 - iy; let x0 = (ix.to_i32() + 512i32).to_u64() % n; let y0 = (iy.to_i32() + 512i32).to_u64() % n; let x1 = (x0 + 1) % n; let y1 = (y0 + 1) % n
+            a[y0 * n + x0] += (1.0 - p) * (1.0 - q); a[y0 * n + x1] += p * (1.0 - q); a[y1 * n + x0] += (1.0 - p) * q; a[y1 * n + x1] += p * q } }
+        two.push(move a)
+    }
+    let e = (n * n).to_f32() / (1536.0 * 1536.0); for i in 0..n * n { for f in 0..2 { let q = two[f][i] * e; o.push(u8of(1.0 - ex(-0.42 * pw(q, 1.25)))) }; o.push(u8of(1.0 - ex(-0.21 * (two[0][i] + two[1][i]) * e))) }
+    o
+}
+
+priv fn deck(u: f32, w: f32, cover: f32, s: u32) -> f32 { let base = fb(u, w, 6i32, 6i32, 3u32, s + 41u32); let b1 = 1.0 - 2.0 * ab(pn(u, w, 17i32, 17i32, s + 42u32)); let b2 = 1.0 - 2.0 * ab(pn(u, w, 37i32, 37i32, s + 43u32)); let b3 = 1.0 - 2.0 * ab(pn(u, w, 79i32, 79i32, s + 44u32)); ss(0.0, 0.50, base * 0.95 + 0.15 * b1 + 0.09 * b2 + 0.05 * b3 + (cover - 0.62) * 0.95) }
+/// The colour script, one sky a chapter: how high the sun is, how thick the air, what clouds, and the three colours it must end up as.
+priv fn sky(k: u64) -> Vec<u8> {
+    let w = 1024u64; let h = 512u64; let c = bloodshot.CloudLayerOptions {}; let o = bloodshot.PhysicalSkyOptions.golden_hour(); let zen = v(0.0, 0.0, 0.0); let mid = zen; let hor = zen; let gnd = zen; let sunc = v(1.0, 0.85, 0.6); let glow = 1.0f32; let az = -52.0f32; let el = 12.0f32
+    if k == 0 { c.coverage = 0.46; c.cirrus = 0.35; c.seed = 4u32; zen = hx(0x5F97C4u32); mid = hx(0xA9CBD8u32); hor = hx(0xFBE3B4u32); gnd = hx(0x6F6B42u32); el = 16.0 }
+    if k == 1 { c.coverage = 0.66; c.cirrus = 0.2; c.density = 1.3; c.seed = 11u32; zen = hx(0x4F6982u32); mid = hx(0x8199A9u32); hor = hx(0xE6CDAEu32); gnd = hx(0x3F4146u32); el = 9.0; sunc = v(1.0, 0.76, 0.52); glow = 0.75 }
+    if k == 2 { c.coverage = 0.40; c.cirrus = 0.5; c.seed = 7u32; zen = hx(0x4FA9BDu32); mid = hx(0xA6DAD9u32); hor = hx(0xFCEBD2u32); gnd = hx(0x8FA39Cu32); el = 24.0; sunc = v(1.0, 0.90, 0.76); glow = 0.8 }
+    if k == 3 { c.coverage = 0.52; c.cirrus = 0.3; c.density = 1.1; c.seed = 19u32; zen = hx(0x5A5E70u32); mid = hx(0xB88A6Bu32); hor = hx(0xF7A65Au32); gnd = hx(0x3A2E28u32); el = 5.0; sunc = v(1.0, 0.60, 0.28); glow = 1.3 }
+    if k == 4 { c.coverage = 0.86; c.cirrus = 0.2; c.density = 1.7; c.seed = 23u32; zen = hx(0x2A2A48u32); mid = hx(0x56507Au32); hor = hx(0xC79A86u32); gnd = hx(0x25242Eu32); el = 4.0; sunc = v(1.0, 0.62, 0.45); glow = 0.7 }
+    if k == 5 { c.coverage = 0.34; c.cirrus = 0.55; c.seed = 31u32; zen = hx(0x1C4A66u32); mid = hx(0x4F9096u32); hor = hx(0xF9C98Au32); gnd = hx(0x24343Bu32); el = 2.5; sunc = v(1.0, 0.72, 0.42); glow = 1.1 }
+    o.sun_elevation_deg = el; o.sun_azimuth_deg = az; o.turbidity = 3.0; o.exposure = 1.0; let bare = bloodshot.bake_physical_sky(w.to_u32(), h.to_u32(), o); let lum = 0.0f32; for y in h / 8..h * 2 / 5 { for x in 0..w { lum += bare.g[y * w + x] } }; lum = lum / ((h * 2 / 5 - h / 8) * w).to_f32()
+    let r = 0.0174532925f32; let sun = v(sn(az * r) * cs(el * r), sn(el * r), cs(az * r) * cs(el * r)); let out: Vec<u8> = []; 
+    for y in 0..h { for x in 0..w {
+        let u = (x.to_f32() + 0.5) / w.to_f32(); let th = (y.to_f32() + 0.5) / h.to_f32() * 3.14159265; let a = (0.5 - u) * TAU; let dir = v(sn(a) * sn(th), cs(th), cs(a) * sn(th)); let i = y * w + x; let e = dir.y
+        let q = if e > 0.0 { mc(mc(hor, mid, ss(0.0, 0.34, pw(e, 0.8))), zen, ss(0.22, 0.95, e)) } else { mc(mc(hor, gnd, 0.55), gnd.mul(0.75), ss(0.0, -0.30, e)) }; let toward = sat(dot(dir, sun)); let near = ex(-(1.0 - toward) * 26.0); let wide = ex(-(1.0 - toward) * 3.2); let side = 0.5 + 0.5 * dot(norm(v(dir.x, 0.0, dir.z)), norm(v(sun.x, 0.0, sun.z)))
+        if e > 0.0 { let g = sat(pw(bare.g[i] / mx(0.0001, lum), 0.35)); q = q.mul(mix(1.0, 0.72 + 0.34 * g, 0.7)) }; q = q.mul(mix(0.88, 1.04, side)); if e > -0.02 { q = q.add(mulc(sunc, gray(0.24 * wide * glow * ss(0.75, 0.0, e) + 0.30 * near * glow))) }
+        // Clouds lie on a flat ceiling, lit from the sun's side and dark underneath where they are thick; streaks of ice much higher.
+        if e > 0.012 { let k = 0.085 / (e + 0.055); let pu = dir.x * k + c.wind_x; let pw1 = dir.z * k + c.wind_z; let far = ss(0.012, 0.075, e); let d = deck(pu, pw1, c.coverage, c.seed); let s1 = 0.0f32; for m in 1..6 { let q = m.to_f32() * 0.0075; s1 += deck(pu + sun.x * q, pw1 + sun.z * q, c.coverage, c.seed) }
+            let thick = sat(d * c.density); let shine1 = ex(-s1 * 0.42 * c.density); let silver = ex(-(1.0 - toward) * 7.0) * (1.0 - thick); let shade = mc(mc(zen, mid, 0.45).mul(0.80), hor, 0.20 + 0.25 * ss(0.4, 0.0, e)); let lit = mc(v(1.0, 0.985, 0.96), sunc, 0.28 + 0.40 * wide).mul(0.82 + 0.26 * side); let cc = mc(shade, lit, sat(0.10 + 0.95 * shine1 * (1.0 - 0.45 * thick) + 0.5 * silver)); let cirr = c.cirrus * 0.75 * ss(0.35, 0.85, rg(pu * 0.5 + 0.10 * fb(pu * 0.5, pw1 * 0.5, 3i32, 3i32, 3u32, c.seed + 7u32), pw1 * 0.5, 4i32, 15i32, 4u32, c.seed + 8u32)) * ss(-0.2, 0.6, fb(pu * 0.5, pw1 * 0.5, 5i32, 5i32, 4u32, c.seed + 9u32)); q = mc(q, mc(lit, hor, 0.25), cirr * far); q = mc(q, cc, ss(0.0, 0.55, d) * 0.96 * far) }
+        let dith = (rn(x.to_i32(), y.to_i32(), 5u32) - 0.5) / 255.0; for t in [q.x, q.y, q.z] { let m = if t > 0.8 { 0.8 + 0.2 * (1.0 - ex(-(t - 0.8) * 5.0)) } else { t }; out.push(u8of(m + dith)) }
+    } }
+    out
+}
+
+pub fn extra(n: str, out: str, prev: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let path = "${out}/${n}.png"
+    if n == "dust_puff" { save(path, 1024, 1024, 4, puff(false)) } else if n == "smoke_puff" { save(path, 1024, 1024, 4, puff(true)) } else if n == "caustics" { save(path, 512, 512, 3, caustics()) }
+    else if n == "ripple_normal" { save(path, 256, 256, 4, relief_png(n, 256, 1.0, 3.0, -3.0, 5.0)) } else if n == "broken_edge" { save(path, 512, 512, 4, relief_png(n, 512, 1.0, 0.8, -45.0, 45.0)) }
+    else if n == "sky_0" { save(path, 1024, 512, 3, sky(0)) } else if n == "sky_1" { save(path, 1024, 512, 3, sky(1)) } else if n == "sky_2" { save(path, 1024, 512, 3, sky(2)) } else if n == "sky_3" { save(path, 1024, 512, 3, sky(3)) } else if n == "sky_4" { save(path, 1024, 512, 3, sky(4)) } else if n == "sky_5" { save(path, 1024, 512, 3, sky(5)) }
+    else { let w = if n == "clouds" { 1024u64 } else if n == "spark" { 128u64 } else { 256u64 }; let h = if n == "clouds" { 512u64 } else { w }; let b: Vec<u8> = []; let one = n == "noise_rgba"; let s = if one { 1u64 } else { 2u64 }; let e = 1.0 / (s * s).to_f32()
+        for y in 0u64..h { for x in 0u64..w { let r = 0.0f32; let g = 0.0f32; let bb = 0.0f32; let a = 0.0f32; for j in 0u64..s { for i in 0u64..s { let (p, q, t, z) = px4(n, ((x * s + i).to_f32() + 0.5) / (w * s).to_f32(), ((y * s + j).to_f32() + 0.5) / (h * s).to_f32()); r += p * e; g += q * e; bb += t * e; a += z * e } }; for c in [r, g, bb, a] { b.push(u8of(c)) } } }
+        save(path, w, h, 4, b) }
+    std.sys.Stdio.eprintln("$n")
+}

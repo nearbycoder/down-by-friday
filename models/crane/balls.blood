@@ -1,0 +1,98 @@
+/// Everything that can hang from the chain. Each fits a ball of radius 1 about the origin, with its ring on top at y = 1.05 to 1.2.
+namespace bloodshot.dbf
+
+/// The ring the last link goes through: a forged eye on a square boss.
+priv fn eye(mut m: bloodshot.Mesh3D, y: f32) { turned(mut m, [p(0.0, y - 0.10), p(0.21, y - 0.10), p(0.21, y - 0.02), p(0.17, y + 0.02), p(0.10, y + 0.035), p(0.0, y + 0.04)], 20u32, v(0.0, 0.0, 0.0)); hoop(mut m, v(0.0, y + 0.115, 0.0), Z(), 0.095, 0.036, 22u64, 9u64); for i in 0..6 { let a = i.to_f32() * PI / 3.0; bolt(mut m, v(0.155 * cs(a), y - 0.005, 0.155 * sn(a)), Y(), 0.024) } }
+/// Turns a flat drawing round the ball: x and y are distances over the surface from the middle of the front, z stands off it. `lon` turns it round the Y axis.
+pub fn wrap(m: bloodshot.Mesh3D, lon: f32, r: f32) -> bloodshot.Mesh3D { let o = dice(m, 0.10); for i in 0..o.positions.len() { let q = o.positions[i]; let n = o.normals[i]; let a = q.x / r + lon; let b = q.y / r; let e = v(sn(a) * cs(b), sn(b), cs(a) * cs(b)); let ex = v(cs(a), 0.0, -sn(a)); let ey = e.cross(ex); o.positions[i] = e.mul(r + q.z); o.normals[i] = ex.mul(n.x).add(ey.mul(n.y)).add(e.mul(n.z)).unit() }; o }
+
+@derive(Copy)
+pub struct Forged { priv z: f32 = 0.0 }
+priv fn dent(i: u64) -> (bloodshot.V3, f32) { let a = rnd(i * 7 + 3) * 6.283; let y = rnd(i * 7 + 4) * 1.7 - 0.95; let r = sq(mx(0.0, 1.0 - y * y)); (v(r * cs(a), y, r * sn(a)), 0.16 + 0.26 * rnd(i * 7 + 5)) }
+impl bloodshot.SdfField for Forged { fn dist(f: Forged, q: bloodshot.V3) -> f32 {
+    let l = q.length(); let u = q.mul(1.0 / mx(0.01, l)); let d = l - 0.985 - 0.007 * fuzz(u, 5.0) - 0.0035 * fuzz(u, 17.0)
+    if ab(d) > 0.12 { return d }
+    // the parting line of the mould, ground off in places
+    d = d - 0.012 * ramp(0.03, 0.008, ab(q.z + 0.012 * sn(q.x * 9.0))) * ramp(-0.4, 0.3, fuzz(u, 4.0))
+    for i in 0..26 { let (c, r) = dent(i); let e = q.sub(c.mul(1.0 + r * 0.80)).length() - r; d = cut(d, -e, 0.02) }
+    // long gouges from brick and girder
+    for i in 0..9 { let (c, r) = dent(i + 60); let t = c.cross(v(rnd(i + 5) - 0.5, rnd(i + 15) - 0.5, rnd(i + 25) - 0.5)).unit(); let a = c.add(t.mul(0.30)).unit(); let b = c.sub(t.mul(0.30)).unit(); d = cut(d, -cap(q, a.mul(1.012), b.mul(1.012), 0.018, 0.034), 0.008) }
+    d
+} }
+priv fn scarred(q: bloodshot.V3, n: bloodshot.V3) -> u32 {
+    let l = q.length(); let u = q.unit(); let deep = ramp(0.985, 0.955, l); let proud = ramp(0.985, 0.996, l); let g = fuzz(u, 6.0) * 0.5 + 0.5; let h = fuzz(v(u.y, u.z + 0.4, u.x), 23.0) * 0.5 + 0.5; let slant = 1.0 - n.dot(u)
+    let run = ramp(0.3, 0.9, fuzz(v(u.x * 9.0, u.y * 0.8, u.z * 9.0), 1.0)) * ramp(0.8, 0.2, ab(u.y))
+    over(ink(0xB9B4AAu32, proud * ramp(0.35, 0.75, h) * 0.65 + ramp(0.05, 0.25, slant) * (1.0 - deep) * 0.5), over(ink(0x9A4E22u32, deep * (0.35 + 0.55 * h) + run * 0.34 + 0.10 * g), ink(0x2A211Bu32, 0.30 * g)))
+}
+pub fn ball_iron() -> Model {
+    let m = Model { name: "ball_iron" }; let b = carve(Forged {}, v(-1.1, -1.1, -1.1), v(1.1, 1.1, 1.1), 0.034, 9000); m.dyed("root", "iron_cast#D9D4CC", move b, |q, n| scarred(q, n))
+    // cast maker's marks, front and back
+    for k in 0..2 { let lon = PI * k.to_f32(); let t = mesh(); put(mut t, text("H & D", 0.23, 0.05, 0.0), at(0.0, 0.06, 0.0)); put(mut t, text("2 TONS", 0.13, 0.05, 0.0), at(0.0, -0.20, 0.0)); put(mut t, text("1951", 0.10, 0.05, 0.0), at(0.0, -0.40, 0.0)); m.dyed("root", "iron_cast#E4DED4", wrap(t, lon, 0.985), |q, n| over(ink(0xC9C4BAu32, ramp(1.0, 1.01, q.length()) * 0.55), ink(0x7E4422u32, 0.35 * (0.5 + 0.5 * fuzz(q, 12.0))))) ; let fr: Vec<bloodshot.Point2> = []; for i in 0..28 { let a = i.to_f32() / 28.0 * 2.0 * PI; fr.push(pt(0.60 * cs(a), -0.06 + 0.46 * sn(a))) }; let rg = mesh(); for i in 0..28 { let a = fr[i]; let b = fr[(i + 1) % 28]; strut(mut rg, v(a.x, a.y, 0.004), v(b.x, b.y, 0.004), 0.030, 0.034) }; m.dyed("root", "iron_cast#E4DED4", wrap(rg, lon, 0.985), |q, n| ink(0x8E5228u32, 0.3 * (0.5 + 0.5 * fuzz(q, 12.0)))) }
+    let e = mesh(); eye(mut e, 1.0); m.metal("steel_bare#A9A8A6", move e, 1.0); m
+}
+/// Forged studs on two bolted bands: goes on over the iron ball.
+pub fn ball_spikes() -> Model {
+    let m = Model { name: "ball_spikes" }; let s = mesh(); let b = mesh(); let bo = mesh()
+    for (y, n, o) in [(0.42f32, 9u64, 0.0f32), (-0.42, 9, 0.35)] { let r = sq(1.0 - y * y); let k = y * 0.0; put(mut b, lathe([p(r * 0.985 + 0.055 * y * 0.0, y - 0.115 - k), p(sq(1.0 - (y - 0.115) * (y - 0.115)) + 0.045, y - 0.115), p(sq(1.0 - y * y) + 0.052, y), p(sq(1.0 - (y + 0.115) * (y + 0.115)) + 0.045, y + 0.115), p(r * 0.985, y + 0.115)], 48u32), here())
+        for i in 0..n { let a = (i.to_f32() + o) / n.to_f32() * 2.0 * PI; let d = v(cs(a) * r, y, sn(a) * r); let c = d.mul(1.03); s.push_tube(c, d.mul(1.34), bloodshot.TubeOptions { r0: 0.105, r1: 0.018, segments: 8, cap: true }); s.push_tube(d.mul(1.0), d.mul(1.075), bloodshot.TubeOptions { r0: 0.145, r1: 0.12, segments: 8, cap: true }); let a2 = a + PI / n.to_f32(); bolt(mut bo, v(cs(a2) * r, y, sn(a2) * r).mul(1.045), v(cs(a2) * r, y, sn(a2) * r), 0.030) } }
+    for i in 0..6 { let a = i.to_f32() / 6.0 * 2.0 * PI + 0.35; let q: Vec<bloodshot.V3> = []; for j in 0..7 { let t = -0.34 + 0.68 * j.to_f32() / 6.0; q.push(v(cs(a) * cs(t), sn(t), sn(a) * cs(t)).mul(1.012)) }; for j in 0..6 { let mid = q[j]; strut(mut b, mid, q[j + 1], 0.09, 0.05) } }
+    m.dyed("root", "steel_paint#3A3C40", move b, |q, n| old(q, n, -3.0, 1.3)); m.dyed("root", "steel_bare#BDBBB6", move s, |q, n| over(ink(0xE8E6E0u32, ramp(1.22, 1.33, q.length()) * 0.7), ink(0x5A3220u32, ramp(1.22, 1.05, q.length()) * 0.7))); m.metal(STEEL, move bo, 0.8); m
+}
+/// The chapel bell: bronze, two rows of lettering, green where the rain sat.
+pub fn ball_bell() -> Model {
+    let m = Model { name: "ball_bell" }; let o = [p(0.0, 0.80), p(0.30, 0.80), p(0.42, 0.775), p(0.50, 0.70), p(0.535, 0.58), p(0.548, 0.55), p(0.560, 0.53), p(0.548, 0.51), p(0.552, 0.36), p(0.575, 0.34), p(0.578, 0.32), p(0.560, 0.30), p(0.580, 0.08), p(0.630, -0.18), p(0.715, -0.42), p(0.745, -0.47), p(0.748, -0.50), p(0.745, -0.52), p(0.80, -0.62), p(0.822, -0.64), p(0.822, -0.665), p(0.905, -0.80), p(0.945, -0.865), p(0.935, -0.90), p(0.895, -0.905), p(0.80, -0.80), p(0.68, -0.52), p(0.55, -0.10), p(0.49, 0.30), p(0.44, 0.62), p(0.0, 0.70)]
+    let b = dice(lathe(o, 56u32), 0.14)
+    m.dyed("root", "brass#D79A5C", move b, |q, n| patina(q, n)); let t = mesh(); for (s, y, r, h, k) in [("VIVOS VOCO", 0.385f32, 0.556f32, 0.105f32, 0.0f32), ("SALTBY CHAPEL 1884", -0.10, 0.622, 0.085, 0.24)] { for side in [0.0f32, PI] { let w = dice(text(s, h, 0.022, 0.0), 0.08); for i in 0..w.positions.len() { let q = w.positions[i]; let n = w.normals[i]; let a = q.x / r + side; let rr = r + q.z - k * (q.y); w.positions[i] = v(rr * sn(a), q.y + y, rr * cs(a)); w.normals[i] = v(n.x * cs(a) + n.z * sn(a), n.y, n.z * cs(a) - n.x * sn(a)) }; put(mut t, w, here()) } }; m.dyed("root", "brass#F0BE78", move t, |q, n| ink(0x5E9A84u32, 0.15))
+    // canons and headstock
+    let c = mesh(); for i in 0..4 { let a = i.to_f32() * PI * 0.5 + 0.785; pipe(mut c, [v(0.26 * cs(a), 0.78, 0.26 * sn(a)), v(0.25 * cs(a), 0.90, 0.25 * sn(a)), v(0.12 * cs(a), 0.97, 0.12 * sn(a)), v(0.04 * cs(a), 0.92, 0.04 * sn(a))], 0.045, 0.035, 8u64, 14u64) }; turned(mut c, [p(0.0, 0.78), p(0.10, 0.80), p(0.09, 0.95), p(0.13, 1.00), p(0.0, 1.02)], 14u32, v(0.0, 0.0, 0.0)); m.dyed("root", "brass#C98E54", move c, |q, n| patina(q, n)); let e = mesh(); hoop(mut e, v(0.0, 1.10, 0.0), Z(), 0.095, 0.036, 22u64, 9u64); let cl = mesh(); tube(mut cl, v(0.0, 0.66, 0.0), v(0.03, -0.72, 0.0), 0.035, 10u64); turned(mut cl, [p(0.0, -0.98), p(0.06, -0.96), p(0.10, -0.90), p(0.155, -0.80), p(0.13, -0.69), p(0.05, -0.62), p(0.0, -0.60)], 18u32, v(0.03, 0.0, 0.0)); put(mut e, cl, here()); m.metal("steel_bare#8E8C88", move e, 1.1); m
+}
+priv fn patina(q: bloodshot.V3, n: bloodshot.V3) -> u32 { let g = fuzz(q, 5.0) * 0.5 + 0.5; let run = ramp(0.2, 0.9, fuzz(v(q.x * 9.0, q.y * 0.7, q.z * 9.0), 1.0)); over(ink(0x6FA890u32, mn(0.85, run * 0.42 * ramp(0.7, -0.2, q.y) + ramp(0.55, 0.95, g) * 0.35 + mx(0.0, n.y) * 0.25)), ink(0x3A2412u32, 0.35 * ramp(0.4, 0.9, fuzz(v(q.y, q.x, q.z), 11.0) * 0.5 + 0.5) + (if n.y < -0.3 { 0.35 } else { 0.0 }))) }
+/// The furnace ball: riveted plates with fire showing in every gap, a grate at the front, a stub of chimney.
+pub fn ball_furnace() -> Model {
+    let m = Model { name: "ball_furnace" }; let sh = mesh(); let riv = mesh(); let hot = mesh(); let bars = mesh()
+    let bands: [(f32, f32, u64); 5] = [(-1.30, -0.86, 5), (-0.80, -0.30, 8), (-0.24, 0.24, 9), (0.30, 0.80, 8), (0.86, 1.32, 5)]
+    for j in 0..5 { let (b0, b1, n) = bands[j]; for i in 0..n { let w = 2.0 * PI / n.to_f32(); let off = if j == 2 { -w * 0.5 } else { j.to_f32() * 0.37 }; let a0 = off + w * i.to_f32() + 0.045 / cs((b0 + b1) * 0.5); let a1 = off + w * (i + 1).to_f32() - 0.045 / cs((b0 + b1) * 0.5); if j == 2 && i == 0 { continue }
+        let nu = 5u64; let nv = 4u64
+        let shell_ = plate_on(a0, a1, b0, b1, nu, nv, 0.93, 0.995, 0.03 * rnd(j * 11 + i)); put(mut sh, shell_, here())
+        for (s, t) in [(0.12f32, 0.14f32), (0.5, 0.14), (0.88, 0.14), (0.12, 0.86), (0.5, 0.86), (0.88, 0.86)] { let a = a0 + (a1 - a0) * s; let b = b0 + (b1 - b0) * t; let d = v(sn(a) * cs(b), sn(b), cs(a) * cs(b)); dot_(mut riv, d.mul(0.997 + 0.03 * rnd(j * 11 + i)), d, 0.030) } } }
+    put(mut hot, bloodshot.Mesh3D.icosphere(0.905, 3u32), here()); m.dyed("root", "enamel#FF5A12+3.2", move hot, |q, n| ink(0x7A1404u32, 0.7 * ramp(0.3, 0.9, fuzz(q, 5.0) * 0.5 + 0.5)))
+    // grate: a round frame with bars, a latch and a peephole flap
+    let fr = lathe([p(0.265, 0.90), p(0.355, 0.90), p(0.365, 0.94), p(0.345, 1.015), p(0.30, 1.025), p(0.265, 1.0)], 28u32); put(mut bars, fr, turn(X(), 90.0, v(0.0, 0.0, 0.0))); for i in 0..5 { let x = -0.19 + 0.095 * i.to_f32(); let h = sq(0.29 * 0.29 - x * x); tube(mut bars, v(x, -h, 0.985), v(x, h, 0.985), 0.019, 7u64) }; bx(mut bars, -0.44, 0.06, 0.93, -0.33, 0.14, 1.0, 0.01); bx(mut bars, -0.44, -0.14, 0.93, -0.33, -0.06, 1.0, 0.01); bx(mut bars, 0.33, -0.03, 0.96, 0.50, 0.03, 1.02, 0.01); tube(mut bars, v(0.47, 0.0, 1.0), v(0.47, -0.14, 1.03), 0.018, 7u64)
+    // straps that carry it
+    for i in 0..4 { let a = i.to_f32() * PI * 0.5 + 0.785; for j in 0..14 { let t0 = -1.45 + 2.9 * j.to_f32() / 14.0; let t1 = t0 + 2.9 / 14.0; let a0 = v(cs(a) * cs(t0), sn(t0), sn(a) * cs(t0)).mul(1.03); let a1 = v(cs(a) * cs(t1), sn(t1), sn(a) * cs(t1)).mul(1.03); strut(mut bars, a0, a1, 0.085, 0.032) } }; eye(mut bars, 1.03)
+    let ch = mesh(); tube(mut ch, v(0.38, 0.80, -0.38), v(0.46, 1.10, -0.46), 0.085, 14u64); turned(mut ch, [p(0.0, 0.0), p(0.12, 0.0), p(0.12, 0.03), p(0.0, 0.05)], 14u32, v(0.46, 1.15, -0.46)); put(mut bars, ch, here())
+    m.dyed("root", "steel_rust#A89890", move sh, |q, n| over(ink(0xFF6A1Eu32, ramp(0.972, 0.94, q.length()) * 0.75), over(ink(0x1A1512u32, 0.45 + 0.35 * fuzz(q, 6.0)), rusty(q, n, 1.0)))); m.metal("steel_bare#8A8580", move riv, 1.0); m.dyed("root", "iron_cast#C9C4BC", move bars, |q, n| over(ink(0xFF7A2Au32, 0.35 * ramp(0.35, 0.1, v(q.x, q.y, 0.0).length()) * ramp(0.5, 0.9, q.z)), greasy(q, n, 1.0))); m
+}
+/// A curved plate with thickness, lon a0..a1, lat b0..b1.
+priv fn plate_on(a0: f32, a1: f32, b0: f32, b1: f32, nu: u64, nv: u64, r0: f32, r1: f32, lift: f32) -> bloodshot.Mesh3D {
+    let m = mesh(); let e = 0.018f32
+    for i in 0..nu { for j in 0..nv { let c: Vec<bloodshot.V3> = []; for (s, t) in [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)] { let a = a0 + (a1 - a0) * s.to_f32() / nu.to_f32(); let b = b0 + (b1 - b0) * t.to_f32() / nv.to_f32(); c.push(v(sn(a) * cs(b), sn(b), cs(a) * cs(b))) }
+        let r = r1 + lift; smooth3(mut m, c[0].mul(r), c[1].mul(r), c[2].mul(r), c[0], c[1], c[2]); smooth3(mut m, c[0].mul(r), c[2].mul(r), c[3].mul(r), c[0], c[2], c[3])
+        if j == 0 { rim(mut m, c[0], c[1], r0, r) }; if i + 1 == nu { rim(mut m, c[1], c[2], r0, r) }; if j + 1 == nv { rim(mut m, c[2], c[3], r0, r) }; if i == 0 { rim(mut m, c[3], c[0], r0, r) } } }
+    let _ = e; m
+}
+priv fn rim(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32) { quad(mut m, a.mul(r0), b.mul(r0), b.mul(r1), a.mul(r1)) }
+/// The magnet: a fat electromagnet, copper round its waist, stripes round its skirt.
+pub fn ball_magnet() -> Model {
+    let m = Model { name: "ball_magnet" }; let top = lathe([p(0.0, 0.93), p(0.24, 0.93), p(0.30, 0.90), p(0.62, 0.72), p(0.84, 0.50), p(0.90, 0.40), p(0.90, 0.32), p(0.70, 0.31), p(0.0, 0.31)], 48u32); m.dyed("root", YEL, dice(top, 0.16), |q, n| old(q, n, -0.6, 1.0))
+    let sk = lathe([p(0.0, -0.22), p(0.90, -0.22), p(0.965, -0.27), p(0.985, -0.36), p(0.985, -0.66), p(0.955, -0.74), p(0.90, -0.78), p(0.0, -0.78)], 72u32); m.dyed("root", "steel_paint#DDA01C", dice(sk, 0.09), |q, n| over(old(q, n, -1.6, 0.9), if ab(q.y + 0.51) < 0.17 && v(q.x, 0.0, q.z).length() > 0.93 && sn((std.f32.atan2(q.z, q.x) * 12.0) + (q.y + 0.5) * 9.0) > 0.0 { ink(0x1B1C1Eu32, 0.96) } else { 0u32 }))
+    let cu = mesh(); for i in 0..8 { hoop(mut cu, v(0.0, -0.19 + 0.068 * i.to_f32(), 0.0), Y(), 0.80, 0.036, 44u64, 7u64) }; m.dyed("root", "brass#E08A5A", move cu, |q, n| ink(0x4A1E10u32, 0.30 * ramp(-0.1, 0.9, fuzz(q, 14.0)) + (if ab(n.y) > 0.7 { 0.35 } else { 0.0 })))
+    let po = mesh(); turned(mut po, [p(0.0, -0.80), p(0.30, -0.80), p(0.34, -0.835), p(0.34, -0.775), p(0.60, -0.775), p(0.60, -0.835), p(0.88, -0.835), p(0.90, -0.775), p(0.0, -0.77)], 40u32, v(0.0, 0.0, 0.0)); m.metal(STEEL, move po, 0.9)
+    let k = mesh(); for i in 0..6 { let a = i.to_f32() * PI / 3.0 + 0.26; let c = v(cs(a), 0.0, sn(a)); tube(mut k, c.mul(0.885).add(v(0.0, -0.24, 0.0)), c.mul(0.885).add(v(0.0, 0.33, 0.0)), 0.035, 9u64); bolt(mut k, c.mul(0.84).add(v(0.0, 0.49, 0.0)), v(cs(a) * 0.7, 0.75, sn(a) * 0.7).unit(), 0.05) }; m.metal(STEEL, move k, 0.8); let e = mesh(); eye(mut e, 1.0); m.metal("steel_bare#A9A8A6", move e, 1.0)
+    let j = mesh(); bx(mut j, -0.16, 0.58, 0.52, 0.16, 0.80, 0.76, 0.02); m.paint(BLACK, move j, -1.0, 0.8); let gl = mesh(); wheelz(mut gl, [p(0.0, 0.0), p(0.035, 0.0), p(0.03, 0.02), p(0.0, 0.028)], 12u32, v(-0.07, 0.70, 0.758)); m.add("root", "enamel#6BE8FF+4", move gl); let lt = mesh(); bx(mut lt, 0.0, 0.64, 0.758, 0.12, 0.75, 0.765, 0.003); m.add("root", "enamel#EFE4C6", move lt)
+    let cb = mesh(); pipe(mut cb, [v(0.10, 0.80, 0.60), v(0.16, 0.98, 0.50), v(0.12, 1.12, 0.22), v(0.06, 1.24, 0.05)], 0.028, 0.026, 8u64, 24u64); m.add("root", RUB, move cb)
+    let w = mesh(); let tt = text("DANGER", 0.135, 0.012, 0.0); put(mut w, tt, turn(X(), -58.0, v(0.0, 0.585, 0.735))); m.add("root", "steel_paint#B4352A", move w); m
+}
+/// The wrecking piano: an upright, lid up, slung in two loops of chain.
+pub fn ball_piano() -> Model {
+    let m = Model { name: "ball_piano" }; let c = mesh(); let iv = mesh(); let bk = mesh(); let br = mesh(); let y0 = -0.70f32
+    let k = mesh(); bx(mut k, -0.76, y0 + 0.06, -0.33, -0.69, y0 + 1.24, 0.14, 0.012); bx(mut k, 0.69, y0 + 0.06, -0.33, 0.76, y0 + 1.24, 0.14, 0.012); bx(mut k, -0.72, y0 + 0.08, -0.31, 0.72, y0 + 1.22, -0.27, 0.0); bx(mut k, -0.79, y0 + 1.23, -0.35, 0.79, y0 + 1.275, 0.17, 0.014)
+    bx(mut k, -0.69, y0 + 0.10, 0.03, 0.69, y0 + 0.62, 0.06, 0.0); bx(mut k, -0.69, y0 + 0.76, 0.06, 0.69, y0 + 1.22, 0.09, 0.0); bx(mut k, -0.76, y0 + 0.02, -0.33, 0.76, y0 + 0.11, 0.18, 0.012); bx(mut k, -0.76, y0 + 0.60, -0.02, 0.76, y0 + 0.665, 0.43, 0.014)
+    for x in [-0.725f32, 0.725f32] { bx(mut k, x - 0.035, y0 + 0.665, 0.05, x + 0.035, y0 + 0.77, 0.42, 0.012); put(mut k, lathe([p(0.0, 0.0), p(0.045, 0.0), p(0.05, 0.05), p(0.028, 0.10), p(0.045, 0.22), p(0.052, 0.34), p(0.032, 0.42), p(0.045, 0.46), p(0.045, 0.50), p(0.0, 0.50)], 14u32), at(x, y0 + 0.10, 0.37)); bx(mut k, x - 0.045, y0, 0.16, x + 0.045, y0 + 0.10, 0.46, 0.014) }
+    // raised panels in the front, fallboard, music desk
+    for (a, b, lo, hi, z) in [(-0.64f32, -0.24f32, 0.82f32, 1.16f32, 0.09f32), (-0.20, 0.20, 0.82, 1.16, 0.09), (0.24, 0.64, 0.82, 1.16, 0.09), (-0.62, -0.03, 0.17, 0.55, 0.06), (0.03, 0.62, 0.17, 0.55, 0.06)] { bx(mut k, a, y0 + lo, z - 0.005, b, y0 + hi, z + 0.018, 0.012); bx(mut k, a + 0.05, y0 + lo + 0.05, z + 0.0, b - 0.05, y0 + hi - 0.05, z + 0.030, 0.010) }; strut(mut k, v(-0.69, y0 + 0.80, 0.105), v(0.69, y0 + 0.80, 0.105), 0.13, 0.02); put(mut c, dice(k, 0.20), here())
+    m.dyed("root", "timber_varnish#D9B48A", move c, |q, n| over(ink(0xC9A06Au32, ramp(0.985, 0.8, mx(ab(n.x), mx(ab(n.y), ab(n.z)))) * ramp(0.4, 0.8, fuzz(q, 19.0) * 0.5 + 0.5) * 0.8), over(ink(0xCDBDA0u32, mx(0.0, n.y) * 0.22 + 0.3 * ramp(0.4, 0.9, fuzz(q, 6.0))), ink(0x1E100Au32, 0.35 * ramp(-0.2, -0.75, q.y)))))
+    let missing = [17u64, 18, 33]; for i in 0..36 { let gone = false; for g in missing { if g == i { gone = true } }; if gone { continue }; let x = -0.675 + 0.0375 * i.to_f32(); let dn = if i == 9 || i == 11 || i == 25 { 0.012f32 } else { 0.0 }; bx(mut iv, x + 0.001, y0 + 0.665, 0.16, x + 0.0365, y0 + 0.700 - dn, 0.405, 0.0); let o = i % 7; if o != 2 && o != 6 { bx(mut bk, x + 0.026, y0 + 0.69, 0.16, x + 0.048, y0 + 0.722, 0.31, 0.0) } }; m.dyed("root", "enamel#F4ECD6", move iv, |q, n| ink(0x9A7A48u32, 0.25 + 0.25 * fuzz(q, 30.0))); m.add("root", "enamel#17151A", move bk)
+    for x in [-0.42f32, 0.42f32] { tube(mut br, v(x, y0 + 0.98, 0.12), v(x, y0 + 0.98, 0.24), 0.010, 7u64); turned(mut br, [p(0.0, 0.0), p(0.035, 0.0), p(0.03, 0.02), p(0.018, 0.03), p(0.018, 0.05), p(0.0, 0.05)], 12u32, v(x, y0 + 0.98, 0.24)) }; for x in [-0.07f32, 0.07f32] { bx(mut br, x - 0.025, y0 + 0.05, 0.16, x + 0.025, y0 + 0.07, 0.30, 0.006) }; let w = mesh(); letters_at(mut w, "PELL & SONS", 0.045, 0.004, 0.0, y0 + 0.735, 0.165); put(mut br, w, here()); m.metal("brass#F0D08A", move br, 0.4)
+    let ch = mesh(); let ring = v(0.0, 1.04, 0.0); for x in [-0.46f32, 0.46f32] { let q = [v(x, y0 + 1.31, -0.40), v(x, y0 - 0.04, -0.40), v(x, y0 - 0.04, 0.50), v(x, y0 + 0.62, 0.50), v(x, y0 + 1.31, 0.22)]; for i in 0..5 { chain(mut ch, q[i], q[(i + 1) % 5], 0.105, 6u64) }; chain(mut ch, v(x, y0 + 1.31, -0.30), ring, 0.105, 6u64); chain(mut ch, v(x, y0 + 1.31, 0.18), ring, 0.105, 6u64) }; m.metal("steel_bare#A9A8A6", move ch, 1.0); let e = mesh(); hoop(mut e, v(0.0, 1.10, 0.0), Z(), 0.095, 0.034, 20u64, 8u64); m.metal(STEEL, move e, 0.8); m
+}

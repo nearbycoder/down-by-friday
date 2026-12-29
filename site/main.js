@@ -28,7 +28,7 @@ const li = os && $(`.dockets [data-os=${os}]`);
 if (li) { li.classList.add('mine'); li.parentNode.prepend(li); const s = document.createElement('p'); s.className = 'stamp'; s.textContent = 'Yours'; $('article', li).append(s); $('#mine').textContent = 'Or take the ' + $('h3', li).textContent + ' copy home'; }
 fetch('media/sizes.json').then(r => r.json()).then(j => {
   for (const e of $$('[data-version]')) e.textContent = j.version;
-  for (const e of $$('[data-size]')) { const b = j.bytes?.[e.dataset.size]; e.textContent = b ? (b / 1e6 < 10 ? (b / 1e6).toFixed(1) : Math.round(b / 1e6)) + ' MB' : 'see the release page'; }
+  for (const e of $$('[data-size]')) { const b = j.bytes?.[e.dataset.size]; e.textContent = b ? (b / 1e6 < 10 ? (b / 1e6).toFixed(1) : Math.round(b / 1e6)) + ' MB' : 'see release page'; }
   if (j.base) for (const a of $$('[data-file]')) if (j.files?.[a.dataset.file]) a.href = j.base + j.files[a.dataset.file];
 }).catch(() => {});
 
@@ -215,7 +215,7 @@ const demo = $('#demo'); if (demo) {
     arrow(D.tx, 30, clamp(D.v * .3, -70, 70), '#2F5D62', 6); arrow(D.x, D.y + R + 16 > GY - 4 ? D.y - R - 34 : D.y + R + 16, clamp(D.vx * .17, -80, 80), '#A33B24', 6);
     if (D.down > .4) { g.save(); g.translate(330, 190); g.rotate(-.1); g.globalAlpha = Math.min(1, (D.down - .4) * 6); g.font = '800 74px Sign, Impact, sans-serif'; g.textAlign = 'center'; const w = g.measureText('DOWN').width; g.fillStyle = '#f6eedbdd'; g.fillRect(-w / 2 - 20, -62, w + 40, 80); g.strokeStyle = g.fillStyle = '#A33B24'; g.lineWidth = 5; g.strokeRect(-w / 2 - 20, -62, w + 40, 80); g.fillText('DOWN', 0, 4); g.restore(); }
   };
-  const loop = now => { if (!on) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; const n = Math.ceil(dt / .004); for (let i = 0; i < n; i++) tick(dt / n); draw(); requestAnimationFrame(loop); };
+  const loop = now => { if (!on) return; if (calm.matches && D.user <= 0 && !D.keys && !D.down && !bits.some(b => !b.z)) { on = false; draw(); return; } const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; const n = Math.ceil(dt / .004); for (let i = 0; i < n; i++) tick(dt / n); draw(); requestAnimationFrame(loop); };
   const at = e => { const r = demo.getBoundingClientRect(); D.want = clamp((e.clientX - r.left) / r.width * DW, 120, 530); D.user = 4; };
   demo.addEventListener('pointerdown', e => { D.held = true; if (e.pointerType !== 'touch') demo.setPointerCapture(e.pointerId); at(e); start(); }); demo.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || D.held) { at(e); start(); } }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) demo.addEventListener(n, () => D.held = false);
   const key = (e, d) => { const k = e.key.toLowerCase(), s = k === 'a' || k === 'arrowleft' ? -1 : k === 'd' || k === 'arrowright' ? 1 : 0; if (!s || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); D.keys = d ? s : D.keys === s ? 0 : D.keys; start(); }; demo.addEventListener('keydown', e => key(e, 1)); demo.addEventListener('keyup', e => key(e, 0)); demo.addEventListener('blur', () => D.keys = 0);

@@ -54,7 +54,7 @@ namespace DBF.Sim
             b.Box(Fe, xc + rt - .1f, H + 1.2f, xc + rt - .02f, H + 3.0f, 0, 0, .06f);
             b.Slices(0, H - .02f, 1.2f, q => xc - half(q) + thick(q), q => xc + half(q) - thick(q), Skins.Bare);
             // somebody has been going up there with a telescope
-            b.Put("telescope", xc, bands[bands.Count - 1]);
+            b.Put("telescope", xc, H + .3f); b.Put("crate", xc - .4f, bands[bands.Count - 2]);
             // the boiler house at its foot, with a flue into the stack
             float x0 = xc + 3.0f, x1 = x0 + 5.6f; var ws = L(Ext(x0 + .1f, -1, 0, '.'), Ext(x1 - .45f, 1, 0, 'd')); b.Wall(ws[0], 0, 3.0f); b.Wall(ws[1], 0, 3.0f);
             b.Fill(x0 + .55f, x1 - .45f, 0, 3.0f, "bare*:boiler,boiler,armchair,barrel"); b.Slab(St, x0 + .1f, x1, 3.2f, .2f, 1, Flr, 2f, 1.5f); b.Box(Fe, xc + 3.0f, 2.2f, x0 + .1f, 2.9f, 0, 0, .6f);
@@ -67,7 +67,7 @@ namespace DBF.Sim
         static void Bunker(Bld b)
         {
             // three thousand sacks of coal held over your head by four legs
-            const float W = 18.5f; const byte coal = 1; float[] cx = { .5f, 5.7f, 10.9f }; float yb = 5.2f, y1 = 13.0f, w = .6f; b.LintelMat = Co;
+            const float W = 24.5f; const byte coal = 1; float[] cx = { .5f, 5.7f, 10.9f }; float yb = 5.2f, y1 = 13.0f, w = .6f; b.LintelMat = Co;
             foreach (var x in cx) { b.Stack(Co, x - .4f, .8f, 0, yb - .35f, .95f, 1, .8f); b.Stack(Co, x - w / 2, w, yb, y1, .95f, 0); }
             b.Slab(Co, cx[0] - .4f, cx[2] + .4f, yb, .35f, 1, Flr, 2f, 1.5f, cx[1]);
             for (int k = 0; k < 2; k++)
@@ -89,11 +89,11 @@ namespace DBF.Sim
             var ws = L(Ext(1.2f, -1, 0, 'w', .34f), Stud(4.2f, Skins.Office), Ext(7.2f, 1, 0, 'd', .34f)); b.Level(t, 2.7f, .2f, ws, St, 1, "office*:control_desk", "bare*:safe,chair"); b.Slab(Tl, 1.0f, 7.75f, t + 2.8f, .1f, 2, 0, 2.1f, 1.6f);
             b.Rail(cx[0] - .6f, 1.15f, t); b.Tank(2.2f, 4.6f, t + 2.8f, .8f, 1.5f);
             // the conveyor coming up from the yard, on a trestle
-            float hx = cx[2] - .9f, hy = t + 3.2f, fx = W + 1.3f, fy = 0; b.Post(St, hx, .22f, t, hy, 1.6f, 1, 1f); b.Post(St, cx[2] + .3f, .22f, t, hy + .02f - 2.0f * .0f - (cx[2] + .3f - hx) * (hy - fy) / (fx - hx) - .02f, 1.4f, 1, 1f);
+            float hx = cx[2] - .9f, hy = t + 1.9f, fx = W + 1.0f, fy = 0; b.Post(St, hx, .22f, t, hy - .11f * (hy - fy) / (fx - hx), 1.6f, 1, 1f); b.Post(St, cx[2] + .3f, .22f, t, hy - (cx[2] + .41f - hx) * (hy - fy) / (fx - hx), 1.4f, 1, 1f);
             float sl = (hy - fy) / (fx - hx); b.Slope(St, hx - .2f, hy + .2f * sl - Bld.Bite, fx, fy - Bld.Bite + .0f, .34f, 1.75f, 1, 0, 1.2f); b.Slope(St, hx + .6f, hy - .6f * sl - Bld.Bite, fx - 2.4f, fy + 2.4f * sl - Bld.Bite, .12f, 1.75f, 0, 1.3f, 1.2f);
-            for (int i = 0; i < 4; i++) { float x = hx + 1.3f + i * 1.75f, yy = hy - (x - hx) * sl; float an = -MathF.Atan(sl), nx = -MathF.Sin(an), ny = MathF.Cos(an); b.Obb(St, x + nx * (.34f + .48f), yy - Bld.Bite + ny * (.34f + .48f), .12f, .96f, an, 0, 0, .9f); }
-            foreach (float x in new[] { 13.6f, 16.3f }) { float top = hy - (x + .13f - hx) * sl + Bld.Bite; b.Post(St, x, .26f, 0, top, 1.7f, 1, 1f); }
-            b.Brace(St, 13.73f, .6f, 16.17f, 3.1f, .12f, 'v', 'v', 1, .5f); b.Slab(St, 13.73f, 16.17f, 3.7f, .16f, 1, 0, .8f, 2.6f);
+            for (int i = 0; i < 7; i++) { float x = hx + 1.3f + i * 1.75f, yy = hy - (x - hx) * sl; float an = -MathF.Atan(sl), nx = -MathF.Sin(an), ny = MathF.Cos(an); b.Obb(St, x + nx * (.34f + .48f), yy - Bld.Bite + ny * (.34f + .48f), .12f, .96f, an, 0, 0, .9f); }
+            foreach (float x in new[] { 14.4f, 17.8f, 20.6f }) { float top = hy - (x + .13f - hx) * sl + Bld.Bite; b.Post(St, x, .26f, 0, top, 1.7f, 1, 1f); }
+            b.Brace(St, 14.53f, .6f, 17.67f, 3.1f, .12f, 'v', 'v', 1, .5f); b.Brace(St, 14.53f, 6.4f, 17.67f, 3.8f, .12f, 'v', 'v', 1, .5f); b.Slab(St, 14.53f, 17.67f, 3.5f, .16f, 1, 0, .8f, 3.4f);
             // what grew underneath
             b.Fill(cx[0] + .4f, cx[1] - .4f, 0, yb - .35f, "!:barrel,crate+crate,_,crate"); b.Fill(cx[1] + .4f, cx[2] - .4f, 0, yb - .35f, "!:lawnmower,_,barrel,barrel");
             b.Pipe(cx[1], 2.4f); b.Pipe(cx[2], 1.2f);
@@ -123,7 +123,7 @@ namespace DBF.Sim
             float lx = 2.0f, lb = under(xm - lx) + .22f / MathF.Cos(MathF.Atan(rise / (xm - xl))) - Bld.Bite - .02f; foreach (int s in new[] { -1, 1 }) { b.Box(St, xm + s * lx - .1f, lb, xm + s * lx + .1f, lb + .5f, 0, 0, 1.8f); b.Box(Gl, xm + s * lx - .05f, lb + .5f, xm + s * lx + .05f, lb + 1.7f, Lit, 0, 1.8f); b.Box(St, xm + s * lx - .1f, lb + 1.7f, xm + s * lx + .1f, lb + 1.8f, 0, 0, 1.8f); }
             b.Slab(St, xm - lx - .5f, xm + lx + .5f, lb + 1.98f, .18f, 0, 0, 2f, 1.3f); b.RoomAt(xm - lx + .1f, lb + .3f, xm + lx - .1f, lb + 1.8f, Skins.Plain, true);
             // back wall of the hall in tall bays
-            for (int i = 0; i < 5; i++) { float a = .5f + (hx - .75f) * i / 5, z = .5f + (hx - .75f) * (i + 1) / 5; b.RoomAt(a, 0, z, 4.4f, Skins.Paint2, i % 2 == 0, float.NaN, 4.1f); b.RoomAt(a, 4.4f, z, yt, Skins.Plain, i % 2 == 1); }
+            for (int i = 0; i < 5; i++) { float a = .5f + (hx - .75f) * i / 5, z = .5f + (hx - .75f) * (i + 1) / 5; b.RoomAt(a, 0, z, 4.4f, Skins.Paint2, true, float.NaN, 4.1f); b.RoomAt(a, 4.4f, z, yt, Skins.Plain, true); }
             b.Slices(y0, y0 + rise + .4f, .38f, q => xl + MathF.Max(0, (q - y0 - .5f) / rise) * (xm - xl), q => xr - MathF.Max(0, (q - y0 - .5f) / rise) * (xm - xl), Skins.Bare);
             // three sets on plinths
             foreach (float x in new[] { 5.2f, 12.2f, 19.2f }) { b.Slab(Co, x - 2.4f, x + 2.4f, 1.1f, 1.1f, 0, Flr, 1.2f, 1.7f); b.Put("turbine", x, 1.1f); }
@@ -150,19 +150,17 @@ namespace DBF.Sim
                     b.Slope(Co, xa, a, xz, z, t, 9f, sk, -t / 2);
                 }
                 // the legs: a leaning pair each side, splayed like a trestle
-                float x0 = xc + s * R(yL), foot = x0 + s * 1.5f; b.Brace(Co, foot, 0, x0 + s * .1f, yL - .02f, .5f, 'h', 'x', 1, 1.8f, 1.6f); b.Brace(Co, x0 - s * 1.9f, 0, x0 - s * .1f, yL - .02f, .42f, 'h', 'x', 1, 1.2f, 1.6f);
-                b.Box(Co, foot - .6f, -.0f, foot + .6f, .01f); b.P.Blocks.RemoveAt(b.P.Blocks.Count - 1);
+                float x0 = xc + s * R(yL), foot = x0 + s * 1.5f; b.Brace(Co, foot, 0, x0 + s * .3f, yL - .02f, .46f, 'h', 'x', 1, 1.8f, 1.6f); b.Brace(Co, x0 - s * 2.0f, 0, x0 - s * .36f, yL - .14f, .38f, 'h', 'x', 1, 1.2f, 1.6f);
             }
             for (int i = 0; i < b.P.Blocks.Count; i++) { var k = b.P.Blocks[i]; if (k.Ly < 1.3f) b.Flag(i, BlockFlags.Anchor); }
             // the packing: a forest of props that the water used to run through
             float r0 = R(yL) - .5f, px = r0 - 1.7f; var cols = new List<float>(); for (int i = -3; i <= 3; i++) cols.Add(xc + px * i / 3f * .93f); foreach (var x in cols) b.Post(Co, x, .32f, 0, 5.0f, 1.7f, 1, 1.0f);
             b.Slab(Co, cols[0] - .8f, cols[6] + .8f, 5.3f, .3f, 1, Flr, 1.9f, 2.0f, cols.ToArray()); for (int i = 0; i < 6; i++) { float m = (cols[i] + cols[i + 1]) / 2; b.Post(Ti, m, .2f, 5.3f, 6.5f, 1.2f, 0, 1.2f); } foreach (var x in cols) b.Post(Ti, x, .2f, 5.3f, 6.5f, 1.2f, 0, 1.2f);
             float ix = R(6.6f) - .40f; b.Slab(Ti, xc - ix, xc + ix, 6.75f, .25f, 0, Flr, 1.9f, 2.1f, cols.ToArray());
-            b.Post(St, xc, .7f, 0, 0.001f, 1f); b.P.Blocks.RemoveAt(b.P.Blocks.Count - 1);
             // the gangway across the throat, where the peregrine man used to sit
-            float gy = yThr - 1f, gi = R(gy) - .29f; b.Slab(St, xc - gi, xc + gi, gy, .22f, 1, Flr, .7f, 1.7f); b.Rail(xc - 2.4f, xc + 2.4f, gy, 1.0f, St); b.Put("carousel_horse", xc, 6.75f); b.Put("chair", xc - 1.2f, gy); b.Put("crate", xc + .9f, gy);
+            float gy = yThr - 1f, gi = R(gy) - .29f; b.Slab(St, xc - gi, xc + gi, gy, .22f, 1, Flr, .7f, 1.7f); b.Rail(xc - 2.4f, xc + 2.4f, gy, 1.0f, St); b.Put("carousel_horse", xc + 1.6f, 6.75f); b.Put("chair", xc - 1.6f, gy); b.Put("crate", xc + 1.6f, gy);
             // the lip
-            foreach (int s in new[] { -1, 1 }) b.Box(Co, xc + s * R(H) - .6f, H - .05f, xc + s * R(H) + .6f, H + .4f, 0, 0, 2.1f);
+            foreach (int s in new[] { -1, 1 }) b.Box(Co, xc + s * R(H) - .6f, H + .03f, xc + s * R(H) + .6f, H + .45f, 0, 0, 2.1f);
             // the far side of the shell
             b.Slices(6.8f, H, 1.15f, q => xc - R(q) + .1f, q => xc + R(q) - .1f, Skins.Bare); b.RoomAt(cols[0] - .6f, 0, cols[6] + .6f, 5.0f, Skins.Paint2, false);
             b.Put("barrel", xc - 1.6f, 0); b.Put("crate", xc + 1.6f, 0);

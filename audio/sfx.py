@@ -43,9 +43,9 @@ def crunch(n, r, a, b, d, dens=2600):
 def hit(mat, i):
     r = rng("hit", mat, i); L, f0, f1, dec, a, b, cd, cl, rate, tau, big = HIT[mat]; n = T(1.5 if mat != "steel" else 2.2)
     click = np.zeros(n); k = T(.0035); click[:k] = bp(white(k, r), 900, 7500, 1) * ex(k, .0009)
-    y = thump(n, f0 * r.uniform(.94, 1.08), f1 * r.uniform(.93, 1.07), .022, dec) * L + click * .5
+    y = thump(n, f0 * r.uniform(.94, 1.08), f1 * r.uniform(.93, 1.07), .022, dec) * L + click * .95
     y += norm(body(mat, n, r)) * (.85 if mat != "steel" else .8) + norm(crunch(n, r, a, b, cd)) * cl * .8 + ball_iron(n, r, .22 if mat != "steel" else .34)
-    y = soft(norm(y) * 1.25, 1.5); y += norm(debris(n, mat, r, rate * 1.1, tau, .045, big)) * .30 + norm(debris(n, "grit", r, 220, .22, .02)) * .10
+    y = soft(norm(y) * 1.15, 1.35); y += norm(debris(n, mat, r, rate * 1.1, tau, .045, big)) * .30 + norm(debris(n, "grit", r, 220, .22, .02)) * .10
     y = verb(y, "street", .17, .5)
     save(f"hit_{mat}_{i}", y, target=PUNCH.get("hit_" + mat, -11.5))
 
@@ -85,11 +85,11 @@ def _(i):
 def collapse(size, i):
     r = rng("collapse", size, i); D = {"small": 1.7, "medium": 3.4, "huge": 6.2}[size]; n = T(D); t = np.arange(n) / SR; k = {"small": 0, "medium": 1, "huge": 2}[size]
     out = []
-    dens = [70, 120, 170][k]; tau = [.4, .95, 1.8][k]; rise = [.03, .16, .4][k]
-    shape = np.minimum(1, t / rise) ** 1.3 * np.exp(-np.maximum(0, t - rise) / tau)
-    sub = thump(n, [95, 72, 58][k], [48, 34, 27][k], [.05, .12, .2][k], [.22, .6, 1.25][k], drive=2.2)
-    if k: # the ground answers a little later, as the weight arrives
-        for d, g in zip([.18, .42, .75, 1.2, 1.7][:2 + k * 2], [.8, .65, .6, .4, .3]): add(sub, thump(n, 66 * r.uniform(.85, 1.1), 31 * r.uniform(.9, 1.1), .09, .35 + .2 * k, drive=2), float(d * r.uniform(.8, 1.2)), g)
+    dens = [70, 120, 170][k]; tau = [.4, .95, 1.8][k]; rise = [.05, .34, .85][k]
+    shape = (.12 + .88 * np.minimum(1, t / rise) ** 1.8) * np.exp(-np.maximum(0, t - rise) / tau) * np.minimum(1, t / .01)
+    sub = np.zeros(n); add(sub, thump(n, [95, 72, 58][k], [48, 34, 27][k], [.05, .12, .2][k], [.22, .6, 1.25][k], drive=2.2), float(rise * .8)); add(sub, thump(n, 88, 44, .03, .12), 0.0, .35)
+    if k: # the ground goes on answering
+        for d, g in zip(rise * .8 + np.array([.22, .5, .85, 1.3, 1.9])[:2 + k], [.7, .55, .5, .35, .25]): add(sub, thump(n, 66 * r.uniform(.85, 1.1), 31 * r.uniform(.9, 1.1), .09, .35 + .2 * k, drive=2), float(d * r.uniform(.8, 1.2)), g)
     rum = svf(brown(n, r), 90 + 420 * shape, .8) * shape
     for c in range(2 if k else 1):
         q = np.random.default_rng(r.integers(1 << 30)); roar = svf(white(n, q), 300 + 2300 * shape ** .8, .6) * shape * (1 + .45 * norm(lp(white(n, q), 9)))
@@ -104,7 +104,7 @@ def collapse(size, i):
         out.append(soft(norm(y) * [1.5, 1.8, 2.0][k], 1.2))
     y = np.array(out) if k else out[0]
     y = verb2(y, "big" if k == 2 else "street", [.2, .26, .3][k], [.6, 1.2, 2.2][k]) if k else verb(y, "street", .22, .7)
-    save(f"collapse_{size}_{i}", y, q=.3, target=[-10.5, -8.5, -7.5][k], tail_fade=[.2, .6, 1.2][k])
+    save(f"collapse_{size}_{i}", y, target=[-11.5, -10, -9.5][k], tail_fade=[.2, .6, 1.2][k])
 for s, c in (("small", 4), ("medium", 3), ("huge", 3)): JOBS["collapse_" + s] = ((lambda i, s=s: collapse(s, i)), c)
 
 # ---- the held breath before it goes ----------------------------------------------------------------------------------
@@ -254,13 +254,13 @@ def _(i):
 def _(i):
     r = rng("fuse"); n = T(3.0); w = pnoise(n, r, 2600, 9000, -.4) * (1 + .5 * pslow(n, r, 14)); c = np.zeros(n + T(.1)); k = r.uniform(0, 3, 260)
     for a in k: add(c, bp(white(T(.004), r), 2000, 9000, 1) * ex(T(.004), .0008) * r.random() ** 2, float(a))
-    saveloop("loop_fuse", w * .16 + norm(wrap(c, n)) * .8 + .05 * pnoise(n, r, 300, 1200, -.5), target=-26)
+    saveloop("loop_fuse", q=.3, x=w * .16 + norm(wrap(c, n)) * .8 + .05 * pnoise(n, r, 300, 1200, -.5), target=-26)
 @job("dynamite", 3)
 def _(i):
     r = rng("dyn", i); n = T(4.2); t = np.arange(n) / SR; y = np.zeros(n); k = T(.02); y[:k] += white(k, r) * ex(k, .004) * 1.2
     y += thump(n, 130, 26, .05, .5, drive=3.2) * 1.4 + norm(svf(white(n, r), 160 + 5200 * np.exp(-t / .09), .6) * np.exp(-t / .26)) * 1.1 + norm(lp(brown(n, r), 140) * np.exp(-t / .9)) * .6
     for d, g in ((.21, .25), (.47, .18), (.8, .12)): add(y, lp(y[:T(1.0)], 900) * 1, float(d * r.uniform(.9, 1.1)), g)
-    y = soft(norm(y) * 2.4, 1.2) + norm(debris(n, "concrete", r, 90, .9, .25, 1.6)) * .22 + norm(debris(n, "grit", r, 420, .9, .2)) * .12; save(f"dynamite_{i}", verb2(y, "big", .28, 1.8), q=.3, target=-7, tail_fade=.8)
+    y = soft(norm(y) * 2.4, 1.2) + norm(debris(n, "concrete", r, 90, .9, .25, 1.6)) * .22 + norm(debris(n, "grit", r, 420, .9, .2)) * .12; save(f"dynamite_{i}", verb2(y, "big", .28, 1.8), target=-8, tail_fade=.8)
 
 # ---- unusual balls -----------------------------------------------------------------------------------------------------------------------
 def bellring(f0, D, r, g=1.0):
@@ -269,7 +269,7 @@ def bellring(f0, D, r, g=1.0):
 @job("bell", 4)
 def _(i):
     r = rng("bell", i); f = [196, 196, 220, 174.6][i - 1]; D = 6.5; y = norm(bellring(f, D, r)); n = len(y); y[:T(.006)] += bp(white(T(.006), r), 1000, 7000, 1) * ex(T(.006), .0015) * .5; y += np.pad(thump(T(.4), 130, 65, .015, .07), (0, n - T(.4))) * .5
-    save(f"bell_{i}", verb2(y, "street", .2, .5), q=.3, target=-13, tail_fade=1.5)
+    save(f"bell_{i}", verb2(y, "street", .2, .5), target=-13, tail_fade=1.5)
 def pianostr(f, D, r, vel=.8, bright=1.0, B=.0005):
     n = T(D); K = min(28, int(11000 / f)); k = np.arange(1, K + 1); y = np.zeros(n)
     a = np.abs(np.sin(np.pi * k * .121)) ** .8 / k ** (1.15 - .25 * vel) * np.exp(-k * f / (2600 * bright + 1800 * vel)); d = np.clip(5.5 * (110 / f) ** .55, .35, 7) / (1 + (k * f / 1900) ** 1.1)
@@ -380,11 +380,19 @@ def _(i): r = rng("spark", i); n = T(.55); y = norm(grains(n, "steel", [0.0, .01
 def _(i):
     r = rng("prop", i); n = T(1.2); y = .6 * thump(n, 160, 80, .015, .06) + norm(body("timber", n, r)) * .8 + .5 * norm(crunch(n, r, 400, 3500, .05)) + .4 * norm(debris(n, "timber", r, 40, .25, .02)) + .25 * norm(debris(n, "tile" if i % 2 else "steel", r, 14, .3, .04)); add(y, modal(T(.8), r.uniform(700, 1100) * np.array([1, 1.51, 2.2, 3.1]), [.3, .3, .2, .1], [.12, .09, .06, .03], r), float(r.uniform(.05, .15)), .4); save(f"prop_break_{i}", verb(soft(y), "street", .14, .3), target=-15)
 
+@job("whistle")
+def _(i):
+    """Knocking-off time: the works steam whistle, two notes that never quite agreed."""
+    r = rng("whistle"); D = 2.6; n = T(D); t = np.arange(n) / SR; e = np.interp(t, [0, .10, .3, 1.7, 2.0, 2.6], [0, .5, 1, .95, .35, 0]); g = np.interp(t, [0, .25, 1.7, 2.3], [.94, 1, 1, .88]); y = 0
+    for f, a in ((392, 1), (494, .8), (587, .55)):
+        p = PI2 * np.cumsum(f * g * (1 + .004 * norm(lp(white(n, r), 9)))) / SR; y = y + a * (np.sin(p) + .28 * np.sin(2 * p + .3) + .12 * np.sin(3 * p))
+    y = np.tanh(y * .6) * e + bp(white(n, r), 700, 5200, 1) * e * .05 * (1 + 2 * np.exp(-t / .15)); save("whistle_1", lp(verb(y * .7, "far", .9, 1.6), 3800), target=-19, head_fade=.01, tail_fade=.8)
+
 # ---- places ----------------------------------------------------------------------------------------------------------------------------------------
 def bed(n, r, lo, hi, sl, sway=.3, hz=.4): return np.array([pnoise(n, r, lo, hi, sl), pnoise(n, r, lo, hi, sl)]) * (1 + sway * pslow(n, r, hz))
 def put(o, x, at, pan, g): add(o[0], x, float(at), g * np.cos(pan * np.pi / 2)); add(o[1], x, float(at), g * np.sin(pan * np.pi / 2))
 def far(x, wet=.8, kind="street", cut=5000): return lp(verb(x, kind, wet), cut)
-def amb(name, o, n, target=-27, q=.12): saveloop(name, wrap(o, n), X=1.0, q=q, target=target, ceil=-5)
+def amb(name, o, n, target=-27, q=0.0): saveloop(name, wrap(o, n), X=1.0, q=q, target=target, ceil=-5)
 def chirp(f, d, a=1.0, h=.15): n = T(d); p = PI2 * np.cumsum(np.interp(np.arange(n) / n, np.linspace(0, 1, len(f)), f)) / SR; return (np.sin(p) + h * np.sin(2 * p)) * np.sin(np.pi * np.linspace(0, 1, n) ** .8) ** 1.2 * a
 @job("amb_allotment")
 def _(i):
@@ -457,8 +465,8 @@ if __name__ == "__main__":
     miss = "--missing" in sys.argv; pre = [a for a in sys.argv[1:] if a[0] != "-"]; L = [(k, i + 1) for k, (f, c) in JOBS.items() for i in range(c) if not pre or any(k.startswith(p) for p in pre)]
     there = lambda k, i: any(os.path.exists(os.path.join(OUT, f)) for f in (f"{k}_{i}.ogg", f"{k}.ogg"))
     if miss: L = [a for a in L if not there(*a)]
-    save("_warm", white(2000, rng(1)), tr=False); grains(100, "brick", [0.0], [1], [1], rng(1)); modal(100, [100], 1, .1); svf(np.zeros(9), 100); os.remove(os.path.join(OUT, "_warm.ogg"))
-    with Pool(6) as p:
+    limit(white(2000, rng(1))); grains(100, "brick", [0.0], [1], [1], rng(1)); modal(100, [100], 1, .1); svf(np.zeros(9), 100)
+    with Pool(int(os.environ.get("JOBS", 6))) as p:
         bad = 0
         for r in p.imap_unordered(run, L):
             if r[3]: bad += 1; print("FAIL", r[0], r[1], r[3][-700:])

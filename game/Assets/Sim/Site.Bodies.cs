@@ -80,7 +80,7 @@ namespace DBF.Sim
             o.X = x; o.Y = y; o.A = 0; o.Vx = vx - w * (y - oy); o.Vy = vy + w * (x - ox); o.W = w;
             o.InvMass = 1f / m; o.InvInertia = 1f / Math.Max(I, 1e-5f);
             o.First = first; o.Count = n; o.Alive = true; o.Asleep = false; o.Still = 0;
-            rests[bi] = 0; leanBlock[bi] = -1; leanW[bi] = 0; dirtyBody[bi] = false;
+            rests[bi] = 0; leanBlock[bi] = -1; leanW[bi] = 0; dirtyBody[bi] = false; backStrain[bi & 511] = 0; nudges[bi & 511] = 0;
             return bi;
         }
 
@@ -329,6 +329,7 @@ namespace DBF.Sim
                 if (v < quiet) o.Still += Dt; else if (v < .35f && o.Still > 0) o.Still = Math.Max(0, o.Still - Dt * .5f); else o.Still = 0;
                 if (o.Still > (liveAwake > 250 ? .25f : .5f) && rests[bi] != 0)
                 {
+                    if (Crumble(bi) || Slump(bi)) continue;
                     o.Asleep = true; o.Vx = o.Vy = o.W = 0;
                     if ((rests[bi] & 2) != 0 && restOn[bi] >= 0 && blocks[restOn[bi]].Body == Stand)
                     {
@@ -365,8 +366,6 @@ namespace DBF.Sim
                         float area = 4 * blocks[i].Hx * blocks[i].Hy; int age = tick - born[i];
                         if (pass == 0 ? area < .1f && age > 60 : pass == 1 ? area < .2f && age > 30 : area < .4f) { Dust(i); FreeBody(bi); over--; }
                     }
-                dirtyCount = 0;
-                for (int bi = FirstBody; bi < bodyCount; bi++) dirtyBody[bi] = false;
             }
         }
         int settleAt = FirstBody;

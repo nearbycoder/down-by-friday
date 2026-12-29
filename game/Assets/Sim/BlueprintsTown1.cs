@@ -25,7 +25,7 @@ namespace DBF.Sim
             // parapet, sign, chimneys
             b.Parapet(Bk, 0, .45f, f2, 1.1f, 0); b.Parapet(Bk, W - .45f, .45f, f2, .8f, 0);
             var r = Bld.RoofSpec.House(Tl, 1); r.OverL = r.OverR = 0; r.Attic = "bare"; r.Tr = .12f; b.Gable(.45f, 6.2f, f2, 1.45f, r);
-            b.Chimney(6.65f, .9f, f2, f2 + 2.5f, 0, 3);
+            b.Chimney(6.65f, .9f, f2, f2 + 2.5f, 0, 2); b.Aerial(6.65f, f2 + 2.5f);
             // awning
             b.Slope(Ti, -.95f, g - 1.0f, .03f, g - .22f, .08f, 2f, 1); 
             b.Pipe(5.37f, 1.4f); b.Pipe(W - .2f, 4.2f);
@@ -43,7 +43,7 @@ namespace DBF.Sim
             b.Level(2.75f, 2.6f, .25f, ws, Ti, 0, "stripe:bed", "nursery*:wardrobe", "tile:toilet,sink", "p1*:bed");
             float y = 5.35f; var r = Bld.RoofSpec.House(Tl, 1); r.OverR = 0; r.Attic = "bare:crate|crate";
             b.Gable(0, xm - .55f, y, 2.3f, r); r.OverR = .3f; r.OverL = 0; r.Attic = "bare*:barrel|crate"; b.Gable(xm + .55f, W, y, 2.3f, r);
-            b.Chimney(xm, 1.1f, y, y + 3.6f, 0, 4);
+            b.Chimney(xm, 1.1f, y, y + 3.6f, 0, 2); b.Aerial(xm, y + 3.6f, 1.6f);
             b.Pipe(xm, 1.3f); b.Pipe(W - .2f, 3.9f);
             b.Keep("flower_bed", W + 2.4f, 0, "the flower bed");
             b.Done(W, -10, 21);
@@ -105,7 +105,7 @@ namespace DBF.Sim
                 var r = Bld.RoofSpec.House(Tl, 1); r.OverL = i == 0 && endL ? .3f : 0; r.OverR = i == n - 1 && endR ? .3f : 0; r.Attic = attics[i]; r.PieceR = 1.9f; r.PieceT = 1.2f;
                 float a = i == 0 ? xs[0] + (endL ? 0 : .9f) : xs[i] + .45f, c = i == n - 1 ? xs[n] - (endR ? 0 : .9f) : xs[i + 1] - .45f; b.Gable(a, c, y, rise + (i & 1) * .15f, r);
             }
-            for (int i = 0; i <= n; i++) { if (i == 0 && endL || i == n && endR) continue; float c = i == 0 ? xs[0] + .45f : i == n ? xs[n] - .45f : xs[i]; b.Chimney(c, .9f, y, y + 3.2f + (i % 2) * .4f, skins[Math.Min(i, n - 1)], 3); }
+            for (int i = 0; i <= n; i++) { if (i == 0 && endL || i == n && endR) continue; float c = i == 0 ? xs[0] + .45f : i == n ? xs[n] - .45f : xs[i]; b.Chimney(c, .9f, y, y + 3.2f + (i % 2) * .4f, skins[Math.Min(i, n - 1)], i % 2 == 0 ? 2 : 3); if (i % 2 == 0) b.Aerial(c, y + 3.2f, 1.4f); }
         }
 
         static void TheRow(Bld b)

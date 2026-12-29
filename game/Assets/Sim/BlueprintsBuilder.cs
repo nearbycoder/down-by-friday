@@ -319,6 +319,11 @@ namespace DBF.Sim
         {
             float c = coping ? .12f : 0; Stack(m, x, w, y, y + h - c, .7f, skin); if (coping) Box(Mat.Stone, x - .05f, y + h - c, x + w + .05f, y + h);
         }
+        /// A television aerial. Everybody had one.
+        public void Aerial(float x, float y, float h = 1.5f)
+        {
+            Post(Mat.Iron, x, .06f, y, y + h, 1.6f, 0, .04f); Box(Mat.Iron, x + .03f, y + h - .22f, x + .75f, y + h - .16f, 0, 0, .04f); Box(Mat.Iron, x - .5f, y + h - .22f, x - .03f, y + h - .16f, 0, 0, .3f); Box(Mat.Iron, x + .03f, y + h - .62f, x + .5f, y + h - .56f, 0, 0, .3f);
+        }
         /// A water tank on legs.
         public void Tank(float x0, float x1, float y, float leg, float h, Mat m = Mat.Iron)
         {
@@ -347,6 +352,7 @@ namespace DBF.Sim
             P.Width = width; P.Height = top; P.CraneMinX = craneMin; P.CraneMaxX = float.IsNaN(craneMax) ? width + 9f : craneMax; P.SafetyFactor = safety; P.BondScale = bond;
             return P;
         }
+        public Bld DoneBld(float width, float craneMin, float craneMax) { Done(width, craneMin, craneMax); return this; }
         int RoomOf(in Block b)
         {
             bool prop = b.Prop >= 0; float best = prop ? .01f : .02f; int bi = -1;

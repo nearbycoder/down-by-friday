@@ -15,11 +15,14 @@ namespace DBF.EditorTools
     /// <summary>Pictures of buildings without playing the game. tools/lab.sh DBF.EditorTools.GfxLab.Shots -out dir [-id endhouse] [-hour 17.6] [-steps 0,200] [-near x,y,height] [-wet 1] [-pairs 1] [-tier 3] [-w 1600 -h 900]</summary>
     public static class GfxLab
     {
-        static string Arg(string n, string d = null) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
+        static string[] line = new string[0];
+        static string Arg(string n, string d = null) { int k = Array.IndexOf(line, n); if (k >= 0 && k + 1 < line.Length) return line[k + 1]; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
         static float Num(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
         static string Repo => Directory.Exists(Application.dataPath + "/../../models") ? Path.GetFullPath(Application.dataPath + "/../..") : Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(Arg("-out", "."))));
 
-        public static void Shots()
+        /// <summary>One run, many pictures: every line of plan.txt beside the output folder is another set of arguments.</summary>
+        public static void Shots() { var plan = Path.GetFullPath(Arg("-out", "gfxlab")) + "/../plan.txt"; if (!File.Exists(plan)) { One(); return; } foreach (var l in File.ReadAllLines(plan)) { if (l.Trim().Length == 0 || l[0] == '#') continue; line = l.Split(' ', StringSplitOptions.RemoveEmptyEntries); try { One(); } catch (Exception e) { Debug.LogException(e); } } line = new string[0]; }
+        static void One()
         {
             string dir = Path.GetFullPath(Arg("-out", "gfxlab")); Directory.CreateDirectory(dir); int w = int.Parse(Arg("-w", "1600")), h = int.Parse(Arg("-h", "900")); float hour = Num(Arg("-hour", "17.3")); Textures(Arg("-tex"));
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); Gfx.Bind(); QualitySettings.SetQualityLevel(int.Parse(Arg("-tier", "3")), true); Gfx.Tier = (Tier)QualitySettings.GetQualityLevel(); Lab.Push(null); Surfaces.Bind(); foreach (var s in new[] { Resources.Load<Shader>("DBFWorld") }) if (ShaderUtil.ShaderHasError(s)) foreach (var m in ShaderUtil.GetShaderMessages(s)) Debug.LogError($"SHADER {m.severity} {m.file}:{m.line} {m.message}");
@@ -33,14 +36,19 @@ namespace DBF.EditorTools
                 cam.transform.position = at + new Vector3(0, d * .035f + .4f, -d - 2); cam.transform.LookAt(at); int done = 0; var hit = Arg("-hit", "0.5"); 
                 foreach (var st in Arg("-steps", "0").Split(','))
                 {
-                    int to = int.Parse(st); while (done < to) { var c = new CraneInput { HasTarget = true, TargetX = bp.Width * Num(hit) + Mathf.Sin(done * .034f) * (bp.Width * .5f + 5), TargetY = 0 }; site.Step(c); site.ClearEvents(); view.Stepped(); done++; }
-                    if (to > 0) for (int k = 0; k < 2; k++) view.Draw(cam); view.Draw(cam); var file = $"{dir}/{id}-{to}{Arg("-tag", "")}.png"; if (Arg("-pairs") != null) Pairs(cam, view, dir, w, h); else GfxShot.Save(cam, file, w, h); Debug.Log($"LAB {file} pieces {view.Drawn} blocks {site.BlockCount} rooms {site.RoomCount} down {site.Down:0.00} baked surfaces {Surfaces.Baked}");
+                    int to = int.Parse(st); while (done < to) { var c = new CraneInput { HasTarget = true, TargetX = bp.Width * Num(hit) + Mathf.Sin(done * .034f) * (bp.Width * .5f + 5), TargetY = 0 }; view.Before(); site.Step(c); site.ClearEvents(); done++; }
+                    view.Eye = cam; view.Draw(1f); var file = $"{dir}/{id}-{to}{Arg("-tag", "")}.png"; if (Arg("-pairs") != null) Pairs(cam, view, dir, w, h); else Save(cam, file, w, h); Debug.Log($"LAB {file} pieces {view.Drawn} blocks {site.BlockCount} rooms {site.RoomCount} down {site.Down:0.00} baked surfaces {Surfaces.Baked}");
                 }
                 UnityEngine.Object.DestroyImmediate(root);
             }
         }
-        static void Pairs(Camera cam, SiteView view, string dir, int w, int h) { for (int i = 0; i < 12; i++) { var l = Enumerable.Repeat(true, 12).ToArray(); if (i == 0) { Lab.Push(l); view.Draw(cam); GfxShot.Save(cam, dir + "/all-on.jpg", w, h); } l[i] = false; Lab.Push(l); Gfx.Set((Technique)i, false); view.Draw(cam); GfxShot.Save(cam, $"{dir}/{i + 1:00}-off.jpg", w, h); Gfx.Set((Technique)i, true); } Lab.Push(null); }
+        static void Pairs(Camera cam, SiteView view, string dir, int w, int h) { for (int i = 0; i < 12; i++) { var l = Enumerable.Repeat(true, 12).ToArray(); if (i == 0) { Lab.Push(l); view.Draw(1f); Save(cam, dir + "/all-on.jpg", w, h); } l[i] = false; Lab.Push(l); Gfx.Set((Technique)i, false); view.Draw(1f); Save(cam, $"{dir}/{i + 1:00}-off.jpg", w, h); Gfx.Set((Technique)i, true); } Lab.Push(null); }
 
+        static void Save(Camera c, string path, int w, int h)
+        {
+            c.aspect = w / (float)h; var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); rt.Create(); var rq = new RenderPipeline.StandardRequest { destination = rt }; if (RenderPipeline.SupportsRenderRequest(c, rq)) RenderPipeline.SubmitRenderRequest(c, rq); else { c.targetTexture = rt; c.Render(); c.targetTexture = null; }
+            var old = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(w, h, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply(); RenderTexture.active = old; File.WriteAllBytes(path, path.EndsWith(".jpg") ? t.EncodeToJPG(92) : t.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(t); rt.Release(); UnityEngine.Object.DestroyImmediate(rt); Debug.Log("SHOT " + path);
+        }
         static void Shadows(Transform under)
         {
             var g = new GameObject("shadow range"); g.transform.SetParent(under); var v = g.AddComponent<Volume>(); v.isGlobal = true; v.priority = 50; var p = ScriptableObject.CreateInstance<VolumeProfile>(); v.sharedProfile = p; var s = p.Add<ShadowsVolumeOverride>(true); s.maxShadowDistance.Override(140); s.cascadeCount.Override(1); s.lastCascadeBorder.Override(.1f);
@@ -53,10 +61,10 @@ namespace DBF.EditorTools
         }
 
         /// <summary>The surface pictures straight from the workshop, when they have not been packed yet.</summary>
-        static void Textures(string from)
+        static bool packed; static void Textures(string from)
         {
-            Surfaces.Bind(); if (Surfaces.Baked || from == null || !Directory.Exists(from) || !File.Exists(from + "/brick_red_albedo.png")) return; Texture2DArray Pack(string kind, bool linear) { Texture2DArray a = null; for (int i = 0; i < 32; i++) { var f = $"{from}/{Surfaces.Names[i]}_{kind}.png"; if (!File.Exists(f)) f = $"{from}/brick_red_{kind}.png"; var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear); t.LoadImage(File.ReadAllBytes(f)); a ??= new Texture2DArray(t.width, t.height, 32, TextureFormat.RGBA32, true, linear) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 }; a.SetPixels32(t.GetPixels32(), i); UnityEngine.Object.DestroyImmediate(t); } a.Apply(true, true); return a; }
-            Surfaces.Use(Pack("albedo", false), Pack("normal", true), Pack("mask", true));
+            Surfaces.Bind(); if (Surfaces.Baked || packed || from == null || !Directory.Exists(from) || !File.Exists(from + "/brick_red_albedo.png")) return; Texture2DArray Pack(string kind, bool linear) { Texture2DArray a = null; for (int i = 0; i < 32; i++) { var f = $"{from}/{Surfaces.Names[i]}_{kind}.png"; if (!File.Exists(f)) f = $"{from}/brick_red_{kind}.png"; var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear); t.LoadImage(File.ReadAllBytes(f)); a ??= new Texture2DArray(t.width, t.height, 32, TextureFormat.RGBA32, true, linear) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 }; a.SetPixels32(t.GetPixels32(), i); UnityEngine.Object.DestroyImmediate(t); } a.Apply(true, true); return a; }
+            packed = true; Surfaces.Use(Pack("albedo", false), Pack("normal", true), Pack("mask", true));
         }
 
         /// <summary>Two rooms wide, four floors, slate roof: everything a building can be, by hand.</summary>

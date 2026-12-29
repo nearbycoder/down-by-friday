@@ -28,7 +28,7 @@ namespace DBF.Headless
             float L = Math.Max(1, s.ChainLength), w0 = MathF.Sqrt(9.81f / L), bx = x - s.TipX, vr = vx - s.TipVx;
             float amp = MathF.Sqrt(bx * bx + vr * vr / (w0 * w0)) / L;
             float side = s.TipX < aim ? -1 : 1, stand = Math.Clamp(aim + side * L * .35f, bp.CraneMinX + 1, bp.CraneMaxX - 1);
-            float pump = amp < .06f ? MathF.Sign(stand - s.TipX + .01f) : -Math.Clamp(bx / L * 6f, -1, 1) * (amp < 1.05f ? 1 : 0);
+            float pump = amp < .08f ? (t / (int)(MathF.PI / w0 * 60) % 2 == 0 ? 1 : -1) : -Math.Clamp(bx / L * 6f, -1, 1) * (amp < 1.05f ? 1 : 0);
             float home = Math.Clamp((stand - s.TipX) * .5f, -1, 1);
             inp.Drive = Math.Clamp(pump * .8f * Skill + home * .45f, -1, 1);
             if (s.Crane.Winch) { float want = s.TipY - Math.Clamp(aimY, 1f, s.TipY - 1); inp.Hoist = Math.Clamp(-(want - L), -1, 1); }
@@ -58,7 +58,7 @@ namespace DBF.Headless
         /// A tall chimney, two bricks wide.
         public static Blueprint Chimney(float h = 20)
         {
-            var bp = new Blueprint { Id = "chimney", Width = 2.4f, Height = h };
+            var bp = new Blueprint { Id = "stack", Width = 2.4f, Height = h };
             int n = (int)(h / .8f); for (int k = 0; k < n; k++) for (int c = 0; c < 3; c++) Box(bp, Mat.Brick, c * .8f, k * .8f, .8f, .8f, k == 0 ? BlockFlags.Anchor : 0);
             return bp;
         }

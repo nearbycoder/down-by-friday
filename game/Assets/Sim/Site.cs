@@ -61,7 +61,7 @@ namespace DBF.Sim
         public CraneSpec Crane { get { return crane; } set { crane = value ?? new CraneSpec(); } }
         public float TotalMass { get { return totalMass; } }
         public float DownMass { get { return downMass; } }
-        public float Down { get { return totalMass > 0 ? Math.Min(1f, Math.Max(0f, downMass / totalMass)) : 1f; } }
+        public float Down { get { float d = totalMass > 0 ? Math.Min(1f, Math.Max(0f, downMass / totalMass)) : 1f; return isDown && d < Tuning.DownGoal ? Tuning.DownGoal : d; } }
         public bool IsDown { get { return isDown; } }
         public bool KeepIntact { get { return keepIntact; } }
         public float FallingMass { get { return fallingMass; } }
@@ -133,7 +133,7 @@ namespace DBF.Sim
                 InitSide(i);
                 wx[i] = b.Lx; wy[i] = b.Ly; wc[i] = MathF.Cos(b.La); ws[i] = MathF.Sin(b.La); restA[i] = b.La;
                 minX = Math.Min(minX, b.Lx - 12); maxX = Math.Max(maxX, b.Lx + 12); top = Math.Max(top, b.Ly + b.Hy);
-                if (Structural(i)) totalMass += b.Mass;
+                if (Counts(i)) totalMass += b.Mass;
             }
             rooms = bp.Rooms.ToArray();
             for (int i = 0; i < rooms.Length; i++) if (!(rooms[i].Health > 0)) rooms[i].Health = 1;
@@ -152,6 +152,7 @@ namespace DBF.Sim
             BuildStructure();
             LoosenProps();
             InitStrengths();
+            InitFracture();
             InitRooms();
             InitCrane();
             InitTools();
@@ -186,12 +187,16 @@ namespace DBF.Sim
             StructureTick();
             ListAwake();
             FindContacts();
+            CrushQueued();
             Impacts();
             SplitDirty();
             if (looseCheck) DropUnanchored();
             ListAwake();
+            BeforeSolve();
             Solve();
+            AfterForces();
             AfterSolve();
+            SplitDirty();
             RoomsTick();
             Progress();
         }
@@ -247,7 +252,17 @@ namespace DBF.Sim
         }
 
         // ---- how far along the job is -------------------------------------------------------------------------------
-        void CountDown(int i) { if (!downF[i]) { downF[i] = true; if (Structural(i)) downMass += blocks[i].Mass; } }
+        void CountDown(int i) { if (!downF[i]) { downF[i] = true; if (i >= n0 || Counts(i)) downMass += blocks[i].Mass; } }
+        /// Footings and ground slabs do not count: nobody can swing at them.
+        bool Counts(int i) { return Structural(i) && blocks[i].RestY + Abs(MathF.Sin(restA[i])) * blocks[i].Hx + Abs(MathF.Cos(restA[i])) * blocks[i].Hy > .6f; }
+
+        /// Nothing left that the ball could reach: a few stumps do not hold up the job.
+        bool OnlyStubs()
+        {
+            float low = Math.Max(1.2f, crane.TipHeight - Math.Max(crane.ChainMin, crane.ChainMax) - crane.BallRadius + .35f), m = 0;
+            for (int i = 0; i < n0; i++) if (blocks[i].Body == Stand && Counts(i) && wy[i] + Abs(ws[i]) * blocks[i].Hx + Abs(wc[i]) * blocks[i].Hy > low) m += blocks[i].Mass;
+            return m < totalMass * .035f;
+        }
 
         void Progress()
         {
@@ -267,12 +282,16 @@ namespace DBF.Sim
                     if (dx * dx + dy * dy > .16f) CountDown(i);
                 }
             }
-            if (!isDown && totalMass > 0 && Down >= Tuning.DownGoal)
+            if (!isDown && totalMass > 0 && (Down >= Tuning.DownGoal || ((tick & 31) == 0 && Down > .6f && OnlyStubs())))
             {
                 isDown = true; downTick = tick;
                 Emit(Ev.Down, bp.Width * .5f, 1, downMass);
             }
-            if (isDown) CrumbleLeftovers();
+            if (isDown)
+            {
+                if (tick == downTick + 80) for (int i = 0; i < n0; i++) if (IsKeepsake(i) && (blocks[i].Flags & BlockFlags.Gone) == 0) FoundProp(i);   // it always turns up
+                CrumbleLeftovers();
+            }
         }
     }
 }

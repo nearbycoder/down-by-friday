@@ -107,16 +107,16 @@ namespace DBF.Sim
 
         static void Shed(Bld b)
         {
-            // planks on two walls, a window towards the crane, a workbench that props up nothing
-            b.Stack(Ti, 0, .16f, 0, .62f, .62f, 0); b.Box(Gl, .04f, .62f, .12f, 1.24f, 0, 0, 1.3f); b.Box(Ti, 0, 1.24f, .16f, 1.86f);
-            b.Stack(Ti, 3.04f, .16f, 0, 1.86f, .62f, 0);
-            b.Slab(Ti, 0, 3.2f, 1.98f, .12f, 0, Flr, 2f, 1.1f);
+            // planks on two walls, a window towards the crane, a workbench that props up nothing. It has leaned since the Jubilee.
+            const float o = .035f;
+            b.Box(Ti, 0, 0, .16f, .31f, 0, 0); b.Box(Ti, 0, .31f, .16f, .62f, 0, 0); b.Box(Gl, o + .04f, .62f, o + .12f, 1.24f, Lit, 0, 1.3f); b.Box(Ti, o * 2, 1.24f, o * 2 + .16f, 1.86f, 0, 0);
+            b.Box(Ti, 3.04f, 0, 3.2f, .31f, 0, 0); b.Box(Ti, 3.04f, .31f, 3.2f, .62f, 0, 0); for (int i = 1; i < 3; i++) b.Box(Ti, 3.04f + o * i, .62f * i, 3.2f + o * i, .62f * (i + 1), 0, 0);
+            float s = o * 3; b.Slab(Ti, s - .03f, 3.2f + s, 1.98f, .12f, 0, Flr, 2f, 1.1f);
             var r = Bld.RoofSpec.House(Tl, 2); r.Tr = .1f; r.Tt = .07f; r.PieceR = 1.05f; r.PieceT = 1.05f; r.OverL = r.OverR = .25f; r.PostW = .12f; r.Attic = "bare";
-            b.Gable(0, 3.2f, 1.98f, .95f, r);
-            b.RoomAt(.16f, 0, 3.04f, 1.86f, Skins.Bare, true);
-            // the bench under the window
-            b.Box(Ti, .5f, 0, .6f, .82f, 0, 0, .5f); b.Box(Ti, 1.5f, 0, 1.6f, .82f, 0, 0, .5f); b.Box(Ti, .36f, .82f, 1.74f, .9f, 0, 2, .7f);
-            b.Put("gnome", .8f, .9f); b.Put("lawnmower", 2.4f, 0); b.Put("crate", 1.05f, 0);
+            b.Gable(s, 3.2f + s, 1.98f, .95f, r);
+            for (int i = 0; i < 3; i++) b.RoomAt(.16f + o * i - (i > 0 ? .02f : 0), .62f * i, 3.04f + o * i + .02f, .62f * (i + 1), Skins.Bare, true, 1.75f, 1.5f);
+            // the bottom boards are half height: they are what is left standing when the rest has gone
+            b.Put("table", 1.0f, 0); b.Put("gnome", .8f, .75f); b.Put("lawnmower", 2.4f, 0);
             b.Keep("bench", 5.2f, 0, "the bench");
             b.Done(3.2f, -8, 11);
         }
@@ -127,9 +127,9 @@ namespace DBF.Sim
             const float W = 5.6f, eav = 2.0f;
             foreach (var x in new[] { 0f, W - .3f })
             {
-                b.Stack(Bk, x, .3f, 0, .6f, .3f, 0); float c = x + .15f;
-                b.Box(Ti, x + .03f, .6f, x + .27f, .7f, 0, 1, 1.9f);
-                b.Box(Gl, c - .05f, .7f, c + .05f, 1.28f, 0, 0, 1.9f); b.Box(Ti, c - .08f, 1.28f, c + .08f, 1.36f, 0, 1, 1.9f); b.Box(Gl, c - .05f, 1.36f, c + .05f, eav - .3f, 0, 0, 1.9f);
+                b.Box(Bk, x, 0, x + .3f, .3f); float c = x + .15f;
+                b.Box(Ti, x + .03f, .3f, x + .27f, .4f, 0, 1, 1.9f);
+                b.Box(Gl, c - .05f, .4f, c + .05f, 1.28f, 0, 0, 1.9f); b.Box(Ti, c - .08f, 1.28f, c + .08f, 1.36f, 0, 1, 1.9f); b.Box(Gl, c - .05f, 1.36f, c + .05f, eav - .3f, 0, 0, 1.9f);
                 b.Box(Ti, x, eav - .3f, x + .3f, eav, 0, 1, 1.9f);
             }
             float xm = W / 2, rise = 1.35f, yb = eav - Bld.Bite;
@@ -141,13 +141,12 @@ namespace DBF.Sim
             b.Box(Fe, xm - .14f, cy, xm + .14f, cy + .1f, 0, 0, 1.9f); b.Box(Fe, xm - .05f, cy + .1f, xm + .05f, cy + .5f, 0, 0, .06f);
             // the lean-to with the tomatoes
             float x1 = W + 1.9f;
-            b.Stack(Bk, x1 - .3f, .3f, 0, .6f, .3f, 0); b.Box(Gl, x1 - .2f, .6f, x1 - .1f, 1.3f, 0, 0, 1.9f); b.Box(Ti, x1 - .3f, 1.3f, x1, 1.4f, 0, 1, 1.9f);
-            b.Box(Ti, W, 1.36f, W + .14f, 1.8f, 0, 1, 1.9f);
-            GlassSlope(b, W + .02f, 1.8f - Bld.Bite, x1 + .1f, 1.4f - .02f, 2);
+            b.Box(Bk, x1 - .3f, 0, x1, .3f); b.Box(Gl, x1 - .2f, .3f, x1 - .1f, 1.3f, 0, 0, 1.9f); b.Box(Ti, x1 - .3f, 1.3f, x1, 1.4f, 0, 1, 1.9f);
+            b.Box(Ti, W, 1.36f, W + .14f, 1.92f, 0, 1, 1.9f);
+            GlassSlope(b, W + .14f - .11f, 1.92f + .03f - Bld.Bite, x1 + .1f, 1.4f - .02f, 2);
             b.RoomAt(.3f, 0, W - .3f, eav, Skins.Plain, false); b.RoomAt(W, 0, x1 - .3f, 1.3f, Skins.Plain, false);
             // staging
-            b.Box(Ti, .5f, 0, .6f, .82f, 0, 0, .6f); b.Box(Ti, 1.75f, 0, 1.85f, .82f, 0, 0, .6f); b.Box(Ti, .42f, .82f, 1.93f, .9f, 0, 0, .8f);
-            b.Put("trophy", 1.5f, .9f); b.Put("crate", .85f, .9f); b.Put("shelf_pots", 3.75f, 0); b.Put("barrel", 2.32f, 0); b.Put("plant", 4.8f, 0); b.Put("crate", 1.17f, 0);
+            b.Put("table", 1.15f, 0); b.Put("trophy", 1.55f, .75f); b.Put("crate", .9f, .75f); b.Put("barrel", 2.3f, 0); b.Put("shelf_pots", 3.75f, 0); b.Put("plant", 4.8f, 0);
             b.Put("plant", W + .55f, 0); b.Put("plant", W + 1.2f, 0);
             b.Keep("flower_bed", x1 + 2.2f, 0, "the flower bed");
             b.Done(x1, -8, 15);
@@ -158,7 +157,7 @@ namespace DBF.Sim
             for (int i = 0; i <= panes; i++)
             {
                 b.Slope(Ti, x0 + ux * t, y0 + uy * t, x0 + ux * (t + bar), y0 + uy * (t + bar), .09f, 9, 1, 0, 1.9f); t += bar; if (i == panes) break;
-                b.Slope(Gl, x0 + ux * t, y0 + uy * t, x0 + ux * (t + s), y0 + uy * (t + s), .05f, 9, 0, .02f, 1.9f); t += s;
+                b.Slope(Gl, x0 + ux * t, y0 + uy * t, x0 + ux * (t + s), y0 + uy * (t + s), .065f, 9, 0, .012f, 1.9f); t += s;
             }
         }
 
@@ -166,7 +165,7 @@ namespace DBF.Sim
         {
             // it has been leaning on the coal store since the war. Every course is a finger further over.
             float lean = .035f; int n = 5; float h = .46f, w = .32f, y = 0;
-            for (int i = 0; i < n; i++) { float o = i * lean; b.Box(Bk, o, y, o + w, y + h); if (i < 4) { if (i == 0) { b.Box(Ti, 1.62f, 0, 1.7f, 1.84f, 0, 1, 1.6f); b.Box(Ti, 1.7f, 0, 1.86f, .92f, 0, 0, 1.8f); b.Box(Ti, 1.7f, .92f, 1.86f, 1.84f, 0, 0, 1.8f); } } y += h; }
+            for (int i = 0; i < n; i++) { float o = i * lean; if (i == 0) { b.Box(Bk, o, 0, o + w, .2f); b.Box(Bk, o, .2f, o + w, h); } else b.Box(Bk, o, y, o + w, y + h); if (i < 4) { if (i == 0) { b.Box(Ti, 1.62f, 0, 1.7f, 1.84f, 0, 1, 1.6f); b.Box(Ti, 1.7f, 0, 1.86f, .92f, 0, 0, 1.8f); b.Box(Ti, 1.7f, .92f, 1.86f, 1.84f, 0, 0, 1.8f); } } y += h; }
             b.Box(Sn, 1.6f, 1.84f, 2.02f, 2.3f);                                  // lintel over the door
             b.Slab(Ti, 4 * lean, 2.02f, 2.42f, .12f, 0, Flr, 2f, 1f);
             b.RoomAt(.4f, 0, 1.62f, 2.3f, Skins.Paint2, true);
@@ -175,7 +174,7 @@ namespace DBF.Sim
             float ax = -.18f, ay = 2.42f - .12f, bx = 2.25f, by = 2.42f + .42f;
             b.Slope(St, ax, ay + .0f, bx, by, .08f, 1.25f, 1); b.Box(Bk, 1.76f, 2.42f, 2.02f, 2.42f + .30f);
             // the coal store it leans on
-            b.Stack(Bk, 2.02f, .32f, 0, 1.6f, .4f, 1); b.Stack(Bk, 4.4f, .32f, 0, 1.2f, .4f, 1);
+            b.Box(Bk, 2.02f, 0, 2.34f, .2f, 0, 1); b.Stack(Bk, 2.02f, .32f, .2f, 1.6f, .47f, 1); b.Box(Bk, 4.4f, 0, 4.72f, .2f, 0, 1); b.Stack(Bk, 4.4f, .32f, .2f, 1.2f, .5f, 1);
             b.Post(Ti, 3.3f, .14f, 0, 1.36f, 1.4f);
             b.Slope(Tl, 2.1f, 1.6f - .0f, 4.95f, 1.6f - .4f * 2.85f / 2.38f + .06f, .12f, .95f, 1);
             b.RoomAt(2.34f, 0, 4.4f, 1.3f, Skins.Bare, false);
@@ -214,7 +213,7 @@ namespace DBF.Sim
             b.Level(2.75f, 2.6f, .22f, ws, Ti, 0, "stripe:bed", "tile*:bathtub,toilet");
             var r = Bld.RoofSpec.House(Tl, 1); r.OverR = 0; r.Attic = "bare:crate|crate";
             b.Gable(0, W - .75f, 5.35f, 2.3f, r);
-            b.Chimney(W - .375f, .75f, 5.35f, 8.6f, 0, 2);
+            b.Chimney(W - .375f, .75f, 5.35f, 8.6f, 0, 2); b.Aerial(W - .375f, 8.6f, 1.7f);
             // the scullery
             b.Wall(Ext(W + 1.9f, 1, 0, 'd', .34f), 0, 2.2f); b.Box(Ti, W, 2.3f, W + .16f, 2.55f, 0, 0, 1.9f);
             b.Slab(Ti, W, W + 2.24f, 2.3f, .1f, 0, 0, 1.9f, 1.2f);

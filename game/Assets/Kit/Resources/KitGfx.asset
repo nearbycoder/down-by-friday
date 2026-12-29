@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0e63c3ae31d293ba01952645642f2e, type: 3}
+  m_Name: KitGfx
+  m_EditorClassIdentifier: Assembly-CSharp::Kit.GfxRefs
+  Noise: {fileID: 2800000, guid: 3fbd7c7bc596f990aa417828b28352e5, type: 3}
+  Lit: {fileID: 4800000, guid: 2039981508ff59c15b93e9fa148cdf6d, type: 3}
+  Skin: {fileID: 4800000, guid: f1041fbce1fcb287fb206262a7971ae1, type: 3}
+  Glass: {fileID: 4800000, guid: c22a474e4871de52a9da6d609f63da01, type: 3}
+  Water: {fileID: 4800000, guid: d25a56caf667cf7fdb21b44b436691c1, type: 3}
+  Sprite: {fileID: 4800000, guid: c03484ffbc9cd2b2dbe01d23bfb9b0e2, type: 3}
+  Particle: {fileID: 4800000, guid: 366f5f56f5aa700af9545f3dc5795f63, type: 3}
+  Sky: {fileID: 4800000, guid: 6269447ba04711f54b78edde90d1e2c6, type: 3}
+  Beam: {fileID: 4800000, guid: db7382ca5ef48478abaa0d6f01dad888, type: 3}
+  Shafts: {fileID: 4800000, guid: f09397cfd8121b1699d4518103670c28, type: 3}
+  Normals:
+  - {fileID: 2800000, guid: b8f60d2915769669ab1425e3b94347ef, type: 3}
+  - {fileID: 2800000, guid: 5d2658527d08d5bc9b70815fb1466d94, type: 3}
+  - {fileID: 2800000, guid: 8fb1e629e7e6974f48d617c4c9800d4d, type: 3}
+  - {fileID: 2800000, guid: adc53d36f6bf31965b9115171ed27cf4, type: 3}
+  - {fileID: 2800000, guid: 50bbdec7967df144eab5515e4244e8d2, type: 3}
+  - {fileID: 2800000, guid: 137883dfd2c277dd287e55d9da5adc40, type: 3}
+  - {fileID: 2800000, guid: f5864b7dc7e239520ae490f9ac9da98e, type: 3}
+  - {fileID: 2800000, guid: 6ea3685dac6a159818a8fc57e1fb65bd, type: 3}
+  ORMs:
+  - {fileID: 2800000, guid: 9e0b9cfeea117423d8dd0be9ce2ff31c, type: 3}
+  - {fileID: 2800000, guid: e343b47483f5730688db3255bcdff2fa, type: 3}
+  - {fileID: 2800000, guid: 5287386351ae6b90aafb86ec3dad8aa9, type: 3}
+  - {fileID: 2800000, guid: f4d9b06b260c53040a5e059be8f7e8fc, type: 3}
+  - {fileID: 2800000, guid: 307eaac306bd4b683ba2139c518f1c69, type: 3}
+  - {fileID: 2800000, guid: a0ba5fd3ddef789589d6adb634d43520, type: 3}
+  - {fileID: 2800000, guid: 612a81c972f9440218fabe5fffc618bc, type: 3}
+  - {fileID: 2800000, guid: 89ff3ef3859608b3ba77212383092dc5, type: 3}

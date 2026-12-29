@@ -74,7 +74,7 @@ namespace DBF.Draw
                     if (s < -ok) err.Add($"overlap {-s:0.000}: {Name(x, i)} / {Name(y, j)}");
                     if (x.Prop >= 0 && (x.Flags & BlockFlags.Loose) != 0 || y.Prop >= 0 && (y.Flags & BlockFlags.Loose) != 0) continue;
                     if (s > (sl ? .012f : .0012f)) continue;
-                    if (!sl) { float ox = MathF.Min(x.Lx + x.Hx, y.Lx + y.Hx) - MathF.Max(x.Lx - x.Hx, y.Lx - y.Hx), oy = MathF.Min(x.Ly + x.Hy, y.Ly + y.Hy) - MathF.Max(x.Ly - x.Hy, y.Ly - y.Hy); if (MathF.Max(ox, oy) < .03f) continue; }
+                    if (!sl) { float ox = MathF.Min(x.Lx + x.Hx, y.Lx + y.Hx) - MathF.Max(x.Lx - x.Hx, y.Lx - y.Hx), oy = MathF.Min(x.Ly + x.Hy, y.Ly + y.Hy) - MathF.Max(x.Ly - x.Hy, y.Ly - y.Hy); if (MathF.Max(ox, oy) < .055f) continue; }
                     adj[i].Add(j); adj[j].Add(i);
                 }
             var seen = new bool[n]; var q = new Queue<int>(); for (int i = 0; i < n; i++) if ((B[i].Flags & BlockFlags.Anchor) != 0) { seen[i] = true; q.Enqueue(i); }
@@ -104,7 +104,7 @@ namespace DBF.Draw
                 case Mat.Plaster: return "#e8e0d0"; case Mat.Timber: return lit ? "#ffcf5a" : new[] { "#9a6b3c", "#4f7f78", "#6d3f22" }[b.Skin % 3];
                 case Mat.Concrete: return b.Skin == 1 ? "#85857e" : "#a8a8a0"; case Mat.Steel: return lit ? "#ff5f8a" : new[] { "#3f5a78", "#8a4a26", "#8f9aa5" }[b.Skin % 3];
                 case Mat.Glass: return lit ? "#ffd978" : b.Skin == 1 ? "#58b7a9" : "#a8d8ea"; case Mat.Tile: return new[] { "#c0603a", "#4a5566", "#38332f" }[b.Skin % 3];
-                case Mat.Stone: return "#cbbf9f"; case Mat.Iron: return "#2b2f36"; case Mat.Marble: return "#efe6e4"; default: return "#ff9d2e";
+                case Mat.Stone: return b.Skin == 1 ? "#2c2a2e" : "#cbbf9f"; case Mat.Iron: return "#2b2f36"; case Mat.Marble: return "#efe6e4"; default: return "#ff9d2e";
             }
         }
         static string Svg(string id, Blueprint p)

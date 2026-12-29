@@ -29,8 +29,26 @@ namespace DBF.Game
         /// Is this screen point (pixels, origin bottom left, as Input System gives it) on a button or a paper?
         public bool PointerOverUi(Vector2 screen)
         {
-            if (doc == null || root?.panel == null) return false; var p = new Vector2(screen.x / Mathf.Max(1, ScreenW) * W, (1 - screen.y / Mathf.Max(1, ScreenH)) * H); var e = root.panel.Pick(p); return e != null && e != root && e.pickingMode == PickingMode.Position;
+            if (doc == null || root?.panel == null) return false; var p = new Vector2(screen.x / Mathf.Max(1, ScreenW) * W, (1 - screen.y / Mathf.Max(1, ScreenH)) * H); var e = root.panel.Pick(p); return e != null && e != root && e.name != "pass" && e.pickingMode == PickingMode.Position;
         }
+
+        public bool Over(Vector2 screen) => PointerOverUi(screen);
+        public bool WantsInput => Blocking;
+        /// Everything off the screen, for clean pictures.
+        public bool Visible { get => root == null || root.style.display != DisplayStyle.None; set { if (root != null) root.style.display = value ? DisplayStyle.Flex : DisplayStyle.None; hidden = !value; } }
+        bool hidden;
+        /// For the autopilot: "settings", "pause", "lab", "controls", "sound", "picture", "comfort", "save", "shelf", "credits"; "" closes.
+        public void Open(string name)
+        {
+            switch (name ?? "")
+            {
+                case "": CloseConfirm(); if (menuOpen) CloseMenu(); if (shelfOpen) ToYard(); if (rollPreview) { rollPreview = false; BuildPhase(); } break;
+                case "settings": OpenMenu("sound"); break; case "pause": OpenMenu(); break;
+                case "shelf": shelfOpen = true; BuildPhase(); break; case "credits": rollPreview = true; hudL.Clear(); screenL.Clear(); hud = null; BuildCredits(); break;
+                default: OpenMenu(name); break;
+            }
+        }
+        bool rollPreview;
 
         // ---- state
         IGame game; IRules R => game.Rules; Settings Set => game.Settings;
@@ -44,7 +62,7 @@ namespace DBF.Game
         public void Init(IGame g)
         {
             game = g; Kit.Load(); Version = Application.version;
-            settings = Resources.Load<PanelSettings>("DBFUI/Panel"); settings = settings ? Instantiate(settings) : ScriptableObject.CreateInstance<PanelSettings>();
+            settings = Resources.Load<PanelSettings>("DBFUI/Panel"); settings = settings ? UnityEngine.Object.Instantiate(settings) : ScriptableObject.CreateInstance<PanelSettings>();
             settings.scaleMode = PanelScaleMode.ConstantPixelSize; settings.sortingOrder = 10;
             doc = gameObject.GetComponent<UIDocument>(); if (!doc) doc = gameObject.AddComponent<UIDocument>(); doc.panelSettings = settings;
             Btn.Sound = s => UiSound?.Invoke(s);
@@ -76,7 +94,7 @@ namespace DBF.Game
             root = doc.rootVisualElement; root.Clear(); root.pickingMode = PickingMode.Ignore; root.Font(Kit.Body); root.style.color = Ink.Black; root.style.flexGrow = 1; root.Fill();
             worldL = Kit.Box(root).Fill(); safe = Kit.Box(root).Abs(builtSafe.xMin, builtSafe.yMin, builtSafe.width < 0 ? 0 : builtSafe.xMax, builtSafe.yMax);
             hudL = Kit.Box(safe).Fill(); screenL = Kit.Box(safe).Fill(); modalL = Kit.Box(root).Fill(); menuL = Kit.Box(root).Fill(); topL = Kit.Box(safe).Fill();
-            modal = null; confirm = null; built = true; BuildPhase(); if (menuOpen) BuildMenu(); else if (game.Card != null) OnCard(game.Card); else if (awayText != null) ShowAway();
+            modal = null; confirm = null; built = true; BuildPhase(); if (menuOpen) BuildMenu(); else if (game.Card != null) OnCard(game.Card); else if (awayText != null) ShowAway(); if (hidden) root.style.display = DisplayStyle.None;
         }
         // usable size inside the safe area
         float UW => W - builtSafe.xMin - Mathf.Max(0, builtSafe.xMax); float UH => H - builtSafe.yMin - builtSafe.yMax;
@@ -120,15 +138,18 @@ namespace DBF.Game
         void Keys()
         {
             var k = Keyboard.current; var g = Gamepad.current; var m = Mouse.current; bool nav = false, any = false, esc = false, back = false, start = false; int step = 0;
-            if (k != null) { nav |= k.tabKey.wasPressedThisFrame || k.upArrowKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame || k.leftArrowKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame; any |= k.anyKey.wasPressedThisFrame; esc = k.escapeKey.wasPressedThisFrame; if (k.qKey.wasPressedThisFrame) step = -1; if (k.eKey.wasPressedThisFrame) step = 1; }
-            if (g != null) { var s = g.leftStick.ReadValue(); nav |= g.dpad.up.wasPressedThisFrame || g.dpad.down.wasPressedThisFrame || g.dpad.left.wasPressedThisFrame || g.dpad.right.wasPressedThisFrame || s.sqrMagnitude > .3f || g.buttonSouth.wasPressedThisFrame; any |= g.buttonSouth.wasPressedThisFrame || g.startButton.wasPressedThisFrame; start = g.startButton.wasPressedThisFrame; back = g.buttonEast.wasPressedThisFrame; if (g.leftShoulder.wasPressedThisFrame) step = -1; if (g.rightShoulder.wasPressedThisFrame) step = 1; }
+            if (k != null) { nav |= k.tabKey.wasPressedThisFrame || k.upArrowKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame || k.leftArrowKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame; any |= k.anyKey.wasPressedThisFrame; esc = k.escapeKey.wasPressedThisFrame; if (k.qKey.wasPressedThisFrame) step = -1; if (k.eKey.wasPressedThisFrame) step = 1; if (k.gKey.wasPressedThisFrame) Barbara(); }
+            if (g != null) { var s = g.leftStick.ReadValue(); nav |= g.dpad.up.wasPressedThisFrame || g.dpad.down.wasPressedThisFrame || g.dpad.left.wasPressedThisFrame || g.dpad.right.wasPressedThisFrame || s.sqrMagnitude > .3f || g.buttonSouth.wasPressedThisFrame; any |= g.buttonSouth.wasPressedThisFrame || g.startButton.wasPressedThisFrame; start = g.startButton.wasPressedThisFrame; back = g.buttonEast.wasPressedThisFrame; if (g.leftShoulder.wasPressedThisFrame) step = -1; if (g.rightShoulder.wasPressedThisFrame) { step = 1; Barbara(); } }
             if (m != null && (m.leftButton.wasPressedThisFrame || m.delta.ReadValue().sqrMagnitude > 9) || Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame) { if (Btn.ShowFocus) { Btn.ShowFocus = false; Focused()?.MarkDirtyRepaint(); } }
+            if (game.Phase == Phase.Title && !menuOpen && confirm == null && modal == null && Focused() == null && (g != null && (g.buttonSouth.wasPressedThisFrame || g.startButton.wasPressedThisFrame) || k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame))) { StartPlay(); return; }
             bool swinging = (game.Phase == Phase.Shift || game.Phase == Phase.Finale) && !Blocking && modal == null;
             if (nav && !swinging) { if (!Btn.ShowFocus) { Btn.ShowFocus = true; Focused()?.MarkDirtyRepaint(); } if (Focused() == null) FocusFirst(); }
             if (esc || start || back) { if (Back(esc || start)) return; }
             if (game.Phase == Phase.Yard && !Blocking && step != 0) StepStation(step);
             if (game.Phase == Phase.Title && any && !esc && !menuOpen && confirm == null && !nav && !start) { if (k != null && (k.leftArrowKey.isPressed || k.rightArrowKey.isPressed || k.tabKey.isPressed || k.enterKey.isPressed)) return; StartPlay(); }
         }
+        /// The goose goes where the crane is pointing (keyboard and pad have no second pointer).
+        void Barbara() { if (game.Phase == Phase.Shift && !Blocking && game.Site?.Crane != null && game.Site.Crane.Goose) (game as Game)?.SendGoose(); }
         VisualElement Focused() => root?.focusController?.focusedElement as VisualElement;
         void FocusFirst() { var f = (VisualElement)null; var scope = confirm ?? (menuOpen ? menuL : modal ?? screenL); if (scope == screenL && first != null && first.panel != null) f = first; else scope.Query<VisualElement>().ForEach(e => { if (f == null && e.focusable && e.canGrabFocus && (e is Btn || e is Rule)) f = e; }); f?.Focus(); }
         void AfterOpen() { if (Btn.ShowFocus && LabW == 0) root.schedule.Execute(() => { Focused()?.Blur(); FocusFirst(); }).StartingIn(30); }
@@ -167,7 +188,7 @@ namespace DBF.Game
         void NextToast()
         {
             if (toasts.Count == 0) { toasting = false; return; } toasting = true; var s = toasts.Dequeue(); var hold = Kit.Box(topL).Abs(0, null, 0, Short ? 14 : game.Phase == Phase.Shift && Tall ? 170 : 34).Row(Align.Center, Justify.Center);
-            var p = new Paper(Sheet.Tag, Ink.Buff, s.Length) { Lift = 6 }.Pad(9, 16, 9, 32).In(hold); p.style.maxWidth = Mathf.Min(W - 24, 460); Kit.Text(s, Kit.Bold, 17, Ink.Black, TextAnchor.MiddleLeft, true).In(p);
+            var p = new Paper(Sheet.Tag, Ink.Buff, s.Length) { Lift = 6 }.NoPick().Pad(9, 16, 9, 32).In(hold); p.style.maxWidth = Mathf.Min(W - 24, 460); Kit.Text(s, Kit.Bold, 17, Ink.Black, TextAnchor.MiddleLeft, true).In(p);
             SlideIn(p, 0, 26, -.8f); Play(.25f, k => p.Op(1 - k), () => { hold.RemoveFromHierarchy(); NextToast(); }, 2.2f + s.Length * .035f);
         }
         void OnBought(UpgradeDef u) { UiSound?.Invoke("coin"); if (game.Phase == Phase.Yard) BuildPhase(); }

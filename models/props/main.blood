@@ -23,7 +23,36 @@ priv fn make(name: str) -> Option<Model> {
     if name == "reception_desk" { return .Some(reception_desk()) }
     if name == "vending" { return .Some(vending()) }
     if name == "lawnmower" { return .Some(lawnmower()) }
+    if name == "shelf_pots" { return .Some(shelf_pots()) }
+    if name == "turbine" { return .Some(turbine()) }
+    if name == "control_desk" { return .Some(control_desk()) }
+    if name == "server" { return .Some(server()) }
+    if name == "plant" { return .Some(plant()) }
+    if name == "arcade" { return .Some(arcade()) }
+    if name == "ice_cream_cone" { return .Some(ice_cream_cone()) }
+    if name == "window_sash" { return .Some(window_sash()) }
+    if name == "window_city" { return .Some(window_city()) }
+    if name == "door_house" { return .Some(door_house()) }
+    if name == "door_shop" { return .Some(door_shop()) }
+    if name == "radiator" { return .Some(radiator()) }
+    if name == "picture_frame" { return .Some(picture_frame()) }
+    if name == "wall_lamp" { return .Some(wall_lamp()) }
+    if name == "pendant_lamp" { return .Some(pendant_lamp()) }
+    if name == "sconce" { return .Some(sconce()) }
+    if name == "stair_flight" { return .Some(stair_flight()) }
+    if name == "fireplace" { return .Some(fireplace()) }
+    if name == "kitchen_shelf" { return .Some(kitchen_shelf()) }
+    if name == "chimney_pot" { return .Some(chimney_pot()) }
+    if name == "chimney_pot_b" { return .Some(chimney_pot_b()) }
+    if name == "gutter" { return .Some(gutter()) }
+    if name == "downpipe" { return .Some(downpipe()) }
+    if name == "antenna_tv" { return .Some(antenna_tv()) }
+    if name == "dormer" { return .Some(dormer()) }
+    if name == "balcony_rail" { return .Some(balcony_rail()) }
+    if name == "string_bulbs" { return .Some(string_bulbs()) }
+    if name == "awning_shop" { return .Some(awning_shop()) }
+    if name == "sign_shop" { return .Some(sign_shop()) }
     .None
 }
-priv const ALL: [str; 21] = ["armchair", "sofa", "bed", "wardrobe", "table", "chair", "bookcase", "desk", "crate", "barrel", "cooker", "bathtub", "toilet", "sink", "telly", "floor_lamp", "boiler", "filing_cabinet", "reception_desk", "vending", "lawnmower"]
+priv const ALL: [str; 50] = ["armchair", "sofa", "bed", "wardrobe", "table", "chair", "bookcase", "desk", "crate", "barrel", "cooker", "bathtub", "toilet", "sink", "telly", "floor_lamp", "boiler", "filing_cabinet", "reception_desk", "vending", "lawnmower", "shelf_pots", "turbine", "control_desk", "server", "plant", "arcade", "ice_cream_cone", "window_sash", "window_city", "door_house", "door_shop", "radiator", "picture_frame", "wall_lamp", "pendant_lamp", "sconce", "stair_flight", "fireplace", "kitchen_shelf", "chimney_pot", "chimney_pot_b", "gutter", "downpipe", "antenna_tv", "dormer", "balcony_rail", "string_bulbs", "awning_shop", "sign_shop"]
 pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

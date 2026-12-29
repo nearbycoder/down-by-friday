@@ -1,0 +1,47 @@
+/* Every colour and size a game wants to change is a variable here. Put your own in Assets/Game/Resources/Theme.uss as .kit-root { --ink: ... } */
+.kit-root {
+    --ink: #F4EBDD; --ink-dim: rgba(244,235,221,0.66); --accent: #F2A541; --accent-ink: #24170A; --good: #7CC48D; --bad: #E0664F; --track: rgba(0,0,0,0.42); --line: rgba(255,240,215,0.16);
+    --card-top: #3A332FF5; --card-bottom: #241F1DF8; --card-edge: rgba(255,232,196,0.30); --card-round: 16; --card-shape: 0; --card-shadow: 0.5;
+    --btn-top: #57493F; --btn-bottom: #3B312B; --main-top: #FFC36B; --main-bottom: #E08A2C;
+    color: var(--ink); font-size: 17px; -unity-font-definition: resource("Kit/KitText"); flex-grow: 1;
+}
+.kit-root .unity-label { padding: 0; margin: 0; }
+.kit-bold { -unity-font-definition: resource("Kit/KitBold"); }
+.kit-title { -unity-font-definition: resource("Kit/KitBold"); font-size: 34px; letter-spacing: 0.5px; margin-bottom: 10px; white-space: normal; }
+.kit-head { -unity-font-definition: resource("Kit/KitBold"); font-size: 14px; letter-spacing: 2px; color: var(--accent); margin-top: 18px; margin-bottom: 6px; }
+.kit-dim { color: var(--ink-dim); font-size: 15px; white-space: normal; }
+.kit-wrap { white-space: normal; }
+.kit-over { text-shadow: 0 2px 6px rgba(0,0,0,0.85); -unity-text-outline-width: 0.6px; -unity-text-outline-color: rgba(10,8,6,0.8); }
+.kit-row { flex-direction: row; align-items: center; }
+.kit-card { padding: 22px 26px; }
+.kit-btn { --card-top: var(--btn-top); --card-bottom: var(--btn-bottom); --card-round: 12; --card-shadow: 0.35; min-height: 48px; padding: 10px 20px; margin: 5px 4px; align-items: center; justify-content: center; flex-direction: row; -unity-font-definition: resource("Kit/KitBold"); font-size: 18px; transition-property: scale, opacity; transition-duration: 0.09s; }
+.kit-btn:hover { scale: 1.025; } .kit-btn:active { scale: 0.96; } .kit-btn:disabled { opacity: 0.45; }
+.kit-btn--main { --card-top: var(--main-top); --card-bottom: var(--main-bottom); --card-edge: rgba(255,250,235,0.7); color: var(--accent-ink); }
+.kit-btn--bad { --card-top: #B9503C; --card-bottom: #7E3125; }
+.kit-btn--quiet { --card-top: rgba(255,240,215,0.08); --card-bottom: rgba(255,240,215,0.03); --card-shadow: 0; }
+.kit-line { min-height: 50px; flex-direction: row; align-items: center; justify-content: space-between; border-bottom-width: 1px; border-bottom-color: var(--line); padding: 4px 8px; }
+.kit-line:hover { background-color: rgba(255,240,215,0.05); }
+.kit-line__name { flex-shrink: 1; flex-basis: 44%; flex-grow: 1; white-space: normal; padding-right: 12px; }
+.kit-line__side { flex-direction: row; align-items: center; justify-content: flex-end; flex-basis: 56%; flex-shrink: 1; }
+.kit-line__value { min-width: 58px; -unity-text-align: middle-right; -unity-font-definition: resource("Kit/KitBold"); }
+.kit-slide { height: 40px; flex-grow: 1; min-width: 90px; max-width: 260px; justify-content: center; }
+.kit-slide__track { height: 10px; border-radius: 5px; background-color: var(--track); }
+.kit-slide__fill { height: 10px; border-radius: 5px; background-color: var(--accent); }
+.kit-slide__knob { position: absolute; width: 24px; height: 24px; top: 8px; margin-left: -12px; border-radius: 12px; background-color: var(--ink); border-width: 3px; border-color: var(--accent); }
+.kit-switch { width: 58px; height: 32px; border-radius: 16px; background-color: var(--track); transition-property: background-color; transition-duration: 0.12s; }
+.kit-switch__knob { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 12px; background-color: var(--ink); transition-property: left; transition-duration: 0.12s; }
+.kit-switch--on { background-color: var(--accent); } .kit-switch--on .kit-switch__knob { left: 30px; }
+.kit-pick__arrow { width: 44px; height: 44px; -unity-text-align: middle-center; font-size: 22px; -unity-font-definition: resource("Kit/KitBold"); color: var(--accent); }
+.kit-pick__value { min-width: 100px; -unity-text-align: middle-center; -unity-font-definition: resource("Kit/KitBold"); }
+/* The ring only shows for keys and gamepad, where it is needed. */
+.kit-root--keys .kit-focus:focus { border-width: 3px; border-color: var(--accent); border-radius: 12px; }
+.kit-root--keys .kit-btn--main:focus { border-color: var(--ink); }
+.kit-toasts { position: absolute; left: 0; right: 0; top: 14px; align-items: center; }
+.kit-toast { padding: 12px 20px; margin-bottom: 8px; max-width: 86%; flex-direction: row; align-items: center; transition-property: opacity, translate; transition-duration: 0.22s; transition-timing-function: ease-out-back; }
+.kit-toast--off { opacity: 0; translate: 0 -30px; }
+.kit-tip { position: absolute; padding: 12px 16px; max-width: 320px; transition-property: opacity; transition-duration: 0.1s; --card-shadow: 0.7; }
+.kit-pop { position: absolute; left: 0; top: 0; -unity-font-definition: resource("Kit/KitBold"); font-size: 24px; text-shadow: 0 2px 4px rgba(0,0,0,0.8); -unity-text-outline-width: 0.8px; -unity-text-outline-color: rgba(10,8,6,0.85); }
+.kit-shade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(8,6,5,0.62); align-items: center; justify-content: center; }
+.kit-field { min-height: 90px; margin: 6px 0; } .kit-field .unity-base-text-field__input { background-color: var(--track); color: var(--ink); border-width: 1px; border-color: var(--line); border-radius: 8px; padding: 8px; font-size: 13px; white-space: normal; -unity-text-align: upper-left; }
+.kit-root .unity-scroller--vertical { width: 10px; margin-left: 6px; border-width: 0; background-color: rgba(0,0,0,0); } .kit-root .unity-scroller__low-button, .kit-root .unity-scroller__high-button { display: none; } .kit-root .unity-scroller--vertical .unity-base-slider { margin: 0; } .kit-root .unity-scroller .unity-base-slider__tracker { background-color: var(--track); border-width: 0; border-radius: 5px; width: 8px; } .kit-root .unity-scroller .unity-base-slider__dragger { background-color: var(--line); border-width: 0; border-radius: 5px; width: 8px; } .kit-root .unity-scroller .unity-base-slider__dragger-border { display: none; } .kit-root .unity-scroll-view__content-container { padding-right: 4px; }
+.kit-pointer { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin-left: -17px; margin-top: -17px; }

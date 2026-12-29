@@ -56,6 +56,10 @@ pub fn fb(u: f32, w: f32, px: i32, py: i32, oct: u32, s: u32) -> f32 {
     for i in 0u32..oct { o += k * pn(u, w, x, y, s + i * 101u32); k *= 0.5; x *= 2i32; y *= 2i32 }
     o * 0.82
 }
+/// Long streaks: the same noise, but each streak starts somewhere else, so the lattice never lines up.
+pub fn st(u: f32, w: f32, px: i32, py: i32, oct: u32, s: u32) -> f32 {
+    if px < py { fb(u + 1.1 / px.to_f32() * pn(u, w, 3i32, py / 2i32 + 1i32, s + 911u32), w, px, py, oct, s) } else { fb(u, w + 1.1 / py.to_f32() * pn(u, w, px / 2i32 + 1i32, 3i32, s + 911u32), px, py, oct, s) }
+}
 /// Sharp crests, 0..1.
 pub fn rg(u: f32, w: f32, px: i32, py: i32, oct: u32, s: u32) -> f32 {
     let k = 1.0f32; let o = 0.0f32; let t = 0.0f32; let x = px; let y = py

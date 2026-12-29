@@ -1,0 +1,5 @@
+/// `bloodshot`: the few files of the engine the surface painter uses.
+Package {
+    name: "bloodshot"
+    caps: [.Fs, .Process, .Clock, .Env, .Stdio, .Scheduler]
+}

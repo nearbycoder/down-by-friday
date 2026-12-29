@@ -2,14 +2,44 @@
 namespace bloodshot.dbf
 
 priv fn make(name: str) -> Option<Model> {
-    if name == "mug" { return .Some(mug()) }
+    if name == "crane_tracks" { return .Some(crane_tracks()) }
+    if name == "crane_house" { return .Some(crane_house()) }
+    if name == "crane_counterweight" { return .Some(crane_counterweight()) }
     if name == "boom_base" { return .Some(boom_base()) }
     if name == "boom_mid" { return .Some(boom_mid()) }
     if name == "boom_tip" { return .Some(boom_tip()) }
     if name == "chain_link" { return .Some(chain_link()) }
     if name == "hook" { return .Some(hook()) }
     if name == "shackle" { return .Some(shackle()) }
+    if name == "ball_iron" { return .Some(ball_iron()) }
+    if name == "ball_spikes" { return .Some(ball_spikes()) }
+    if name == "ball_bell" { return .Some(ball_bell()) }
+    if name == "ball_furnace" { return .Some(ball_furnace()) }
+    if name == "ball_magnet" { return .Some(ball_magnet()) }
+    if name == "ball_piano" { return .Some(ball_piano()) }
+    if name == "thumper" { return .Some(thumper()) }
+    if name == "flywheel" { return .Some(flywheel()) }
+    if name == "winch_drum" { return .Some(winch_drum()) }
+    if name == "floodlight" { return .Some(floodlight()) }
+    if name == "dynamite" { return .Some(dynamite()) }
+    if name == "fuse_box" { return .Some(fuse_box()) }
+    if name == "goose_body" { return .Some(goose_body()) }
+    if name == "goose_wing" { return .Some(goose_wing()) }
+    if name == "goose_head" { return .Some(goose_head()) }
+    if name == "mattress" { return .Some(mattress()) }
+    if name == "camera_tripod" { return .Some(camera_tripod()) }
+    if name == "tea_urn" { return .Some(tea_urn()) }
+    if name == "broom" { return .Some(broom()) }
+    if name == "hivis_peg" { return .Some(hivis_peg()) }
+    if name == "radio" { return .Some(radio()) }
+    if name == "mug" { return .Some(mug()) }
+    if name == "engine_1" { return .Some(engine("engine_1", false)) }
+    if name == "engine_2" { return .Some(engine("engine_2", true)) }
+    // put together, for pictures only
+    if name == "crane_all" { return .Some(crane_all(false)) }
+    if name == "crane_full" { return .Some(crane_all(true)) }
+    if name == "goose_all" { return .Some(goose_all()) }
     .None
 }
-priv const ALL: [str; 7] = ["mug", "boom_base", "boom_mid", "boom_tip", "chain_link", "hook", "shackle"]
+priv const ALL: [str; 33] = ["crane_tracks", "crane_house", "crane_counterweight", "boom_base", "boom_mid", "boom_tip", "chain_link", "hook", "shackle", "ball_iron", "ball_spikes", "ball_bell", "ball_furnace", "ball_magnet", "ball_piano", "thumper", "flywheel", "winch_drum", "floodlight", "dynamite", "fuse_box", "goose_body", "goose_wing", "goose_head", "mattress", "camera_tripod", "tea_urn", "broom", "hivis_peg", "radio", "mug", "engine_1", "engine_2"]
 pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }

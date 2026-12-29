@@ -43,7 +43,7 @@ pub fn words(mut m: bloodshot.Mesh3D, s: str, h: f32, x: f32, y: f32, z: f32) { 
 pub fn words_in(mut m: bloodshot.Mesh3D, s: str, h: f32, most: f32, x: f32, y: f32, z: f32) { let w = text_width(s) * h; let k = if w > most { most / w } else { 1.0 }; put(mut m, faces(text(s, h, 0.002, 0.0)), bloodshot.Transform3D { x: v(k, 0.0, 0.0), y: v(0.0, 1.0, 0.0), z: v(0.0, 0.0, 1.0), origin: v(x, y, z) }) }
 pub fn bolt(mut m: bloodshot.Mesh3D, c: bloodshot.V3, n: bloodshot.V3, r: f32) { m.push_tube(c.sub(n.mul(r * 0.3)), c.add(n.mul(r * 0.6)), bloodshot.TubeOptions { r0: r, r1: r * 0.72, segments: 7, cap: true }) }
 /// A pipe whose thickness is given at every point.
-pub fn pipe2(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r: [f32], sides: u64) { let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { k.push(bloodshot.section3d(pts[i], r[i], r[i])) }; m.sweep(k.view_of(), v(1.0, 0.13, 0.07), sides, 3u64) }
+pub fn pipe2(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r: [f32], sides: u64) { let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { k.push(bloodshot.section3d(pts[i], r[i], r[i])) }; m.sweep(k.view_of(), v(1.0, 0.13, 0.07), sides, 2u64) }
 /// A flat strap along points, w wide across `side` and t thick.
 pub fn mirrored(m: bloodshot.Mesh3D) -> bloodshot.Mesh3D { let o = mesh(); put(mut o, m, bloodshot.Transform3D { x: v(-1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), z: v(0.0, 0.0, 1.0), origin: v(0.0, 0.0, 0.0) }); o }
 pub fn both(mut o: bloodshot.Mesh3D, m: bloodshot.Mesh3D) { put(mut o, m, at(0.0, 0.0, 0.0)); put(mut o, mirrored(m), at(0.0, 0.0, 0.0)) }

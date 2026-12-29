@@ -17,7 +17,7 @@ namespace DBF.Shot
             new[]{.62f,.30f,.22f}, new[]{.86f,.82f,.74f}, new[]{.70f,.50f,.28f}, new[]{.60f,.61f,.60f}, new[]{.36f,.42f,.50f}, new[]{.60f,.82f,.86f},
             new[]{.38f,.38f,.46f}, new[]{.72f,.68f,.58f}, new[]{.40f,.62f,.42f}, new[]{.25f,.25f,.28f}, new[]{.90f,.88f,.90f} };
         static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
-        static int Main(string[] a)
+        public static int Main(string[] a)
         {
             var o = new Dictionary<string, string>();
             for (int i = 0; i < a.Length; i++) if (a[i].StartsWith("--")) o[a[i][2..]] = i + 1 < a.Length && !a[i + 1].StartsWith("--") ? a[++i] : "1";
@@ -49,6 +49,7 @@ namespace DBF.Shot
                     foreach (var e in s.Events) { ev[(int)e.Kind]++; if (log && e.Kind != Ev.Creak && e.Kind != Ev.Break && e.Kind != Ev.Thud && e.Kind != Ev.Glass && e.Kind != Ev.Spark) Console.WriteLine($"{t:0.00} {e.Kind} {e.Mat} mag {e.Mag:0.0} at {e.X:0.0},{e.Y:0.0}"); }
                     s.ClearEvents();
                 }
+                if (o.ContainsKey("stress")) { float mr = 0; int me = -1; for (int e = 0; e < s.BondCount; e++) if (s.Bonds[e].Alive && s.Blocks[s.Bonds[e].A].Body == Site.Stand && s.Bonds[e].R > mr) { mr = s.Bonds[e].R; me = e; } if (me >= 0) Console.WriteLine($"{at[f]:0.0}s worst joint {mr:0.00} at {s.Bonds[me].X:0.0},{s.Bonds[me].Y:0.0} St {s.Bonds[me].St:0} Sc {s.Bonds[me].Sc:0} Ss {s.Bonds[me].Ss:0} L {s.Bonds[me].L:0.00}"); }
                 Draw(cv, s, f % cols * W, f / cols * Hh, W, Hh, x0, y0, x1, y1, o.ContainsKey("stress"));
             }
             cv.Save(G("out", "shot.png"));
@@ -58,7 +59,7 @@ namespace DBF.Shot
         }
         public static Blueprint Make(string id, int seed)
         {
-            if (id.StartsWith("tower") && int.TryParse(id[5..], out int n)) return Handmade.Tower(n); if (id == "chimney") return Handmade.Chimney();
+            if (id.StartsWith("tower") && int.TryParse(id[5..], out int n)) return Handmade.Tower(n); if (id == "stack") return Handmade.Chimney();
             return Array.IndexOf(Blueprints.Ids, id) >= 0 || id.StartsWith("overtime") ? Blueprints.Build(id, seed) : null;
         }
         static void Script(string s, float t, ref CraneInput inp)

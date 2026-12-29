@@ -17,7 +17,7 @@ namespace DBF.Game
         void BuildTitle()
         {
             // a press anywhere that is not a button starts the first shift
-            var all = Kit.Box(screenL, true).Fill(); all.RegisterCallback<PointerUpEvent>(e => { if (e.target == all) StartPlay(); });
+            var all = Kit.Box(screenL, true).Fill(); all.name = "pass"; all.RegisterCallback<PointerUpEvent>(e => { if (e.target == all) StartPlay(); });
             var tx = Kit.Tex("title"); float asp = tx ? (float)tx.width / tx.height : 1.9f; float sw = Mathf.Min(UW - 20, Short ? UH * .56f * asp : Mathf.Min(UH * .44f * asp, 760)); float sh = sw / asp; float top = Short ? 4 : Tall ? UH * .06f : UH * .05f;
             var sign = Kit.Box(screenL).Size(sw, sh).Abs((UW - sw) / 2, top); if (tx) { sign.style.backgroundImage = tx; sign.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain); } else SignText(sign, sw);
             sign.style.transformOrigin = new TransformOrigin(Length.Percent(50), 0);
@@ -47,7 +47,7 @@ namespace DBF.Game
         }
 
         // ---- moving on: one part of the old crane goes into the new one
-        bool movePreview; Station? melt;
+        Station? melt;
         void BuildMove()
         {
             var back = Kit.Box(screenL, true).Fill().Bg(new Color(.07f, .06f, .06f, .62f)); var sc = Scroller(back).Fill(); var col = sc.contentContainer; col.Col(Align.Center).Pad(Short ? 10 : 22, 12, 24, 12);
@@ -61,17 +61,17 @@ namespace DBF.Game
                 var stamp = new Stamp("MELT", Ink.Red, 26).Rot(-12).Show(false).In(c); stamp.Abs(null, 8, 8); cards.Add((c, d.Part, stamp)); var part = d.Part; if (done) hit.SetOn(false);
                 hit.Click = () => { melt = part; UiSound?.Invoke("stamp"); foreach (var q in cards) { q.st.Show(q.s == part); q.p.Tint = q.s == part ? Ink.Cream : R.S.Melted.Contains(q.s) ? Ink.Buff.Mul(.75f) : Ink.Buff; q.p.MarkDirtyRepaint(); } go.SetOn(true); go.Focus(); }; if (first == null && !done) first = hit; SlideIn(c, 0, 40, (i % 2 == 0 ? -1 : 1) * .6f, i * .06f); i++;
             }
-            var row = Kit.Box(col).Row(Align.Center, Justify.Center).Mar(14); if (movePreview && game.Phase != Phase.Move) { var b = new Btn(Btn.Look.Paper, Ink.Paper, "Not yet", 18).Mar(0, 12).In(row); b.Click = () => { movePreview = false; BuildPhase(); }; }
-            go = new Btn(Btn.Look.Enamel, Ink.Yellow, "INTO THE FURNACE", 26).In(row); go.style.minHeight = 58; go.SetOn(melt != null); go.Click = () => { if (melt == null) return; var x = melt.Value; melt = null; movePreview = false; game.Move(x); if (game.Phase == Phase.Yard) BuildPhase(); };
+            var row = Kit.Box(col).Row(Align.Center, Justify.Center).Mar(14); 
+            go = new Btn(Btn.Look.Enamel, Ink.Yellow, "INTO THE FURNACE", 26).In(row); go.style.minHeight = 58; go.SetOn(melt != null); go.Click = () => { if (melt == null) return; var x = melt.Value; melt = null; game.Move(x); };
         }
 
         // ---- the last job: it has to be up by Friday
         void BuildFinale()
         {
-            int n = R.S.FinalePieces, tot = Mathf.Max(1, R.FinaleTotal); float w = Mathf.Min(UW - 24, 430); var c = new Paper(Sheet.Card, Ink.Cream, 9).Pad(12, 18, 12, 18).In(screenL); c.W(w).Abs((UW - w) / 2, Tall ? 92 : null, null, Tall ? null : 16).Col(Align.Center); c.name = "finale";
+            int n = R.S.FinalePieces, tot = Mathf.Max(1, R.FinaleTotal); float w = Mathf.Min(UW - 24, 430); var c = new Paper(Sheet.Card, Ink.Cream, 9).NoPick().Pad(12, 18, 12, 18).In(screenL); c.W(w).Abs((UW - w) / 2, Tall ? 92 : null, null, Tall ? null : 16).Col(Align.Center); c.name = "finale";
             Kit.Text("IT HAS TO BE UP BY FRIDAY", Kit.Head, 21, Ink.Red, TextAnchor.MiddleCenter).In(c); var name = Kit.Text("", Kit.Head, 28, Ink.Black, TextAnchor.MiddleCenter, true).In(c); var line = Kit.Text("", Kit.Body, 17, Ink.Black, TextAnchor.UpperCenter, true).In(c);
             var wall = new Drawn((m, r) => { var p = m.painter2D; int per = Mathf.Max(8, Mathf.CeilToInt(tot / 2f)), k = 0; float bw = r.width / (per + .5f), bh = r.height / Mathf.Ceil(tot / (float)per); for (int row = 0; k < tot; row++) for (int x = 0; x < per && k < tot; x++, k++) { var q = new Rect(r.x + (x + (row % 2) * .5f) * bw + 1, r.yMax - (row + 1) * bh + 1, bw - 2, bh - 2); if (k < R.S.FinalePieces) Kit.Rect(p, q, Ink.Mix(Ink.Red, Ink.Yellow, Kit.Hash(k) * .25f)); else Btn.Ring(p, q, 0, Ink.Black.A(.4f), 1); } }).H(26).Mar(9).In(c); wall.style.alignSelf = Align.Stretch;
-            void Fresh() { var q = R.FinaleNext; n = R.S.FinalePieces; name.text = q != null ? q.Name : "That's it, then."; line.text = q != null ? q.Line : "Have a look at it."; wall.MarkDirtyRepaint(); }
+            void Fresh() { var q = R.FinaleNext; n = R.S.FinalePieces; name.text = q != null ? q.Name : "That's it, then."; line.text = q != null ? "Hang it over its place and hold it there." : "Have a look at it."; wall.MarkDirtyRepaint(); }
             Fresh(); SlideIn(c, 0, 40); var prev = tick; tick = dt => { prev?.Invoke(dt); if (n != R.S.FinalePieces) { Fresh(); if (!Calm) Play(.3f, k => c.Scl(1 + .05f * Mathf.Sin(k * Mathf.PI))); } };
 
         }
@@ -86,7 +86,7 @@ namespace DBF.Game
             void L(string a, string b) { var r = Kit.Box(d).Row(Align.Center, Justify.SpaceBetween).Mar(3); Kit.Text(a, Kit.Typed, 15, Ink.Blue).In(r); Kit.Text(b, Kit.Typed, 15, Ink.Blue).In(r); }
             L("Brought down", Kit.Tonnes(s.TonnesEver)); L("Buildings", s.JobsDone.ToString()); L("Down by Friday", s.JobsOnTime.ToString()); L("Left standing", s.KeptThings.Count.ToString()); L("On the shelf", s.Keepsakes.Count.ToString()); L("Biggest fall", Kit.Tonnes(s.BiggestFall)); L("Took home", Kit.MoneyShort(s.MoneyEver));
             float y = 0, sp = Calm ? 40 : 46; bool fast = false; bg.RegisterCallback<PointerDownEvent>(e => fast = true); bg.RegisterCallback<PointerUpEvent>(e => fast = false);
-            var over = new Btn(Btn.Look.Enamel, Ink.Yellow, "OVERTIME", 28).Show(false).In(screenL); over.W(Mathf.Min(UW - 40, 260)).H(60).Abs((UW - Mathf.Min(UW - 40, 260)) / 2, null, null, 24); over.Click = () => game.NextShift(); first = over; var skip = new Btn(Btn.Look.Paper, Ink.Paper, "Skip", 16).Abs(null, null, 14, 14).In(screenL); skip.Click = () => y = 99999;
+            var over = new Btn(Btn.Look.Enamel, Ink.Yellow, "OVERTIME", 28).Show(false).In(screenL); over.W(Mathf.Min(UW - 40, 260)).H(60).Abs((UW - Mathf.Min(UW - 40, 260)) / 2, null, null, 24); over.Click = () => { if (rollPreview) { rollPreview = false; BuildPhase(); } else if (game is Game g) g.FinishCredits(); else game.NextShift(); }; first = over; var skip = new Btn(Btn.Look.Paper, Ink.Paper, "Skip", 16).Abs(null, null, 14, 14).In(screenL); skip.Click = () => y = 99999;
             tick = dt => { float hh = col.layout.height; if (float.IsNaN(hh) || hh < 10) return; float end = UH + hh - Mathf.Max(0, (UH - 110 - d.layout.height) / 2) - 110; y = Mathf.Min(y + dt * sp * (fast ? 5 : 1), end); col.Off(0, -y); if (y >= end && over.style.display == DisplayStyle.None) { over.Show(true); skip.Show(false); SlideIn(over, 0, 60); AfterOpen(); } };
         }
 

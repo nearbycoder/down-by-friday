@@ -92,14 +92,15 @@ static class Program
 
     static int Main(string[] a)
     {
+        if (a.Length > 0 && a[0] == "shot") return DBF.Shot.Program.Main(a.Skip(1).ToArray());
         string filter = a.Length > 0 && !a[0].StartsWith("--") ? a[0] : ""; int secs = 90, threads = 6;
         for (int i = 0; i < a.Length - 1; i++) { if (a[i] == "--secs") secs = int.Parse(a[i + 1]); if (a[i] == "--threads") threads = int.Parse(a[i + 1]); }
-        var jobs = new List<(string, Func<Blueprint>)> { ("tower3", () => Handmade.Tower(3)), ("tower8", () => Handmade.Tower(8, 9)), ("chimney", () => Handmade.Chimney()) };
+        var jobs = new List<(string, Func<Blueprint>)> { ("tower3", () => Handmade.Tower(3)), ("tower8", () => Handmade.Tower(8, 9)), ("stack", () => Handmade.Chimney()) };
         foreach (var id in Blueprints.Ids) { var q = id; jobs.Add((q, () => Blueprints.Build(q, 1))); }
         jobs = jobs.Where(j => j.Item1.Contains(filter)).ToList();
         var sw = Stopwatch.StartNew();
         Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = threads }, j => One(j.Item1, j.Item2, secs));
-        if (filter == "") Tools.Run(ref failures);
+        if (filter == "" || filter == "tools") Tools.Run(ref failures);
         Console.WriteLine($"{jobs.Count} buildings, {failures} failures, {sw.Elapsed.TotalSeconds:0} s");
         return failures > 0 ? 1 : 0;
     }
