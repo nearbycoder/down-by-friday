@@ -119,7 +119,7 @@ namespace DBF.Game
             {
                 Vol = Mathf.MoveTowards(Vol, Target, dt * (Target > Vol ? Up : Down)); float v = Vol * gain;
                 if (v < .003f) { if (s[0].isPlaying) s[0].Stop(); if (s[1].isPlaying) s[1].Stop(); return; }
-                if (clip == null) { if (tried) return; tried = true; clip = Resources.Load<AudioClip>("Audio/" + name); if (clip == null) return; s[0].clip = s[1].clip = clip; }
+                if (clip == null) { if (tried) return; tried = true; clip = Later.Clip(name); if (clip == null) { tried = !Later.Coming; return; } s[0].clip = s[1].clip = clip; }
                 if (clip.loadState != AudioDataLoadState.Loaded) { if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData(); return; }
                 var a = s[cur]; var b = s[1 - cur]; float len = clip.length, ov = Mathf.Min(over, len * .4f);
                 if (!a.isPlaying) { a.time = 0; a.Play(); }
@@ -158,7 +158,7 @@ namespace DBF.Game
             var t = Resources.Load<TextAsset>("Audio/music");
             if (t != null) foreach (var line in t.text.Split('\n')) { var p = line.Trim().Split(' '); if (p.Length >= 2 && float.TryParse(p[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float s)) lens[p[0]] = s; }
             g.SimEvent += OnSim; g.PhaseChanged += OnPhase; g.Earned += OnEarned; g.Bought += OnBought; g.Toast += OnToast; g.FallEnded += OnFall; g.CardShown += OnCard;
-            StartCoroutine(Warm());
+            StartCoroutine(Warm()); StartCoroutine(Later.Fetch());
         }
         void OnDestroy() { if (g != null) { g.SimEvent -= OnSim; g.PhaseChanged -= OnPhase; g.Earned -= OnEarned; g.Bought -= OnBought; g.Toast -= OnToast; g.FallEnded -= OnFall; g.CardShown -= OnCard; } if (I == this) I = null; }
         IEnumerator Warm()
@@ -229,7 +229,7 @@ namespace DBF.Game
             {
                 foreach (var o in decks) { o.FadeTo = 0; o.FadeRate = phase == Phase.Shift ? .8f : .5f; }
                 top = null; foreach (var o in decks) if (o.Name == want) top = o;
-                if (top != null) { decks.Remove(top); decks.Add(top); top.FadeTo = 1; } else { top = missing.Contains(want) ? null : Load(want); if (top != null) decks.Add(top); else missing.Add(want); }
+                if (top != null) { decks.Remove(top); decks.Add(top); top.FadeTo = 1; } else { top = missing.Contains(want) ? null : Load(want); if (top != null) decks.Add(top); else if (!Later.Coming) missing.Add(want); }
             }
             if (top != null)
             {
@@ -253,8 +253,8 @@ namespace DBF.Game
         }
         Deck Load(string n)
         {
-            var k = new Deck { Name = n }; var l = new List<AudioClip>(); foreach (var s in Stem) { var c = Resources.Load<AudioClip>("Audio/mus_" + n + "_" + s); if (c != null) l.Add(c); }
-            if (l.Count == 0) { var c = Resources.Load<AudioClip>("Audio/mus_" + n); if (c != null) l.Add(c); }
+            var k = new Deck { Name = n }; var l = new List<AudioClip>(); foreach (var s in Stem) { var c = Later.Clip("mus_" + n + "_" + s); if (c != null) l.Add(c); }
+            if (l.Count == 0) { var c = Later.Clip("mus_" + n); if (c != null) l.Add(c); }
             if (l.Count == 0) return null; k.Clips = l.ToArray(); k.Stems = l.Count; k.S = new AudioSource[l.Count, 2]; for (int i = 0; i < l.Count; i++) for (int j = 0; j < 2; j++) { k.S[i, j] = Source(root, "music"); k.S[i, j].priority = 0; }
             k.Len = lens.TryGetValue("mus_" + n, out float s2) ? s2 : l[0].length; return k;
         }

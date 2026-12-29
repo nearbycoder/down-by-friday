@@ -18,7 +18,16 @@ namespace DBF.EditorTools
             var r = AssetDatabase.LoadAssetAtPath<Kit.GfxRefs>("Assets/Kit/Resources/KitGfx.asset"); if (r) { r.Lit = r.Skin = r.Glass = r.Water = r.Sprite = r.Particle = r.Sky = r.Beam = null; r.Normals = r.ORMs = new Texture2D[0]; EditorUtility.SetDirty(r); }
             var g = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]); var l = g.FindProperty("m_AlwaysIncludedShaders");
             for (int i = l.arraySize - 1; i >= 0; i--) { var s = l.GetArrayElementAtIndex(i).objectReferenceValue; var at = s ? AssetDatabase.GetAssetPath(s) : ""; if (!at.StartsWith("Assets/Kit/Shaders/") || at.EndsWith("KitShafts.shader")) continue; l.GetArrayElementAtIndex(i).objectReferenceValue = null; int n = l.arraySize; l.DeleteArrayElementAtIndex(i); if (l.arraySize == n) l.DeleteArrayElementAtIndex(i); }
-            g.ApplyModifiedPropertiesWithoutUndo(); AssetDatabase.SaveAssets();
+            g.ApplyModifiedPropertiesWithoutUndo();
+            // one sheet of film grain is used; ten would be sent
+            const string post = "Assets/Settings/Kit/Lens.asset"; var from = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+            if (from)
+            {
+                var own = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.PostProcessData>(post); if (!own) { own = Object.Instantiate(from); AssetDatabase.CreateAsset(own, post); }
+                var film = own.textures.filmGrainTex; for (int i = 1; i < film.Length; i++) film[i] = film[0]; EditorUtility.SetDirty(own);
+                foreach (var id in AssetDatabase.FindAssets("t:UniversalRendererData", new[] { "Assets/Settings" })) { var d = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRendererData>(AssetDatabase.GUIDToAssetPath(id)); if (d && d.postProcessData) { d.postProcessData = own; EditorUtility.SetDirty(d); } }
+            }
+            AssetDatabase.SaveAssets();
         }
         [SetupStep(20)] public static void MainScene()
         {

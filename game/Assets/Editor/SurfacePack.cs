@@ -8,7 +8,7 @@ namespace DBF.EditorTools
 {
     /// <summary>
     /// Lays the 32 bloodshot surfaces (models/out/tex/&lt;layer&gt;_albedo|_normal|_mask.png) out on three 8 by 4 sheets that Unity imports as texture arrays, compressed for each platform.
-    /// Resources/Surfaces/Albedo, Normal, Mask. Every other picture in models/out/tex goes to Resources/Surfaces under its own name.
+    /// Resources/Surfaces/Albedo, Normal, Mask.
     /// tools/unity.sh DBF.EditorTools.SurfacePack.All
     /// </summary>
     public static class SurfacePack
@@ -31,11 +31,8 @@ namespace DBF.EditorTools
                 void For(string p, TextureImporterFormat f, int max = 4096) { var q = im.GetPlatformTextureSettings(p); q.overridden = true; q.maxTextureSize = max; q.format = f; q.compressionQuality = 60; im.SetPlatformTextureSettings(q); }
                 For("Standalone", kind == "albedo" ? TextureImporterFormat.BC7 : TextureImporterFormat.BC7); For("Android", TextureImporterFormat.ASTC_6x6); For("WebGL", TextureImporterFormat.Automatic, kind == "mask" ? 2048 : 4096); im.SaveAndReimport();
             }
-            foreach (var f in Directory.GetFiles(Src, "*.png"))
-            {
-                var n = Path.GetFileNameWithoutExtension(f); if (DBF.Game.Models.Layers.Any(l => n == l + "_albedo" || n == l + "_normal" || n == l + "_mask")) continue; var to = Dst + n + ".png"; if (!force && File.Exists(to) && File.GetLastWriteTimeUtc(to) >= File.GetLastWriteTimeUtc(f)) continue; File.Copy(f, to, true); AssetDatabase.ImportAsset(to);
-                var im = (TextureImporter)AssetImporter.GetAtPath(to); im.sRGBTexture = n.StartsWith("sky") || n.StartsWith("spark") || n.StartsWith("smoke"); im.wrapMode = n.StartsWith("dust") || n.StartsWith("smoke") || n.StartsWith("spark") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat; im.mipmapEnabled = true; im.alphaIsTransparency = false; im.textureCompression = n.StartsWith("noise") ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ; im.SaveAndReimport();
-            }
+            // nothing loads the other pictures of models/out/tex by name: the shaders have their own, and a megabyte is a megabyte
+            foreach (var f in Directory.GetFiles(Dst, "*.png")) if (!new[] { "Albedo", "Normal", "Mask" }.Contains(Path.GetFileNameWithoutExtension(f))) AssetDatabase.DeleteAsset(Dst + Path.GetFileName(f));
             AssetDatabase.SaveAssets(); Debug.Log("BUILD surfaces packed");
         }
     }

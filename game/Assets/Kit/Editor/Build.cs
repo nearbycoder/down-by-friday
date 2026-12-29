@@ -52,12 +52,20 @@ namespace Kit.EditorTools
         /// Twice from the same code: computers read DXT, phones read ASTC, and either would unpack the other's textures to four bytes a pixel and run out of memory. The page picks.
         /// -quick skips the phone half and most of the optimising.
         /// </summary>
+        /// <summary>Called with true before the browser builds and with false after them: a game can take things out of the first download.</summary>
+        public static Action<bool> AroundWeb;
         public static void Web()
         {
             var c = KitConfig.Load(); PlayerSettings.WebGL.template = "PROJECT:Kit"; Fresh("web"); Fresh("web-phone");
             CodeOptimization(Quick ? "BuildTimes" : "RuntimeSpeedLTO"); PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Quick ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
-            if (!Quick) { Textures(true); if (!Go(c, BuildTarget.WebGL, "web-phone", BuildOptions.None)) return; }
-            Textures(false); if (!Go(c, BuildTarget.WebGL, "web", BuildOptions.None)) return; WebPack.Run(c, Out + "/web", Quick ? null : Out + "/web-phone");
+            AroundWeb?.Invoke(true);
+            try
+            {
+                if (!Quick) { Textures(true); if (!Go(c, BuildTarget.WebGL, "web-phone", BuildOptions.None)) return; }
+                Textures(false); if (!Go(c, BuildTarget.WebGL, "web", BuildOptions.None)) return;
+            }
+            finally { AroundWeb?.Invoke(false); }
+            WebPack.Run(c, Out + "/web", Quick ? null : Out + "/web-phone");
         }
         // By name, because the class lives in the web module and this file must also compile on a machine without it.
         static void CodeOptimization(string v)
@@ -71,8 +79,12 @@ namespace Kit.EditorTools
             EditorUserBuildSettings.webGLBuildSubtarget = phone ? WebGLTextureSubtarget.ASTC : WebGLTextureSubtarget.DXT; int n = 0;
             foreach (var g in AssetDatabase.FindAssets("t:Texture", new[] { "Assets" }))
             {
-                if (!(AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(g)) is TextureImporter i)) continue; var s = i.GetPlatformTextureSettings("WebGL"); if (!s.overridden) continue; string f = s.format.ToString(); bool astc = f.StartsWith("ASTC"), bc = f.StartsWith("DXT") || f.StartsWith("BC"); if (phone ? !bc : !astc) continue;
-                s.format = phone ? (f == "DXT1" ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6) : (f == "ASTC_8x8" && !i.DoesSourceTextureHaveAlpha() ? TextureImporterFormat.DXT1 : f == "ASTC_4x4" ? TextureImporterFormat.BC7 : TextureImporterFormat.DXT5); i.SetPlatformTextureSettings(s); i.SaveAndReimport(); n++;
+                if (!(AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(g)) is TextureImporter i)) continue; var s = i.GetPlatformTextureSettings("WebGL"); string f = s.format.ToString();
+                if (!s.overridden || f == "Automatic")
+                {   // the subtarget alone does not bring these in again when it changes between two builds of one session
+                    if (i.textureCompression == TextureImporterCompression.Uncompressed) continue; if (!s.overridden) s.maxTextureSize = i.maxTextureSize; s.overridden = true; s.compressionQuality = 80; f = i.textureType == TextureImporterType.NormalMap || i.DoesSourceTextureHaveAlpha() && i.alphaSource != TextureImporterAlphaSource.None ? "ASTC_6x6" : "ASTC_8x8"; if (phone) f = f == "ASTC_6x6" ? "DXT5" : "DXT1";
+                } bool astc = f.StartsWith("ASTC"), bc = f.StartsWith("DXT") || f.StartsWith("BC"); if (phone ? !bc : !astc) continue;
+                s.format = phone ? TextureImporterFormat.ASTC_6x6 : (f != "ASTC_4x4" && i.textureType != TextureImporterType.NormalMap && (!i.DoesSourceTextureHaveAlpha() || i.alphaSource == TextureImporterAlphaSource.None) ? TextureImporterFormat.DXT1 : f == "ASTC_4x4" ? TextureImporterFormat.BC7 : TextureImporterFormat.DXT5); i.SetPlatformTextureSettings(s); i.SaveAndReimport(); n++;
             }
             if (n > 0) Debug.Log($"BUILD web textures: {n} with their own format switched to {(phone ? "ASTC" : "DXT")}");
         }

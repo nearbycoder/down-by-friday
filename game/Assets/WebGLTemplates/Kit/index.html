@@ -52,7 +52,7 @@ html, body { margin: 0; height: 100%; background: var(--back); color: var(--text
   // Flags for tests: ?dev=-autopilot+-speed_20 become command line arguments of the game. ?pack=phone or ?pack=desk overrules the choice of textures. ?direct=1 skips the start button on phones.
   var query = new URLSearchParams(location.search), wish = query.get("pack"), flags = (query.get("dev") || "").split(/[ +]/).filter(Boolean);
   $("tag").textContent = KIT.tagline || ""; var lines = KIT.lines && KIT.lines.length ? KIT.lines : ["Loading"];
-  ["logo.svg", "logo.png"].reduce(function (p, f) { return p.catch(function () { return new Promise(function (ok, no) { if (!/*LOGO*/false) return no(); var i = new Image(); i.onload = function () { i.alt = document.title; $("title").replaceChildren(i); ok(); }; i.onerror = no; i.src = "TemplateData/" + f; }); }); }, Promise.reject()).catch(function () { });
+  ["logo.png"].reduce(function (p, f) { return p.catch(function () { return new Promise(function (ok, no) { if (!/*LOGO*/false) return no(); var i = new Image(); i.onload = function () { i.alt = document.title; $("title").replaceChildren(i); ok(); }; i.onerror = no; i.src = "TemplateData/" + f; }); }); }, Promise.reject()).catch(function () { });
 
   // ---------------------------------------------------------------- progress and words
   var got = 0, size = 0, boot = 0, shown = 0, seen = 0;
