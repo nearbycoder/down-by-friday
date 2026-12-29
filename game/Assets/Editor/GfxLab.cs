@@ -16,7 +16,7 @@ namespace DBF.EditorTools
     public static class GfxLab
     {
         static string[] line = new string[0];
-        static string Arg(string n, string d = null) { int k = Array.IndexOf(line, n); if (k >= 0 && k + 1 < line.Length) return line[k + 1]; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
+        static string Arg(string n, string d = null) { int k = Array.IndexOf(line, n); if (k >= 0 && k + 1 < line.Length) return line[k + 1]; var a = LabServer.Args; int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
         static float Num(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
         static string Repo => Directory.Exists(Application.dataPath + "/../../models") ? Path.GetFullPath(Application.dataPath + "/../..") : Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(Arg("-out", "."))));
 
