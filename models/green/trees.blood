@@ -102,9 +102,9 @@ priv const POP: [u32; 6] = [0x182612u32, 0x2C4620u32, 0x4A6C2Eu32, 0x749446u32, 
 /// The poplar: a green flame.
 pub fn tree_poplar() -> Model {
     let m = Model { name: "tree_poplar" }; let w = trunk([v(0.0, -0.12, 0.0), v(0.0, 0.5, 0.0), v(0.04, 1.8, 0.0), v(0.0, 5.0, 0.0), v(0.0, 9.5, 0.0)], [0.30, 0.27, 0.22, 0.15, 0.05], 18u64, 5u64, 0.30, 5.0, 0.028, 8.0); let g = green(); let h = green(); let c: Vec<bloodshot.V3> = []; let r: Vec<f32> = []
-    for i in 0..17 { let f = i.to_f32() / 16.0; let y = 1.95 + 8.9 * f; let fat = 1.72 * sq(f + 0.16) * sq(1.04 - f); let s = if i % 2 == 0 { 1.0f32 } else { -1.0 }; let q = mx(0.24, 0.78 * fat); c.push(v(s * q * 0.62 + 0.10 * rn(i + 5), y, 0.18 * rn(i + 60) + 0.10)); r.push(q) }
+    for i in 0..17 { let f = i.to_f32() / 16.0; let y = 1.95 + 8.9 * f; let fat = 1.72 * sq(f + 0.16) * sq(1.04 - f); let s = if i % 2 == 0 { 1.0f32 } else { -1.0 }; let q = mx(0.24, 0.78 * fat); let k = 0.76 + 0.36 * rnd(i * 5 + 2); c.push(v(s * q * (0.60 + 0.42 * (1.12 - k)) + 0.14 * rn(i + 5), y + 0.16 * rn(i + 31), 0.18 * rn(i + 60) + 0.10)); r.push(q * k) }
     c.push(v(0.05, 11.15, 0.0)); r.push(0.30); limbs(mut w, [v(0.0, 1.6, 0.0), v(0.0, 3.0, 0.0), v(0.0, 5.0, 0.0), v(0.0, 7.5, 0.0)], c.view_of(), r.view_of(), 0.06, 9u64)
-    crown(mut g, mut h, c.view_of(), r.view_of(), Leafage { l: 0.20, w: 0.12, hang: 0.0, lift: 0.95, flat: 1.65, heart: 0.66, seed: 5, tris: 9800, kids: 6 }, POP, 0xD0A83Cu32)
+    crown(mut g, mut h, c.view_of(), r.view_of(), Leafage { l: 0.20, w: 0.12, hang: 0.0, lift: 0.95, flat: 1.90, heart: 0.66, seed: 5, tris: 9800, kids: 6 }, POP, 0xD0A83Cu32)
     m.dyed("root", "leather#746656", move w, |q, n| bark(q, n, 0x2A241Cu32, 0xB0A48Eu32, 0.6)); m.grow("foliage#D8E0B8", move h); m.grow("foliage#F2F4D8", move g); m
 }
 priv const PLANE: [u32; 6] = [0x182210u32, 0x2E421Au32, 0x4E6A28u32, 0x7C943Au32, 0xACB450u32, 0xDCD078u32]
