@@ -24,7 +24,7 @@ namespace DBF.Game
         // town: shadows tint, highlights tint, balance, contrast, saturation, warmth, bloom
         static readonly (Color s, Color h, float bal, float con, float sat, float warm, float bloom)[] grade =
         {
-            (new Color(.44f, .50f, .50f), new Color(.60f, .52f, .40f), 10, 16, 12, 6, .42f), (new Color(.40f, .47f, .60f), new Color(.58f, .52f, .45f), -5, 19, 2, -4, .46f), (new Color(.42f, .54f, .56f), new Color(.60f, .51f, .45f), 5, 14, 10, 2, .48f),
+            (new Color(.43f, .49f, .54f), new Color(.59f, .52f, .42f), 10, 17, 12, 0, .44f), (new Color(.40f, .47f, .60f), new Color(.58f, .52f, .45f), -5, 19, 2, -4, .46f), (new Color(.42f, .54f, .56f), new Color(.60f, .51f, .45f), 5, 14, 10, 2, .48f),
             (new Color(.42f, .43f, .50f), new Color(.64f, .50f, .36f), 5, 21, 4, 8, .55f), (new Color(.44f, .42f, .62f), new Color(.62f, .50f, .44f), -5, 22, 8, -5, .62f), (new Color(.38f, .52f, .56f), new Color(.64f, .52f, .38f), 0, 17, 6, -2, .58f), (new Color(.42f, .50f, .56f), new Color(.64f, .53f, .38f), 8, 16, 14, 5, .50f),
         };
         public static void Look(int town, byte weather, float exposure, float night)

@@ -212,7 +212,7 @@ Surf DbfBuild(V i, bool front)
         #endif
     }
     // ---- dust lies where a surface looks up; much of it after a fall
-    half3 n = normalize(gn+TransformObjectToWorldDir(bend, false)*.95); half dustA = saturate(kind.w+_DbfDustCol.a); half ds = saturate(smoothstep(.25, .8, up)*(.25+1.1*mid.r)*dustA*1.4+dustA*.22*(.4+mid.r)); ds *= nz*.8+.2; alb = lerp(alb, _DbfDustCol.rgb*(.82+.3*fine.r), ds*.8); rough = lerp(rough, .95, ds); metal *= 1-ds;
+    half3 n = normalize(gn+TransformObjectToWorldDir(bend, false)*1.45); half dustA = saturate(kind.w+_DbfDustCol.a); half ds = saturate(smoothstep(.25, .8, up)*(.25+1.1*mid.r)*dustA*1.4+dustA*.22*(.4+mid.r)); ds *= nz*.8+.2; alb = lerp(alb, _DbfDustCol.rgb*(.82+.3*fine.r), ds*.8); rough = lerp(rough, .95, ds); metal *= 1-ds;
     // ---- wet: darker, glossier, and rings where the drops land
     half wet = max(_Wet, _KitWet.x)*(o.room > -.5 ? 1-o.indoor : 1); [branch] if (wet > .01) { half ww = wet*saturate(up*.6+.62+(mid.r-.5)*.8); alb *= lerp(1, .52, ww*(1-metal)); half pool = ww*smoothstep(.40, .60, big.r*.6+mid.r*.45)*saturate(up*4-3); rough = lerp(rough, .24, ww*.75*rk); rough = lerp(rough, .04, pool); float3 rp2 = 0; if (up > .7) rp2 = DbfRipple(i.ws.xz, _Time.y).xyz; n = normalize(lerp(n, gn+half3(rp2.x, 0, rp2.y)*.5*nk, pool*.95+ww*.15)); s.mirror = pool; }
     // ---- fire
@@ -221,7 +221,7 @@ Surf DbfBuild(V i, bool front)
     s.emission += glow.rgb*alb*(side == 4 || kd == K_PLAIN ? 1 : .4);
 #endif
     s.albedo = saturate(alb); s.rough = clamp(lerp(.62, rough, rk), .05, 1); s.metal = metal; s.ao = ao; s.n = n; s.gn = gn; s.rim = kRim[(int)layer]*(1-ds*.7); s.wrap = (layer > 19.5 && layer < 21.5) || layer > 30.5 || abs(layer-23) < .5 ? .5 : layer < 16.5 ? .06 : .1; s.wrap *= sss; s.depth = .05;
-    s.through = through*sss*s.albedo*half3(1.35, 1.0, .62)*1.5;
+    s.through = through*sss*s.albedo*half3(1.35, 1.0, .62)*2.5;
     // corners of a room hold the dark
     if (o.room > -.5)
     {
@@ -253,7 +253,7 @@ half3 DbfShade(Surf o)
     #if defined(_ADDITIONAL_LIGHTS)
     uint count = GetAdditionalLightsCount(); for (uint i = 0u; i < count; i++) { Light a = GetAdditionalLight(i, s.ws, half4(1, 1, 1, 1)); half at = a.distanceAttenuation*a.shadowAttenuation*lerp(1, occ, .5); c += KitOneLight(s, dif, f0, a.direction, a.color, at, at); }
     #endif
-    half e = pow(1-nv, 3)*s.rim*_LabC.x*(1-_KitOffC.x)*open; c += e*(m.color*(.25+.75*sh)*saturate(dot(s.n, m.direction)*.6+.5)*.45+_KitHorizon.rgb*.35+_KitZenith.rgb*.25)*(.3+.7*sqrt(max(s.albedo, 1e-4)))*occ;
+    half e = 1.9*pow(1-nv, 3)*s.rim*_LabC.x*(1-_KitOffC.x)*open; c += e*(m.color*(.25+.75*sh)*saturate(dot(s.n, m.direction)*.6+.5)*.45+_KitHorizon.rgb*.35+_KitZenith.rgb*.25)*(.3+.7*sqrt(max(s.albedo, 1e-4)))*occ;
     c += s.emission; [branch] if (o.stress > .05) { half p = .72+.28*sin(_Time.y*(3+5*o.stress)+s.ws.x*1.3+s.ws.y); half k = smoothstep(.35, 1, o.stress); c = lerp(c, c*half3(1.25, .82, .62), k*.5); c += lerp(half3(1.0, .42, .05), half3(1.5, .10, .03), k)*k*p*(.10+.5*pow(1-nv, 2)); }
     return c;
 }
