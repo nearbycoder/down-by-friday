@@ -29,14 +29,20 @@ pub fn sooty(q: bloodshot.V3, n: bloodshot.V3, y0: f32, y1: f32) -> u32 { let f 
 /// Paint on boards: chipped at the corners to the wood, faded above, splashed below.
 pub fn painted(q: bloodshot.V3, n: bloodshot.V3) -> u32 { let f = fuzz(q, 2.7) * 0.5 + 0.5; let g = fuzz(v(q.y, q.z + 0.7, q.x), 14.0) * 0.5 + 0.5; let low = ramp(0.7, 0.0, q.y); over(ink(0xB08C62u32, edgy(n) * ramp(0.35, 0.8, g) * 0.8), over(ink(0x2C2218u32, 0.06 + 0.42 * low * (0.4 + 0.6 * f) + 0.2 * f * g + (if n.y < -0.6 { 0.35 } else { 0.0 })), ink(0xF2E6C8u32, 0.14 * f * ramp(0.4, 2.5, q.y)))) }
 pub fn none(q: bloodshot.V3, n: bloodshot.V3) -> u32 { 0u32 }
-pub fn Model.wood(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, dice(g, 0.75), |q, n| woody(q, n)) }
-pub fn Model.board(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, dice(g, 0.6), |q, n| painted(q, n)) }
-pub fn Model.steel(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, dice(g, 0.6), |q, n| old(q, n, 0.0, 1.0)) }
+/// Only what the player can see from the lane: faces that look straight back, or down at the ground from below the waist, are left out.
+pub fn seen_(g: bloodshot.Mesh3D) -> bloodshot.Mesh3D {
+    let o = mesh(); let i = 0u64
+    while i + 2 < g.indices.len() { let a = g.indices[i].to_u64(); let b = g.indices[i + 1].to_u64(); let c = g.indices[i + 2].to_u64(); i += 3; let n = g.positions[b].sub(g.positions[a]).cross(g.positions[c].sub(g.positions[a])).unit(); if n.z < -0.6 || (n.y < -0.6 && g.positions[a].y < 1.6) { continue }; smooth3(mut o, g.positions[a], g.positions[b], g.positions[c], g.normals[a], g.normals[b], g.normals[c]) }
+    o
+}
+pub fn Model.wood(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, dice(seen_(g), 1.7), |q, n| woody(q, n)) }
+pub fn Model.board(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, dice(seen_(g), 1.3), |q, n| painted(q, n)) }
+pub fn Model.steel(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, dice(seen_(g), 1.7), |q, n| old(q, n, 0.0, 1.0)) }
 pub fn Model.iron(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, g, |q, n| greasy(q, n, 0.8)) }
 pub fn Model.rot(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, g, |q, n| rusty(q, n, 1.0)) }
 pub fn Model.plain(mut m: Model, mat: str, g: bloodshot.Mesh3D) { lay(mut m, mat, g, |q, n| 0u32) }
 pub fn Model.dirty(mut m: Model, mat: str, g: bloodshot.Mesh3D, a: f32) { lay(mut m, mat, g, |q, n| ink(0x2A2018u32, a * (0.35 + 0.4 * fuzz(q, 9.0) + (if n.y < -0.5 { 0.5 } else { 0.0 })))) }
-pub fn Model.brick(mut m: Model, mat: str, g: bloodshot.Mesh3D, y0: f32, y1: f32) { lay(mut m, mat, dice(g, 0.55), |q, n| sooty(q, n, y0, y1)) }
+pub fn Model.brick(mut m: Model, mat: str, g: bloodshot.Mesh3D, y0: f32, y1: f32) { lay(mut m, mat, dice(seen_(g), 0.8), |q, n| sooty(q, n, y0, y1)) }
 
 /// A squared timber or bar from a to b, w across and h high, with its corners off.
 pub fn beam(mut g: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, w: f32, h: f32, r: f32) {
@@ -80,7 +86,7 @@ pub fn tin_can(mut m: Model, x: f32, y: f32, z: f32, r: f32, h: f32, coat: str, 
 /// A paint pot with its handle down and a drip on it.
 pub fn pot(mut m: Model, x: f32, y: f32, z: f32, r: f32, h: f32, paint: str) { let g = mesh(); turned(mut g, [p(0.0, 0.0), p(r * 0.96, 0.0), p(r, h * 0.03), p(r, h * 0.92), p(r * 1.05, h * 0.95), p(r * 1.05, h), p(r * 0.90, h), p(r * 0.88, h * 0.86), p(0.0, h * 0.86)], 14u32, v(x, y, z)); lay(mut m, "steel_bare#B9BBB8", g, |q, n| ink(0x4A3A2Au32, 0.2 + 0.3 * fuzz(q, 15.0))); let c = mesh(); turned(mut c, [p(r * 0.86, h * 0.875), p(0.0, h * 0.88)], 14u32, v(x, y, z)); for (a, l) in [(1.2f32, 0.55f32), (1.75, 0.30), (0.7, 0.22), (2.3, 0.42)] { let d = v(cs(a), 0.0, sn(a)); beam(mut c, v(x, y + h * 0.99, z).add(d.mul(r * 1.03)), v(x, y + h * (0.98 - l), z).add(d.mul(r * 1.02)), r * 0.24, r * 0.10, r * 0.03) }; hoop(mut c, v(x, y + h, z), Y(), r * 0.97, r * 0.07, 14u64, 5u64); m.plain(paint, c); let b = mesh(); let k: Vec<bloodshot.V3> = []; for i in 0..7 { let a = i.to_f32() / 6.0 * PI; k.push(v(x + r * 1.06 * cs(a), y + h * 0.86 - r * 0.85 * sn(a), z + r * 0.30 + r * 0.78 * sn(a))) }; pipe(mut b, k.view_of(), 0.004, 0.004, 5u64, 2u64); m.iron(STEEL, b) }
 /// One brick, turned.
-pub fn brick_at(mut g: bloodshot.Mesh3D, c: bloodshot.V3, yaw: f32, roll: f32, k: f32) { let b = mesh(); box_c(mut b, v(0.0, 0.0, 0.0), v(0.215 * k, 0.068, 0.103), 0.007); let a = yaw * 0.0174533; let e = roll * 0.0174533; let x = v(cs(a) * cs(e), sn(e), -sn(a) * cs(e)); let z = v(sn(a), 0.0, cs(a)); put(mut g, b, bloodshot.Transform3D { x, y: z.cross(x), z, origin: c }) }
+pub fn brick_at(mut g: bloodshot.Mesh3D, c: bloodshot.V3, yaw: f32, roll: f32, k: f32) { let b = mesh(); box_c(mut b, v(0.0, 0.0, 0.0), v(0.215 * k, 0.068, 0.103), if k == 1.0 { 0.007 } else { 0.0 }); let a = yaw * 0.0174533; let e = roll * 0.0174533; let x = v(cs(a) * cs(e), sn(e), -sn(a) * cs(e)); let z = v(sn(a), 0.0, cs(a)); put(mut g, b, bloodshot.Transform3D { x, y: z.cross(x), z, origin: c }) }
 /// A lump of ground: lo and hi corners, and how high it is at 0..1 across and 0..1 back.
 pub fn heap(x0: f32, x1: f32, z0: f32, z1: f32, nx: u64, nz: u64, f: (f32, f32) -> f32) -> bloodshot.Mesh3D { sheet(nx, nz, false, 80.0, |a, b| v(x0 + (x1 - x0) * a, f(a, b), z1 + (z0 - z1) * b)) }
 /// Nettles, docks and long grass in a strip.

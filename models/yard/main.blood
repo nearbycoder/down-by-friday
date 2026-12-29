@@ -2,8 +2,37 @@
 namespace bloodshot.dbf
 
 priv fn make(name: str) -> Option<Model> {
-    if name == "tea_table" { let m = Model { name: "tea_table" }; tin_can(mut m, 0.0, 0.0, 0.0, 0.1, 0.2, "enamel#FFFFFF", "paper#FF8800"); shade(mut m, v(0.0, 0.6, 0.0), 0.2, "enamel#2E5D4B"); return .Some(m) }
+    if name == "yard_rack" { return .Some(rack()) }
+    if name == "yard_spool" { return .Some(spool()) }
+    if name == "yard_bench" { return .Some(bench()) }
+    if name == "yard_trestle" { return .Some(trestle()) }
+    if name == "yard_sorting" { return .Some(sorting()) }
+    if name == "yard_shelf" { return .Some(shelf()) }
+    if name == "crew_hut" { return .Some(hut()) }
+    if name == "yard_gate" { return .Some(gate()) }
+    if name == "yard_wall" { return .Some(wall_a()) }
+    if name == "yard_wall_b" { return .Some(wall_b()) }
+    if name == "yard_office" { return .Some(office()) }
+    if name == "dog_kennel_goose" { return .Some(goose_house()) }
+    if name == "yard_brazier" { return .Some(brazier()) }
+    if name == "yard_lamp" { return .Some(lamp()) }
+    if name == "workbench_small" { return .Some(bench_small()) }
+    if name == "tool_chest" { return .Some(chest()) }
+    if name == "gas_bottles" { return .Some(bottles()) }
+    if name == "ladder_lean" { return .Some(ladder()) }
+    if name == "washing_line_hivis" { return .Some(washing()) }
+    if name == "crate_stack" { return .Some(crates()) }
+    if name == "plank_pile" { return .Some(plank_pile()) }
+    if name == "brick_pile" { return .Some(brick_pile()) }
+    if name == "scrap_heap" { return .Some(scrap()) }
+    if name == "old_crane_boom" { return .Some(old_boom()) }
+    if name == "tea_table" { return .Some(tea()) }
+    if name == "goose_all" { return .Some(goose_all()) }
+    if name == "goose_asleep" { return .Some(goose_asleep()) }
+    if name == "yard_view_l" { return .Some(yard_view(0u32)) }
+    if name == "yard_view_r" { return .Some(yard_view(1u32)) }
+    if name == "yard_view" { return .Some(yard_view(2u32)) }
     .None
 }
-priv const ALL: [str; 1] = ["tea_table"]
+priv const ALL: [str; 27] = ["yard_rack", "yard_spool", "yard_bench", "yard_trestle", "yard_sorting", "yard_shelf", "crew_hut", "yard_gate", "yard_wall", "yard_wall_b", "yard_office", "dog_kennel_goose", "yard_brazier", "yard_lamp", "workbench_small", "tool_chest", "gas_bottles", "ladder_lean", "washing_line_hivis", "crate_stack", "plank_pile", "brick_pile", "scrap_heap", "old_crane_boom", "tea_table", "goose_all", "goose_asleep"]
 pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }
