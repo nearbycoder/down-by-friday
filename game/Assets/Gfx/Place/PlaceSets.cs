@@ -11,13 +11,14 @@ namespace DBF.Game
         static List<string> Kinds(params string[] names) { var l = new List<string>(); foreach (var n in names) foreach (var m in More) if (Models.Has(n + m)) l.Add(n + m); return l; }
         bool Outside(float x, float half, float z) => z > 5.6f || x + half < -3f || x - half > Width + 3f;
 
+        readonly List<(string Name, float X)> placed = new List<(string, float)>();
         /// <summary>One layer of the backdrop: the variants in turn, side by side, starting with another one on every job.</summary>
         bool Layer(string name, float z, float x0, float x1, float gap = 0, float y = 0, float push = 0, float clear = -1)
         {
             var k = Kinds(name); if (k.Count == 0) return false; int i = rnd.Next(k.Count); float x = x0; for (int n = 0; x < x1 && n < 24; n++, i++)
             {
                 string m = k[i % k.Count]; var b = Models.Get(m).bounds; float w = b.size.x, c = x + w * .5f; if (clear >= 0 && c + w * .5f > -clear && c - w * .5f < Width + clear) { x = Mathf.Max(x + .5f, c - w * .5f < -clear ? Width + clear : x + .5f); if (x + w * .5f < Width + clear) x = Width + clear; i--; continue; }
-                Model(m, new Vector3(c - b.center.x, y, z + push * F(-1, 1)), 0, 1, z < 60); x += w + gap * F(.55f, 1.45f);
+                Model(m, new Vector3(c - b.center.x, y, z + push * F(-1, 1)), 0, 1, z < 60); placed.Add((m, c)); x += w + gap * F(.55f, 1.45f);
             }
             return true;
         }
@@ -68,7 +69,7 @@ namespace DBF.Game
         {
             if (!Models.Has("t3_near") || !Models.Has("t3_mid")) return false; float W = Width; Color steel = K(.095f, .080f, .075f), conc = K(.36f, .32f, .28f);
             for (float x = -40; x < W + 44; x += 3) { g.Tube(new Vector3(x, 0, 7.6f), new Vector3(x, 2.5f, 7.6f), .05f, .05f, conc, 5); g.Tube(new Vector3(x, 2.5f, 7.6f), new Vector3(x, 2.85f, 7.25f), .05f, .05f, conc, 5); } for (int i = 0; i < 3; i++) g.Tube(new Vector3(-40, 2.55f + i * .12f, 7.55f - i * .11f), new Vector3(W + 44, 2.55f + i * .12f, 7.55f - i * .11f), .010f, .010f, steel, 4); for (float y = .2f; y < 2.5f; y += .29f) g.Tube(new Vector3(-40, y, 7.6f), new Vector3(W + 44, y, 7.6f), .006f, .006f, conc, 3);
-            Layer("t3_near", 14, -46, W + 50, 1.5f, 0, .4f); Layer("t3_mid", 48, -96, W + 100, 5, 0, 3); Layer("t3_far", 155, -170, W + 180, 10, 0, 12); Hills(g, 280, 26, 0, K(.14f, .10f, .08f), .006f, 1.3f); foreach (float x in new[] { -34f, W + 22, W + 62 }) for (int q = 0; q < 2; q++) smoke.Add(new Vector4(x + F(-4, 4), 60, 155, 13));
+            Layer("t3_near", 14, -46, W + 50, 1.5f, 0, .4f); Layer("t3_mid", 48, -96, W + 100, 5, 0, 3); Layer("t3_far", 155, -170, W + 180, 10, 0, 12); Hills(g, 280, 26, 0, K(.14f, .10f, .08f), .006f, 1.3f); foreach (var p in placed) if (p.Name == "t3_far") { smoke.Add(new Vector4(p.X - 17, 60, 155, 13)); smoke.Add(new Vector4(p.X + 17, 59, 155, 13)); } else if (p.Name == "t3_far_b") smoke.Add(new Vector4(p.X - 17, 87, 155, 6));
             Along("tree_bare", 5, -30, W + 34, 19, 0, 180, .9f, .8f); Along("oil_drum tyre_stack rubble_heap crate_stack gas_bottles pallet", 6.4f, -28, W + 32, 5.5f, 0, 60, .75f, .4f); Along("nettles", 7.0f, -30, W + 34, 4, 0, 180, .5f, .3f); One("crow", -7.6f, 7.4f, 30, 2.86f); One("crow", W + 9.4f, 7.4f, -40, 2.86f); One("fox_sit", -9.5f, 2.2f, 20);
             v.Grass(new Vector3(-30, 0, 5), new Vector3(W + 32, 0, 12), 5200, .46f, K(.20f, .15f, .07f, .6f), K(.42f, .29f, .14f, .6f), InPlot); lamps.Add(Lamps.Add(new Vector3(-9, 6.5f, 11), Sodium, 14, true, true, root)); lamps.Add(Lamps.Add(new Vector3(W + 9, 6.5f, 11), Sodium, 14, true, true, root)); if (Models.Has("t3_train")) Mover(3, new Vector3(-120, 6, 34), 4.5f, 30); return true;
         }
