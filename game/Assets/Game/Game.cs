@@ -57,7 +57,7 @@ namespace DBF.Game
             if (Phase != Phase.Title) return; if (rules.S.Finished && rules.S.OvertimeLevel == 0) { rules.StartOvertime(); LoadSite(); } var s = rules.S;
             if (s.Shifts > 0 || s.JobsDone > 0) { var a = rules.Away(DateTimeOffset.UtcNow.ToUnixTimeSeconds()); if (rules.InFinale) { OpenFinale(); return; } if (!string.IsNullOrEmpty(a.text) || rules.CanMove) { OpenYard(); return; } } BeginShift();
         }
-        void BeginShift() { rules.BeginShift(); site.Crane = rules.Crane(); ShiftTime = 0; endHold = 0; firstSwing = false; SetPhase(Phase.Shift); Tell("start"); if (rules.S.Today == DBF.Rules.Day.Overtime) Tell("late"); SaveNow(); }
+        void BeginShift() { rules.BeginShift(); site.Crane = rules.Crane(); ShiftTime = 0; endHold = 0; firstSwing = false; SetPhase(Phase.Shift); Tell("start"); if (rules.S.Today == DBF.Rules.Day.Overtime) Tell("late"); if (!string.IsNullOrEmpty(rules.DayNote)) Toast?.Invoke(rules.DayNote); SaveNow(); }
         public void EndShift() { if (Phase != Phase.Shift) return; FlushPop(); LastTally = rules.EndShift(site); if (LastTally.JobDone) rules.S.SiteSave = ""; else { site.ClearRubble(); rules.S.SiteSave = Convert.ToBase64String(site.Save()); } SetPhase(Phase.Dusk); Tell("dusk"); SaveNow(); }
         public void NextShift()
         {
