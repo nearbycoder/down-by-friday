@@ -50,7 +50,7 @@ pub fn brick_dye(id: u64, q: bloodshot.V3, n: bloodshot.V3, lo: f32) -> u32 { le
 pub const BRK: str = "plaster#FFFFFF"
 pub const MORTAR: str = "concrete#A8A092"
 /// Loose bricks and halves thrown on a surface.
-pub fn thrown(mut m: Model, n: u64, seed: u64, where_: (u64) -> bloodshot.V3) { for i in 0..n { let s = seed * 131 + i; let g = mesh(); let half = rnd(s * 5 + 2); brick_at(mut g, tumble(s, where_(i)), if half < 0.55 { 1.0 } else { 0.35 + 0.4 * rnd(s + 9) }, 0.007); lay(mut m, BRK, g, |q, k| over(ink(0xCFC4B2, (if rnd(s * 3 + 4) > 0.6 { 0.55f32 } else { 0.16f32 }) * ramp(-0.4, 0.6, fuzz(q, 15.0))), brick_dye(s, q, k, -1.0))) } }
+pub fn thrown(mut m: Model, n: u64, seed: u64, where_: (u64) -> bloodshot.V3) { for i in 0..n { let s = seed * 131 + i; let g = mesh(); let half = rnd(s * 5 + 2); let c = where_(i); brick_at(mut g, tumble(s, c), if half < 0.55 { 1.0 } else { 0.35 + 0.4 * rnd(s + 9) }, if n > 40 && c.z < 0.05 { 0.0 } else { 0.007 }); lay(mut m, BRK, g, |q, k| over(ink(0xCFC4B2, (if rnd(s * 3 + 4) > 0.6 { 0.55f32 } else { 0.16f32 }) * ramp(-0.4, 0.6, fuzz(q, 15.0))), brick_dye(s, q, k, -1.0))) } }
 /// A bent bit of rod or lath.
 pub fn stick(mut g: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, w: f32, h: f32) { let d = dice_strut(a, b, w, h); put(mut g, d, here()) }
 priv fn dice_strut(a: bloodshot.V3, b: bloodshot.V3, w: f32, h: f32) -> bloodshot.Mesh3D { let g = mesh(); strut(mut g, a, b, w, h); g }

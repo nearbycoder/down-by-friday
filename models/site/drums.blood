@@ -1,0 +1,35 @@
+/// An oil drum that has had a second life, and tyres that are having theirs.
+namespace bloodshot.dbf
+
+priv fn drum_dye(q: bloodshot.V3, n: bloodshot.V3) -> u32 { let f = fuzz(q, 5.0) * 0.5 + 0.5; let run = fuzz(v(q.x * 9.0, q.y * 0.9, q.z * 9.0), 1.4) * 0.5 + 0.5; over(ink(0x1A1512, 0.55 * ramp(0.12, 0.0, q.y)), over(ink(0x6E3A1E, 0.85 * ramp(0.56, 0.74, f) + 0.45 * ramp(0.45, 0.8, run) * ramp(0.88, 0.3, q.y)), ink(0xE4D8BC, 0.22 * ramp(0.4, 0.9, n.y)))) }
+pub fn oil_drum() -> Model {
+    let m = Model { name: "oil_drum" }; let blue = "steel_paint#2F6F8A"; let r = 0.286f32
+    // two rolled hoops, a seam at top and bottom, a knee-high dent where the lorry found it
+    let side = [p(r - 0.012, 0.0), p(r + 0.006, 0.0), p(r + 0.008, 0.012), p(r + 0.004, 0.024), p(r, 0.030), p(r, 0.16), p(r, 0.276), p(r + 0.013, 0.290), p(r + 0.013, 0.302), p(r, 0.316), p(r, 0.44), p(r, 0.566), p(r + 0.013, 0.580), p(r + 0.013, 0.592), p(r, 0.606), p(r, 0.72), p(r, 0.846), p(r + 0.005, 0.852), p(r + 0.009, 0.866), p(r + 0.004, 0.880), p(r - 0.008, 0.880), p(r - 0.012, 0.858)]
+    let g = mesh(); put(mut g, lathe(side, 36u32), here()); let b = bend(g, 48.0, |q| { let d = sq((q.x - 0.13) * (q.x - 0.13) * 1.6 + (q.y - 0.42) * (q.y - 0.42) * 0.8); let k = if q.z > 0.0 { 0.042 * ramp(0.17, 0.0, d) } else { 0.0 }; v(q.x * (1.0 - k * 1.2), q.y, q.z * (1.0 - k * 3.2)) }); lay(mut m, blue, b, |q, n| drum_dye(q, n))
+    // the lid: sunk, with rain on it, two bungs, one of them off and lying about
+    let l = mesh(); put(mut l, lathe([p(r - 0.008, 0.858), p(0.10, 0.862), p(0.0, 0.862)], 28u32), here()); lay(mut m, blue, l, |q, n| over(ink(0x5A3018, 0.75 * ramp(-0.2, 0.5, fuzz(q, 8.0))), ink(0x1A1512, 0.2))); let w = mesh(); put(mut w, lathe([p(0.155, 0.8640), p(0.0, 0.8650)], 20u32), at(-0.06, 0.0, 0.04)); bare(mut m, "glass#4A565C", w)
+    let bu = mesh(); put(mut bu, lathe([p(0.036, 0.860), p(0.036, 0.880), p(0.030, 0.886), p(0.0, 0.886)], 12u32), at(0.17, 0.0, 0.06)); bx(mut bu, 0.146, 0.884, 0.052, 0.194, 0.896, 0.068, 0.003); put(mut bu, lathe([p(0.030, 0.0), p(0.030, 0.018), p(0.022, 0.024), p(0.0, 0.024)], 12u32), turn(Z(), 12.0, v(0.02, 0.884, 0.245))); lay(mut m, STEEL, bu, |q, n| rusty(q, n, 1.0))
+    // stencilled, then corrected by hand
+    for (s, h, y, c, k) in [("PARAFFIN", 0.074f32, 0.665f32, 0xF2E6C4u32, 1.0f32), ("NOT TEA", 0.066, 0.140, 0xF2C23A, 0.0)] { let tx = bend(dice(words(s, h, 0.0, y, 0.0), 0.06), 40.0, |q| { let a = q.x / r + 0.06; let up = q.y + (1.0 - k) * 0.10 * q.x; let d = sq((q.x - 0.13) * (q.x - 0.13) * 1.6 + (q.y - 0.42) * (q.y - 0.42) * 0.8); let e = 0.042 * ramp(0.17, 0.0, d); v(sn(a) * (r + 0.004) * (1.0 - e * 1.2), up, cs(a) * (r + 0.004) * (1.0 - e * 3.2)) }); lay(mut m, SIGN, tx, |q, n| over(ink(0x6E3A1E, 0.7 * ramp(0.2, 0.7, fuzz(q, 13.0))), ink(c, 0.95))) }
+    // what ran out of it
+    let po = sheet(26, 1, true, 60.0, |u, t| { let a = -u * 6.2832; let k = (0.32 + 0.045 * sn(a * 2.0 + 1.0) + 0.012 * sn(a * 3.0)) * t; v(0.03 + cs(a) * k, 0.003, 0.05 + sn(a) * k) }); lay(mut m, "rubber#1C1A1E", po, |q, n| ink(0x4A3A5A, 0.35)); m
+}
+priv fn tyre_of(mut g: bloodshot.Mesh3D, r: f32, w: f32, at_: bloodshot.Transform3D, lugs: u64) { // lying down, hole upwards
+    let i = r * 0.60; let q = [p(i, -w * 0.34), p(i + 0.012, -w * 0.46), p(r * 0.80, -w * 0.52), p(r * 0.95, -w * 0.42), p(r, -w * 0.26), p(r, w * 0.26), p(r * 0.95, w * 0.42), p(r * 0.80, w * 0.52), p(i + 0.012, w * 0.46), p(i, w * 0.34), p(i + 0.05, w * 0.10), p(i + 0.05, -w * 0.10), p(i, -w * 0.34)]
+    let l = mesh(); put(mut l, lathe(q, 26u32), here()); for k in 0..lugs { let a = k.to_f32() * 6.2832 / lugs.to_f32(); for s in [-1.0f32, 1.0f32] { let b = a + (if s > 0.0 { 0.07 } else { 0.0 }); strut(mut l, v(cs(b) * r, s * w * 0.03, sn(b) * r), v(cs(b + 0.05) * (r - 0.006), s * w * 0.40, sn(b + 0.05) * (r - 0.006)), r * 0.10, 0.018) } }; put(mut g, l, at_)
+}
+pub fn tyre_stack() -> Model {
+    let m = Model { name: "tyre_stack" }; let g = mesh(); let y = 0.0f32
+    for (r, w, x, z, tilt, lugs) in [(0.40f32, 0.23f32, 0.0f32, 0.0f32, 0.0f32, 22u64), (0.36, 0.20, 0.035, 0.02, 1.5, 0), (0.345, 0.19, -0.03, 0.03, -2.0, 24), (0.31, 0.17, 0.02, 0.01, 3.5, 0)] { tyre_of(mut g, r, w, turn(Z(), tilt, v(x, y + w * 0.52, z)), lugs); y += w * 1.02 }
+    tyre_of(mut g, 0.33, 0.18, turn(v(1.0, 0.0, 0.25).unit(), 68.0, v(0.47, 0.318, 0.36)), 24)   // one more, leaning
+    lay(mut m, TYRE, g, |q, n| over(ink(0x9A8464, 0.50 * ramp(-0.2, 0.7, fuzz(q, 7.0)) + 0.35 * ramp(0.4, 1.0, n.y) + 0.25 * ramp(0.2, 0.0, q.y)), 0u32))
+    // two white walls from better days
+    let ww = mesh(); put(mut ww, lathe([p(0.292, 0.0), p(0.236, 0.003)], 30u32), turn(Z(), 3.5, v(0.02, y - 0.001, 0.01))); lay(mut m, "rubber#FFFFFF", ww, |q, n| ink(0xE6DCC4, 0.85 - 0.4 * ramp(0.0, 0.6, fuzz(q, 12.0))))
+    // earth in the top one, and what the crew planted there
+    let so = mesh(); put(mut so, lathe([p(0.225, -0.030), p(0.12, 0.000), p(0.0, 0.010)], 16u32), at(0.02, y - 0.02, 0.01)); lay(mut m, "earth#FFFFFF", so, |q, n| 0u32)
+    let st = mesh(); let pe = mesh(); let ey = mesh(); let lf = mesh(); for i in 0..9 { let a = i.to_f32() * 2.399; let r = 0.15 * sq(rnd(i + 5)); let b = v(0.02 + cs(a) * r, y - 0.02, 0.01 + sn(a) * r); let t = b.add(v(cs(a) * (0.05 + r * 0.5), 0.20 + 0.15 * rnd(i + 9), sn(a) * (0.05 + r * 0.5) + 0.03)); let mid = b.add(t).mul(0.5).add(v(0.0, 0.03, 0.0)); pipe(mut st, [b, mid, t], 0.005, 0.004, 4u64, 3u64)
+        let up = v(cs(a) * 0.35, 0.55, 0.75).unit(); let sx = up.cross(v(0.0, 1.0, 0.0)).unit(); let sy = sx.cross(up).unit(); for k in 0..8 { let c = k.to_f32() * 0.7854; let d = sx.mul(cs(c)).add(sy.mul(sn(c))); let e = sx.mul(-sn(c)).add(sy.mul(cs(c))); let o = 0.040f32; let p1 = t.add(d.mul(0.010)); let p2 = t.add(d.mul(o * 0.75)).add(e.mul(0.013)); let p3 = t.add(d.mul(o)).sub(up.mul(0.006)); let p4 = t.add(d.mul(o * 0.75)).sub(e.mul(0.013)); for w in [(p1, p2, p3), (p1, p3, p4), (p1, p3, p2), (p1, p4, p3)] { let (a1, a2, a3) = w; flat3(mut pe, a1, a2, a3) } }; put(mut ey, bloodshot.Mesh3D.icosphere(0.012, 1u32), at(t.x + up.x * 0.004, t.y + up.y * 0.004, t.z + up.z * 0.004))
+        for k in 0..3 { let c = a + 2.1 * k.to_f32(); let l0 = b.add(v(0.0, 0.03 + 0.03 * k.to_f32(), 0.0)); let l1 = l0.add(v(cs(c) * 0.09, 0.05, sn(c) * 0.09)); let s = v(-sn(c) * 0.018, 0.012, cs(c) * 0.018); let h = l0.add(l1).mul(0.5); flat3(mut lf, l0, h.add(s), l1); flat3(mut lf, l0, l1, h.sub(s)); flat3(mut lf, l0, l1, h.add(s)); flat3(mut lf, l0, h.sub(s), l1) } }
+    lay(mut m, "foliage#FFFFFF", st, |q, n| ink(0x4A7A34, 0.8)); lay(mut m, "foliage#FFFFFF", lf, |q, n| ink(if fuzz(q, 20.0) > 0.0 { 0x5C8E3C } else { 0x3E6A2E }, 0.85)); bare(mut m, "enamel#F7F2E4", pe); bare(mut m, "enamel#F0B428", ey); m
+}
