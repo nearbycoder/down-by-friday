@@ -147,8 +147,17 @@ namespace DBF.Sim
         public float BondScale = 1f;                // overall strength
         public float SafetyFactor = 2.2f;           // how much more than its own weight each joint can take
         public string KeepNote = "";                // "the bench", for the job sheet
+        // how hard the job is, counted in good swings
+        public float Swing;                         // kJ of one good swing with the crane a player arrives with. 0 = a small crane
+        public float Hits = 4f;                     // good swings it takes to get through the piece that carries most
+        public float LowSwing;                      // on low buildings the ball may hang this close to the ground whatever the chain. 0 = off
+        public float Spread = .5f;                  // how quickly a collapse dies away sideways, per metre from the blow. More = smaller bites
+        public float Bite = .14f;                   // share of the whole that one lost support of middling importance may bring down
+        public List<Grade> Grades = new List<Grade>(); // parts that are tougher or weaker than the rest
     }
     public struct Pipe { public float X, Y; public bool Burst; }
+    /// Every block with its middle in this box takes K times the usual number of swings.
+    public struct Grade { public float X0, Y0, X1, Y1, K; }
 
     public static class Skins
     {

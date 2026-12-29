@@ -62,10 +62,15 @@ namespace DBF.Sim
         {
             int i = c.A; if (blocks[i].Body < 0) return;
             if (crane.Ball == BallKind.Furnace && c.B == BallKey) Ignite(i);
+            // caught behind something with the whole crane pulling: it grinds its way out
+            if (c.B == BallKey && !slack && blocks[i].Body == Stand && blocks[i].Prop < 0 && vx * vx + vy * vy < .5f)
+            {
+                float pull = -ropeJ[0] * SubSteps / Dt * bodies[FirstBall].InvMass, side = (ropeNx[0] * c.Nx + ropeNy[0] * c.Ny); if (side > .25f && pull > 3f) { blocks[i].Damage = Math.Min(1, blocks[i].Damage + Dt * .3f / Math.Max(.5f, hits[Math.Min(i, n0 - 1)])); if (blocks[i].Damage >= 1) { Blow(px); if (i < n0) Grant(bear[i] / bearMax); Shatter(i, 0, 0, 0, px, py, -c.Nx, -c.Ny); return; } }
+            }
             if (crane.Spikes && blocks[i].Prop < 0 && blocks[i].Body == Stand)
             {
                 float drag = Abs(-vx * c.Ny + vy * c.Nx); if (drag < .8f) return;
-                blocks[i].Damage = Math.Min(.97f, blocks[i].Damage + drag * Dt * .35f / Tuning.Tough[(int)blocks[i].Mat]);
+                blocks[i].Damage = Math.Min(.97f, blocks[i].Damage + drag * Dt * (Firm(i) ? .12f / Math.Max(.4f, hits[i]) : .35f / Tuning.Tough[(int)blocks[i].Mat]));
             }
         }
 
@@ -97,7 +102,7 @@ namespace DBF.Sim
                 ref Bond b = ref bonds[e]; if (!b.Alive || blocks[b.A].Body != Stand) continue;
                 float dx = b.X - x, dy = b.Y - y, d2 = dx * dx + dy * dy; if (d2 > r * r) continue;
                 float f = 1 - MathF.Sqrt(d2) / r;
-                b.Hp -= take * (.35f + .65f * f) * Rnd(.6f, 1.4f) / MathF.Sqrt(Math.Max(.3f, b.Tough)); stressLive = true; loadsChanged = true;
+                b.Hp -= take * (.35f + .65f * f) * Rnd(.6f, 1.4f) / MathF.Sqrt(Math.Max(.3f, b.Tough)) * Slow(ref b, .55f); stressLive = true; loadsChanged = true;
                 if (b.Hp < .03f) BreakBond(e);
             }
             if (!shatterGlass) return;
@@ -184,7 +189,7 @@ namespace DBF.Sim
             float c = MathF.Cos(ball.A), s = MathF.Sin(ball.A), dx = wx[i] - ball.X, dy = wy[i] - ball.Y;
             CutBonds(i); FreeBody(bi); CountDown(i);
             b.Body = FirstBall; b.Lx = c * dx + s * dy; b.Ly = -s * dx + c * dy; b.La = MathF.Atan2(ws[i], wc[i]) - ball.A; b.Flags |= BlockFlags.Glued;
-            glued++; float area = 4 * b.Hx * b.Hy, R = ballR[0]; glueR = Math.Min(crane.BallRadius * .8f, MathF.Sqrt(R * R + area * .3f) - crane.BallRadius); glueMass = Math.Min(crane.BallMass * 1.5f, glueMass + b.Mass);
+            glued++; float area = 4 * b.Hx * b.Hy, R = ballR[0]; glueR = Math.Min(crane.BallRadius * .8f, MathF.Sqrt(R * R + area * .3f) - crane.BallRadius); glueMass = Math.Min(crane.BallMass * .8f, glueMass + b.Mass);
             Emit(Ev.Spark, wx[i], wy[i], 2, b.Mat, i);
         }
         void DropGlued()
@@ -214,9 +219,9 @@ namespace DBF.Sim
                     float lx = wc[i] * (px - wx[i]) + ws[i] * (py - wy[i]), ly = -ws[i] * (px - wx[i]) + wc[i] * (py - wy[i]);
                     if (Abs(lx) > blocks[i].Hx || Abs(ly) > blocks[i].Hy) continue;
                     stamp[i] = st; float tough = Tuning.Tough[(int)blocks[i].Mat];
-                    blocks[i].Damage += v * Dt * .42f * crane.DamageScale / tough; drag += tough;
+                    blocks[i].Damage += v * Dt * crane.DamageScale * (Firm(i) ? .2f / Math.Max(.4f, hits[i]) : .42f / tough); drag += tough;
                     if (tick >= sawAt) { sawAt = tick + 7; Emit(blocks[i].Mat == Mat.Steel || blocks[i].Mat == Mat.Iron ? Ev.Spark : Ev.Hit, px, py, v, blocks[i].Mat, i, -1, nx, ny); }
-                    if (blocks[i].Damage >= 1) { blocks[i].Damage = 1; Blow(px); Shatter(i, 0, 0, 0, 0, 0, nx * vb * .15f, ny * vb * .15f); break; }
+                    if (blocks[i].Damage >= 1) { blocks[i].Damage = 1; Blow(px); if (i < n0) Grant(bear[i] / bearMax); Shatter(i, 0, 0, 0, 0, 0, nx * vb * .15f, ny * vb * .15f); break; }
                 }
             }
             if (drag > 0) { float f = 1 - Math.Min(.02f, drag * .0015f); ball.Vx *= f; ball.Vy *= f; }
@@ -225,7 +230,7 @@ namespace DBF.Sim
         // ---- thumper --------------------------------------------------------------------------------------------------------------------
         void Thump(float x)
         {
-            thumpReady = tick + 150; int w = 0; for (int i = 0; i < waves.Length; i++) if (waves[i].Max <= 0) { w = i; break; }
+            thumpReady = tick + 150; Grant(.12f); int w = 0; for (int i = 0; i < waves.Length; i++) if (waves[i].Max <= 0) { w = i; break; }
             waves[w].X = x; waves[w].R = 0; waves[w].Max = 15; Emit(Ev.Thump, x, 0, 15, Mat.Stone);
         }
         void WavesTick()
@@ -237,7 +242,7 @@ namespace DBF.Sim
                 {
                     ref Bond b = ref bonds[e]; if (!b.Alive || b.Y > 3.2f || blocks[b.A].Body != Stand) continue; float d = Abs(b.X - x); if (d < r0 || d >= r1) continue;
                     if ((tick & 7) == 0) Blow(b.X);
-                    b.Hp -= .3f * f * (b.B < 0 ? 1.25f : 1 - b.Y * .25f) * Rnd(.7f, 1.3f) / MathF.Sqrt(Math.Max(.4f, b.Tough)) * crane.DamageScale; stressLive = loadsChanged = true;
+                    b.Hp -= .3f * f * (b.B < 0 ? 1.25f : 1 - b.Y * .25f) * Rnd(.7f, 1.3f) / MathF.Sqrt(Math.Max(.4f, b.Tough)) * crane.DamageScale * Slow(ref b, .8f) * (.6f + 1.6f * Math.Max(blocks[b.A].Damage, b.B >= 0 ? blocks[b.B].Damage : 0)); stressLive = loadsChanged = true;
                     blocks[b.A].Damage = Math.Min(.9f, blocks[b.A].Damage + .05f * f);
                     if (b.Hp < .03f) BreakBond(e);
                 }
@@ -283,15 +288,15 @@ namespace DBF.Sim
         /// A bang: shatters what is close, cracks what is near, throws what is loose.
         void Boom(float x, float y, float r)
         {
-            Emit(Ev.Boom, x, y, r, Mat.Stone); int cnt = blockCount, broken = 0;
+            Emit(Ev.Boom, x, y, r, Mat.Stone); Grant(.35f); int cnt = blockCount, broken = 0;
             for (int i = 0; i < cnt; i++)
             {
                 int b = blocks[i].Body; if (b < 0 || b < FirstBody && b > Pile) continue;
                 float dx = wx[i] - x, dy = wy[i] - y, d = Math.Max(0, MathF.Sqrt(dx * dx + dy * dy) - Math.Min(blocks[i].Hx, blocks[i].Hy)); if (d > r) continue;
                 float f = 1 - d / r, l = Math.Max(.2f, MathF.Sqrt(dx * dx + dy * dy)), push = 9f * f;
                 if (blocks[i].Prop >= 0) { PropKnock(i, 40 * f, 9 * f); if ((blocks[i].Flags & BlockFlags.Gone) != 0) continue; }
-                else if (b != Pile && broken < 26 && 95 * f * f * crane.DamageScale > BreakCost(i)) { broken++; float bvx = b == Stand ? 0 : bodies[b].Vx, bvy = b == Stand ? 0 : bodies[b].Vy; Shatter(i, bvx, bvy, 0, wx[i], wy[i], dx / l * push * .8f, dy / l * push * .8f + 1.5f * f); continue; }
-                else if (b == Stand) { blocks[i].Damage = Math.Min(.95f, blocks[i].Damage + .7f * f); continue; }
+                else if (b != Pile && broken < 26 && (Firm(i) ? Wear(i, 3.4f * f * f * crane.DamageScale, out _) : 95 * f * f * crane.DamageScale > BreakCost(i))) { broken++; if (b == Stand && i < n0) Grant(bear[i] / bearMax); float bvx = b == Stand ? 0 : bodies[b].Vx, bvy = b == Stand ? 0 : bodies[b].Vy; Shatter(i, bvx, bvy, 0, wx[i], wy[i], dx / l * push * .8f, dy / l * push * .8f + 1.5f * f); continue; }
+                else if (b == Stand) { if (!Firm(i)) blocks[i].Damage = Math.Min(.95f, blocks[i].Damage + .7f * f); continue; }
                 if (b == Pile) { Unbake(i); b = blocks[i].Body; if (b == Pile) continue; }
                 if (b >= FirstBody) { Wake(b); ref Body o = ref bodies[b]; float m = Math.Min(1, o.InvMass * .8f) * push / Math.Max(1, o.Count * .4f); o.Vx += dx / l * m; o.Vy += dy / l * m + m * .3f; o.W += Rnd(-3, 3) * f * Math.Min(1, o.InvMass); }
             }
@@ -328,7 +333,7 @@ namespace DBF.Sim
                     if (gBond < 0 || !bonds[gBond].Alive || blocks[bonds[gBond].A].Body != Stand) { gCarry = true; gDo = GooseDo.Back; Emit(Ev.Honk, gX, gY, 1, Mat.Prop); break; }
                     if (gTime > .32f)
                     {
-                        gTime = 0; ref Bond b = ref bonds[gBond]; b.Hp -= .17f / MathF.Sqrt(Math.Max(.35f, b.Tough)); Blow(b.X); stressLive = loadsChanged = true; Emit(Ev.Honk, b.X, b.Y, .25f, blocks[b.A].Mat);
+                        gTime = 0; ref Bond b = ref bonds[gBond]; b.Hp -= .17f / MathF.Sqrt(Math.Max(.35f, b.Tough)) * Slow(ref b, .9f); Blow(b.X); if (b.Hp < .05f) Grant(.5f * bear[b.A] / bearMax); stressLive = loadsChanged = true; Emit(Ev.Honk, b.X, b.Y, .25f, blocks[b.A].Mat);
                         if (b.Hp < .05f) BreakBond(gBond);
                     }
                     break;

@@ -7,7 +7,7 @@ namespace DBF.Sim
     public sealed partial class Site
     {
         const uint Magic = 0x31464244;          // "DBF1"
-        const byte SaveVersion = 1;
+        const byte SaveVersion = 2;             // 1: before walls could be dented. Still read.
 
         /// Overnight: the skips take the settled rubble. Returns tonnes per material.
         public float[] ClearRubble()
@@ -41,8 +41,8 @@ namespace DBF.Sim
                 {
                     ref Block b = ref blocks[i]; int s = b.Body == Stand ? 0 : (b.Flags & BlockFlags.Gone) != 0 || b.Body < 0 ? 1 : 2;
                     bool found = IsKeepsake(i) && (b.Flags & BlockFlags.Wet) != 0;
-                    w.Write((byte)(s | (downF[i] ? 4 : 0) | (found ? 8 : 0) | (b.Damage > .01f ? 16 : 0) | (b.Body == Pile ? 32 : 0)));
-                    if (b.Damage > .01f) w.Write((byte)(Clamp(b.Damage, 0, 1) * 255)); if (s == 2) WritePose(w, i);
+                    w.Write((byte)(s | (downF[i] ? 4 : 0) | (found ? 8 : 0) | (b.Damage > .01f ? 16 : 0) | (b.Body == Pile ? 32 : 0) | (s == 0 && Dented(i) ? 64 : 0)));
+                    if (b.Damage > .01f) w.Write((byte)(Clamp(b.Damage, 0, 1) * 255)); if (s == 2) WritePose(w, i); else if (s == 0 && Dented(i)) { w.Write(b.Hx); w.Write(b.Hy); w.Write(b.Lx); w.Write(b.Ly); w.Write(b.Mass); }
                 }
                 for (int e = 0; e < bondCount; e++) w.Write((byte)(bonds[e].Alive && blocks[bonds[e].A].Body == Stand ? 1 + (int)(Clamp(bonds[e].Hp, 0, 1) * 254) : 0));
                 int n = 0; for (int i = n0; i < blockCount; i++) if (blocks[i].Body >= 0) n++;
@@ -57,6 +57,9 @@ namespace DBF.Sim
                 w.Flush(); var d = ms.ToArray(); uint c = Sum(d, 8); d[4] = (byte)c; d[5] = (byte)(c >> 8); d[6] = (byte)(c >> 16); d[7] = (byte)(c >> 24); return d;
             }
         }
+        bool Dented(int i) { return blocks[i].Hx != dentX(i) || blocks[i].Hy != dentY(i); }
+        float dentX(int i) { float h = bp.Blocks[i].Hx; return h > .01f ? h : .05f; }
+        float dentY(int i) { float h = bp.Blocks[i].Hy; return h > .01f ? h : .05f; }
         void WritePose(BinaryWriter w, int i) { WorldPose(i, out float x, out float y, out float a); w.Write(x); w.Write(y); w.Write(a); }
         /// A fingerprint of the drawing, so a save never lands on a different building.
         uint Shape() { uint h = 2166136261; for (int i = 0; i < n0; i++) { h = (h ^ (uint)BitConverter.SingleToInt32Bits(bp.Blocks[i].Lx)) * 16777619; h = (h ^ (uint)BitConverter.SingleToInt32Bits(bp.Blocks[i].Ly)) * 16777619; h = (h ^ (uint)bp.Blocks[i].Mat) * 16777619; } return h; }
@@ -73,7 +76,7 @@ namespace DBF.Sim
             if (BitConverter.ToUInt32(d, 0) != Magic || BitConverter.ToUInt32(d, 4) != Sum(d, 8)) return false;
             using (var r = new BinaryReader(new MemoryStream(d, false)))
             {
-                r.ReadUInt32(); r.ReadUInt32(); if (r.ReadByte() != SaveVersion) return false;
+                r.ReadUInt32(); r.ReadUInt32(); int ver = r.ReadByte(); if (ver < 1 || ver > SaveVersion) return false;
                 if (r.ReadUInt16() != n0 || r.ReadUInt16() != Math.Min(bondCount, 65535) || r.ReadUInt32() != Shape()) return false;
                 int f = r.ReadByte(); keepIntact = (f & 1) != 0; mattressUsed = (f & 2) != 0; isDown = (f & 4) != 0; rng = r.ReadUInt32(); if (rng == 0) rng = 1; dynUsed = r.ReadByte();
                 downMass = 0; downTick = 0;
@@ -81,7 +84,12 @@ namespace DBF.Sim
                 {
                     int s = r.ReadByte(); float dmg = (s & 16) != 0 ? r.ReadByte() / 255f : 0; int st = s & 3; blocks[i].Damage = dmg;
                     if ((s & 4) != 0) CountDown(i); if ((s & 8) != 0) blocks[i].Flags |= BlockFlags.Wet;
-                    if (st == 0) continue;
+                    if (st == 0)
+                    {
+                        if ((s & 64) == 0) continue; ref Block q = ref blocks[i]; float hx = r.ReadSingle(), hy = r.ReadSingle(), x = r.ReadSingle(), y = r.ReadSingle(), m0 = r.ReadSingle();
+                        if (!(hx > .005f && hx <= q.Hx + .01f && hy > .005f && hy <= q.Hy + .01f && Abs(x - q.Lx) < 1 && Abs(y - q.Ly) < 1 && m0 > 0 && m0 <= q.Mass * 1.01f)) return false;
+                        if (Counts(i)) downMass += Math.Max(0, q.Mass - m0); q.RestX += x - q.Lx; q.RestY += y - q.Ly; q.Hx = hx; q.Hy = hy; q.Lx = x; q.Ly = y; q.Mass = m0; wx[i] = x; wy[i] = y; continue;
+                    }
                     int b = blocks[i].Body; if (b >= FirstBody) FreeBody(b); CutBonds(i); blocks[i].Body = -1;
                     if (st == 1) { blocks[i].Flags |= BlockFlags.Gone; continue; }
                     if (!ReadPose(r, i)) return false; Settle(i, (s & 32) != 0);

@@ -24,3 +24,8 @@ __pycache__/
 *.gen.csproj
 *.gen.csproj.meta
 /headless/bin/
+# made from models/out by the project's setup step (Kit > Setup, or tools/unity.sh Kit.EditorTools.Setup.Run)
+/game/Assets/Resources/Models/
+/game/Assets/Resources/Models.meta
+/game/Assets/Resources/Surfaces/
+/game/Assets/Resources/Surfaces.meta

@@ -10,7 +10,7 @@ float _Wet;                    // rain on everything, 0..1
 float _DbfSpotter;             // 1 when the spotter works for you: stress shows
 float4 _DbfDustCol;            // colour of settled dust, a = how much lies everywhere
 float4 _DbfRoomsP;             // 1 / rooms, rooms, warmth of lamps now 0..1, 0
-TEXTURE2D_ARRAY(_Albedo); SAMPLER(sampler_Albedo); TEXTURE2D_ARRAY(_Normal); TEXTURE2D_ARRAY(_Mask);
+TEXTURE2D_ARRAY(_Albedo); SAMPLER(sampler_DbfTrilinearRepeatAniso8); TEXTURE2D_ARRAY(_Normal); TEXTURE2D_ARRAY(_Mask);
 TEXTURE2D_FLOAT(_DbfRooms);    // one column per room: lamp xyz + reach, box x0 y0 x1 y1, light rgb + how closed in, paint rgb + health
 
 // ---------- one instance = one piece
@@ -100,7 +100,7 @@ float3 DbfRipple(float2 p, float t)
 struct Tex { half4 a, m; half2 n; };
 Tex DbfTex(float layer, float2 uv, float2 dx, float2 dy)
 {
-    Tex t; float k = kPer[(int)layer]; uv *= k; dx *= k; dy *= k; t.a = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Albedo, sampler_Albedo, uv, layer, dx, dy); t.m = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Mask, sampler_Albedo, uv, layer, dx, dy); t.n = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Normal, sampler_Albedo, uv, layer, dx, dy).xy*2-1; return t;
+    Tex t; float k = kPer[(int)layer]; uv *= k; dx *= k; dy *= k; t.a = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Albedo, sampler_DbfTrilinearRepeatAniso8, uv, layer, dx, dy); t.m = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Mask, sampler_DbfTrilinearRepeatAniso8, uv, layer, dx, dy); t.n = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Normal, sampler_DbfTrilinearRepeatAniso8, uv, layer, dx, dy).xy*2-1; return t;
 }
 half3 DbfAxis(half3 n) { half3 w = abs(n); w *= w; w *= w; w = saturate(w/(w.x+w.y+w.z)-.04); return w/(w.x+w.y+w.z); }
 bool DbfMetal(float l) { return l > 8.5 && l < 13.5; }

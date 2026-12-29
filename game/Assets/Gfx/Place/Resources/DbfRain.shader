@@ -11,7 +11,7 @@ Shader "DBF/Rain"
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #define _MAIN_LIGHT_SHADOWS_CASCADE
             #include "../Shaders/Air.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float _Mode, _Amount; float4 _Box;

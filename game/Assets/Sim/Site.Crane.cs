@@ -26,7 +26,9 @@ namespace DBF.Sim
         }
         public void BallVelocity(int i, out float vx, out float vy) { ref Body o = ref bodies[FirstBall + Math.Min(Math.Max(i, 0), MaxBalls - 1)]; vx = o.Vx; vy = o.Vy; }
 
-        float RestLength() { return Clamp(tipY - ballR[0] - .9f, crane.ChainMin, Math.Max(crane.ChainMin, crane.ChainMax)); }
+        float RestLength() { return Clamp(tipY - ballR[0] - .9f, crane.ChainMin, Math.Max(crane.ChainMin, LongestChain())); }
+        /// On low buildings the crane driver lets out a few more links, or the ball would sail over the walls.
+        float LongestChain() { return bp.LowSwing > 0 ? Math.Max(crane.ChainMax, tipY - ballR[0] - bp.LowSwing - (crane.ExtraBalls > 0 ? crane.ExtraBalls * linkLen : 0)) : crane.ChainMax; }
 
         void InitCrane()
         {
@@ -87,7 +89,7 @@ namespace DBF.Sim
             tipSubX = tipX; tipX = nx; tipAx = (tipVx - old) / Dt;
 
             // chain length
-            float lo = Math.Max(.8f, crane.ChainMin), hi = Math.Max(lo, Math.Min(crane.ChainMax, tipY - ballR[0] * .9f)), wantL = RestLength();
+            float lo = Math.Max(.8f, crane.ChainMin), hi = Math.Max(lo, Math.Min(LongestChain(), tipY - ballR[0] * .9f)), wantL = RestLength();
             if (crane.Winch)
             {
                 if (Abs(inp.Hoist) > .02f) { wantL = chainLen - inp.Hoist * crane.WinchSpeed * .25f; winchHold = wantL; }
@@ -205,12 +207,15 @@ namespace DBF.Sim
                     if (bar) push = bias ? Clamp(c * .25f / h, -12, 12) : 0;
                     else push = c < 0 ? c / h : bias ? Math.Min(c * .2f / h, 10) : 0;
                     if (!bias && c < 0 && !bar) push = c / h;
-                    float j = -ropeM[k] * (vn + push), nj = ropeJ[k] + j; if (!bar && nj > 0) nj = 0; j = nj - ropeJ[k]; ropeJ[k] = nj;
+                    float j = -ropeM[k] * (vn + push), nj = ropeJ[k] + j; if (!bar && nj > 0) nj = 0; float most = ChainG * G * h / Math.Max(b.InvMass, 1e-4f) * (k == 0 ? ballCount : 1); if (nj < -most) nj = -most; else if (nj > most) nj = most; j = nj - ropeJ[k]; ropeJ[k] = nj;
                     RopeApply(k, j);
                 }
         }
+        const float ChainG = 8f;                 // the most the chain can pull, in ball weights. A caught ball is not fired out like a pip
         void RopeDone()
         {
+            // a caught ball drags on the boom
+            if (RopeOn(0)) { float a = -ropeJ[0] * SubSteps / Dt * bodies[FirstBall].InvMass; if (a > 3.5f * G) tipVx += Clamp((a - 3.5f * G) * ropeNx[0] * .12f * Dt, -1, 1); }
             for (int k = 0; k < ballCount; k++)
             {
                 ref Body b = ref bodies[FirstBall + k];

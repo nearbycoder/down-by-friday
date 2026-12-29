@@ -68,7 +68,7 @@ namespace DBF.Shot
             foreach (var k in s.Split(';')) { var q = k.Split(':'); float kt = F(q[0]), kx = F(q[1]); if (kt >= t) { inp.TargetX = float.IsNaN(px) ? kx : px + (kx - px) * (t - pt) / Math.Max(.001f, kt - pt); inp.TargetY = 1.5f; return; } pt = kt; px = kx; }
             inp.TargetX = px; inp.TargetY = 1.5f;
         }
-        static void Draw(Canvas c, Site s, int ox, int oy, int W, int H, float x0, float y0, float x1, float y1, bool stress)
+        internal static void Draw(Canvas c, Site s, int ox, int oy, int W, int H, float x0, float y0, float x1, float y1, bool stress)
         {
             float k = W / (x1 - x0); int cx1 = ox + W - 4, cy1 = oy + H - 4; float X(float x) => ox + (x - x0) * k; float Y(float y) => oy + H - (y - y0) * k;
             for (int y = oy; y < cy1; y++) { float f = (float)(y - oy) / H; c.Rect(ox, y, cx1, y + 1, .93f - .10f * f, .90f - .12f * f, .84f - .16f * f); }

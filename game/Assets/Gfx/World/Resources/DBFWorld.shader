@@ -22,9 +22,8 @@ Shader "DBF/World"
             HLSLPROGRAM
             #pragma vertex DbfVert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
-            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #define _MAIN_LIGHT_SHADOWS_CASCADE
+            #define _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "../DBFWorld.hlsl"
             half4 frag(V i, bool front : SV_IsFrontFace) : SV_Target

@@ -19,7 +19,7 @@ Shader "DBF/Sea"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #define _MAIN_LIGHT_SHADOWS_CASCADE
             struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float4 sp : TEXCOORD1; float2 b : TEXCOORD2; };
             V vert(float4 p : POSITION) { V o; float3 w = TransformObjectToWorld(p.xyz); o.b = w.xz; float3 n; float3 s = Swell(w.xz, n); float calm = saturate((w.z-_Shore)/6); w += s*calm; o.ws = w; o.cs = TransformWorldToHClip(w); o.sp = ComputeScreenPos(o.cs); return o; }
             half4 frag(V i) : SV_Target

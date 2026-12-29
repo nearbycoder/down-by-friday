@@ -21,7 +21,7 @@ Shader "DBF/Chip"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #define _MAIN_LIGHT_SHADOWS_CASCADE
             struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float3 op : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
             V vert(A a) { V o; UNITY_SETUP_INSTANCE_ID(a); UNITY_TRANSFER_INSTANCE_ID(a, o); o.ws = TransformObjectToWorld(a.p.xyz); o.n = TransformObjectToWorldNormal(a.n); o.cs = TransformWorldToHClip(o.ws); o.op = a.p.xyz; return o; }
             half4 frag(V i) : SV_Target
