@@ -103,7 +103,7 @@ pub fn courses(mut m: Model, mat: str, k: Lie) {
             let e = v(0.0, -k.lip * 1.3 - (if j == 0 { 0.07f32 } else { 0.0 }), -k.lip * 0.3); quad(mut o, a.add(e), b.add(e), b, a, |q, nn| ink(0x14100C, 0.55)) } }
     // the ends, the soffit and the slope nobody sees
     for i in 0..4 { let t0 = i.to_f32() * 0.25; let t1 = t0 + 0.25; let d = v(0.0, -0.13, 0.0); quad(mut o, k.at_(0.0, t0, 0.0).add(d), k.at_(0.0, t0, 0.02), k.at_(0.0, t1, 0.02), k.at_(0.0, t1, 0.0).add(d), |q, n| ink(0x17120E, 0.6)); quad(mut o, k.at_(1.0, t0, 0.02), k.at_(1.0, t0, 0.0).add(d), k.at_(1.0, t1, 0.0).add(d), k.at_(1.0, t1, 0.02), |q, n| ink(0x17120E, 0.6)) }
-    let d = v(0.0, -0.13, 0.0); quad(mut o, k.at_(0.0, 0.3, 0.0).add(d), k.at_(1.0, 0.3, 0.0).add(d), k.at_(1.0, 0.0, 0.0).add(d), k.at_(0.0, 0.0, 0.0).add(d), |q, n| ink(0x17120E, 0.6))
+    let d = v(0.0, -0.16, 0.0); for i in 0..8 { let u0 = i.to_f32() * 0.125; let u1 = u0 + 0.125; quad(mut o, k.at_(u0, 0.3, 0.0).add(d), k.at_(u1, 0.3, 0.0).add(d), k.at_(u1, 0.0, 0.0).add(d), k.at_(u0, 0.0, 0.0).add(d), |q, n| ink(0x17120E, 0.6)) }
     if k.back { for i in 0..4 { let u0 = i.to_f32() * 0.25; let u1 = u0 + 0.25; quad(mut o, k.at_(u0, 1.0, 0.0), k.at_(u1, 1.0, 0.0), over_(k.at_(u1, 0.0, 0.0), k.zr), over_(k.at_(u0, 0.0, 0.0), k.zr), |q, n| ink(0x17120E, 0.6)) } }
     join_(mut m, mat, o)
     if k.ridge != "" { let r = mesh(); let len = k.at_(1.0, 1.0, 0.0).x - k.at_(0.0, 1.0, 0.0).x; let n = (len / 0.55).to_u64() + 1; for i in 0..n { let a = k.at_(i.to_f32() / n.to_f32(), 1.0, 0.0); let b = k.at_((i.to_f32() + 0.93) / n.to_f32(), 1.0, 0.0); let w = 0.012 * rn(k.seed + i); cone(mut r, v(a.x, a.y + w, a.z), v(b.x, b.y + w, b.z), 0.115, 0.13, 6u64) }; lay(mut m, k.ridge, r, |q, n| over(ink(0x14110E, 0.25), moss(q, n, 0.5))) }
@@ -166,7 +166,7 @@ pub fn plant_(mut m: Model, o: Green, h: Green) { join_(mut m, "foliage#C8D0A8",
 pub fn tree_(mut m: Model, x: f32, y: f32, z: f32, h: f32, w: f32, pal: [u32], seed: u64, leaves: u64, fine: u32) {
     let o = green(); let e = green(); let g = mesh(); let lean = rn(seed) * 0.04 * h; pipe(mut g, [v(x, y - 0.1, z), v(x + lean * 0.3, y + h * 0.2, z), v(x + lean, y + h * 0.55, z)], 0.034 * h, 0.016 * h, 6u64, 2u64); for s in [-1.0f32, 1.0f32] { pipe(mut g, [v(x + lean * 0.4, y + h * 0.24, z), v(x + s * w * 0.16, y + h * 0.36, z + 0.1), v(x + s * w * 0.28, y + h * 0.50, z)], 0.017 * h, 0.007 * h, 5u64, 1u64) }
     let c = v(x + lean, y + h * 0.64, z); let n = 11u64; puff(mut o, mut e, c, v(w * 0.37, h * 0.29, w * 0.30), 0u64, 0.05 * h, pal, seed * 17 + 90, fine)
-    for i in 0..n { let d = dot3(i, n).add(wild(seed * 5 + i).mul(0.22)); if d.z < -0.55 { continue }; let r = w * (0.185 + 0.10 * rnd(seed * 3 + i)); puff(mut o, mut e, v(c.x + d.x * w * 0.31, c.y + d.y * h * 0.22, c.z + d.z * w * 0.25), v(r, r * 0.80, r * 0.9), leaves, 0.062 * h, pal, seed * 17 + i, fine) }
+    for i in 0..n { let d = dot3(i, n).add(wild(seed * 5 + i).mul(0.22)); if d.z < -0.55 { continue }; let r = w * (0.185 + 0.10 * rnd(seed * 3 + i)); puff(mut o, mut e, v(c.x + d.x * w * 0.31, c.y + d.y * h * 0.22, c.z + d.z * w * 0.25), v(r, r * 0.80, r * 0.9), leaves * 2 + 6, 0.056 * h, pal, seed * 17 + i, fine) }
     lay(mut m, "timber_raw#8A7458", g, |q, nn| ink(0x2A2A18, 0.35 + 0.3 * fuzz(q, 4.0))); plant_(mut m, o, e)
 }
 /// A run of hedge between two points.
