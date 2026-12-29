@@ -14,7 +14,7 @@ MAC=; if [ "$(uname)" = Darwin ]; then
   clone() { /bin/cp -Rcp "$1" "$2"; }                                                      # APFS: shares the blocks, so no copying and no space
   in_use() { [ -n "$(lsof -t -- "$1" 2>/dev/null)" ]; }
   apple() { env PATH="$KIT_PATH" "$@"; }
-  calm() { local n=$((${KIT_NICE:-10} - $(nice))); [ $n -gt 0 ] || n=0; env PATH="$KIT_PATH" /usr/bin/nice -n $n "$@"; }   # editors give way to whoever sits at this Mac: niceness 10 in total, KIT_NICE=0 for full speed
+  calm() { local n=$((${KIT_NICE:-0} - $(nice))); [ $n -gt 0 ] || n=0; env PATH="$KIT_PATH" /usr/bin/nice -n $n "$@"; }   # KIT_NICE=10 lets editors give way to others; on a full machine they then hardly run at all
 else
   unity_bin() { echo "$HOME/Unity/Hub/Editor/$1/Editor/Unity"; }
   unity_data() { echo "$HOME/Unity/Hub/Editor/$1/Editor/Data"; }

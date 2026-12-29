@@ -12,9 +12,10 @@ set -uo pipefail
 R="$(cd "$(dirname "$0")/.." && pwd)"; A="$1"; L="$(realpath "$2")"; [ -f "$L" ] || { echo "no list $L"; exit 2; }; if [ -z "${PROJ:-}" ]; then for d in "$R/unity" "$R/game" "$R"; do [ -d "$d/Assets" ] && { PROJ="$d"; break; }; done; fi
 export BLOODSHOT="${BLOODSHOT:-$R/build/bloodshot}"; N="${NAME:-kitmodels}"; X="$BLOODSHOT/target/$N"; "$R/tools/models.sh" build || exit 1; T0=$(date +%s)
 W="$R/build/sprites/$A-$(date +%m%d-%H%M%S)"; mkdir -p "$W" "$PROJ/Assets/Sprites"; LENS="${LENS:-6}"; SPP="${SPP:-64}"; : > "$W/list.tsv"
+NOEXR=; [ -n "$MAC" ] && ! magick -list format | grep -qi "^ *EXR" && NOEXR=1
 shot() { # out, aovs, size, args...
   local o="$1" a="$2" s="$3"; shift 3; (cd "$BLOODSHOT" && BLOODSHOT_AOV_DIR="$o.d" BLOODSHOT_AOV="$a" "$X" --still "$o.png" --at f0 --size "${s}x$s" --scale 1 --set floor=false --set lens="$LENS" --set mood="${MOOD:-studio}" "$@" > "$o.log" 2>&1 < /dev/null) || { echo "sprites: $o failed: $(tail -1 "$o.log")"; return 1; }
-  for f in "$o.d"/*.exr; do local k="${f##*_}"; magick "$f" -alpha off -depth 32 -define quantum:format=floating-point rgb:"$o.${k%.exr}.f32"; done
+  for f in "$o.d"/*.exr; do local k="${f##*_}"; if [ -n "$NOEXR" ]; then python3 -I "$R/tools/exr.py" "$f" "$o.${k%.exr}.f32"; else magick "$f" -alpha off -depth 32 -define quantum:format=floating-point rgb:"$o.${k%.exr}.f32"; fi; done
 }
 while read -r name model yaw pitch px frames extra; do
   [ -z "${name:-}" ] || [ "${name:0:1}" = "#" ] && continue; frames="${frames:-1}"; sets=(); for e in ${extra:-}; do sets+=(--set "$e"); done; info=$(cd "$BLOODSHOT" && "$X" info "$model" 2>&1 < /dev/null | tail -1)

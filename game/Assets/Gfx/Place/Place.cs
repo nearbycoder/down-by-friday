@@ -20,7 +20,7 @@ namespace DBF.Game
         void OnDestroy() { Clean(); if (Main == this) Main = null; } void OnEnable() { Main = this; Fx.Big += OnBig; foreach (var l in lamps) l.On = true; } void OnDisable() { Fx.Big -= OnBig; foreach (var l in lamps) l.On = false; Shader.SetGlobalVector("_DbfCau", Vector4.zero); Daylight.Flash = 0; if (Main == this) Main = null; }
         float F() => (float)rnd.NextDouble(); float F(float a, float b) => a + (b - a) * F();
         static void Kill(Object o) { if (!o) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
-        void Clean() { foreach (var l in lamps) Lamps.Remove(l); lamps.Clear(); if (root) Kill(root.gameObject); foreach (var o in own) Kill(o); own.Clear(); smoke.Clear(); perch.Clear(); birds.Clear(); movers.Clear(); burst = 0; Shader.SetGlobalVector("_DbfCau", Vector4.zero); sea = false; neon.Clear(); wheel = null; }
+        void Clean() { foreach (var l in lamps) Lamps.Remove(l); lamps.Clear(); if (root) Kill(root.gameObject); foreach (var o in own) Kill(o); own.Clear(); smoke.Clear(); perch.Clear(); birds.Clear(); movers.Clear(); burst = 0; Shader.SetGlobalVector("_DbfCau", Vector4.zero); sea = false; neon.Clear(); vents.Clear(); wheel = null; }
         readonly List<Lamps.One> lamps = new List<Lamps.One>();
         public static Material Mat(string shader, string name, List<Object> own) { var m = new Material(Resources.Load<Shader>(shader)) { name = name, hideFlags = HideFlags.DontSave, enableInstancing = true }; own?.Add(m); return m; }
 
@@ -29,7 +29,7 @@ namespace DBF.Game
         {
             Main = this; Clean(); Town = Mathf.Clamp(town, 0, 6); Width = width; Weather = job != null ? job.Weather : (byte)0; rnd = new System.Random(town * 977 + (job != null ? job.Index * 131 : 5)); root = new GameObject("Set").transform; root.SetParent(transform, false); sea = town == 2;
             small = Mat("DbfSmall", "Small", own); grassMat = Mat("DbfSmall", "Grass", own); grassMat.SetFloat("_Wind", 1); grassMat.SetFloat("_Rough", .6f); cloth = Mat("DbfSmall", "Cloth", own); cloth.SetFloat("_Wind", 1); cloth.SetFloat("_Detail", .12f); birdSit = Mat("DbfSmall", "Bird", own); birdFly = Mat("DbfSmall", "Bird flying", own); birdFly.SetFloat("_Bird", town == 2 ? 5.5f : 17); small.SetFloat("_Wind", 1);
-            Ground_(); var g = new Geo(town * 31 + 7); var veg = new Geo(town * 17 + 3); switch (Town) { case 0: Lane(g, veg); break; case 1: Row(g, veg); break; case 2: Coast(g, veg); break; case 3: Works(g, veg); break; case 4: City(g, veg); break; default: Evening(g, veg); break; }
+            Ground_(); var g = new Geo(town * 31 + 7); var veg = new Geo(town * 17 + 3); switch (Town) { case 0: if (!LaneSet(g, veg)) Lane(g, veg); break; case 1: if (!RowSet(g, veg)) Row(g, veg); break; case 2: if (!CoastSet(g, veg)) Coast(g, veg); break; case 3: if (!WorksSet(g, veg)) Works(g, veg); break; case 4: if (!CitySet(g, veg)) City(g, veg); break; default: if (!EveningSet(g, veg)) Evening(g, veg); break; }
             Put(g, "Skyline", small); Put(veg, "Green", grassMat); Street(); Weather_(); Fore(); Birds(); own.TrimExcess();
         }
         internal GameObject Put(Geo g, string name, Material m, bool shadow = true) { if (g.P.Count == 0) return null; var me = g.Make(name); own.Add(me); return Put(me, name, m, Vector3.zero, 0, 1, shadow); }
@@ -94,6 +94,7 @@ namespace DBF.Game
             var fx = Fx.Main; if (fx)
             {
                 foreach (var s in smoke) if (fx.isActiveAndEnabled && Random.value < dt * (s.w > 3 ? 1.1f : .75f)) fx.Puffer(new Vector3(s.x, s.y, s.z), new Vector3(.25f * s.w * .3f, .45f * Mathf.Sqrt(s.w), 0), s.w > 3 ? new Color(.78f, .76f, .74f) : new Color(.34f, .33f, .34f), .30f * s.w, 1.5f * s.w, s.w > 3 ? .34f : .20f, s.w > 3 ? 13 : 7, false, 0, .10f);
+                foreach (var q in vents) if (Random.value < dt * 5) fx.Puffer(q + new Vector3(Random.Range(-.2f, .2f), 0, 0), new Vector3(.15f, 1.3f, 0), new Color(.62f, .60f, .66f), .25f, 1.7f, .20f, 3.5f, false, 0, .2f);
                 if (Weather == 0 && Town == 0 && Random.value < dt * .5f) fx.Leaf(new Vector3(e.x + Random.Range(-14f, 14f), Random.Range(5f, 9f), Random.Range(-5f, 4f)), new Vector3(.8f, -.2f, 0), new Color(.35f, .38f, .10f), .07f, 3, 7);
                 if (burst > 0) { burst += dt; float k = Mathf.Min(1, burst * 1.5f); int n = Mathf.Min(14, Mathf.CeilToInt(dt * 420 * (fx.Quality + 1) * .4f)); for (int i = 0; i < n; i++) { float a = Random.Range(-1f, 1f); fx.Drop(new Vector3(burstX + a * .08f, .1f, -.8f + Random.Range(-.1f, .1f)), new Vector3(a * 1.7f + .4f, Random.Range(7.5f, 10.5f) * k, Random.Range(-1.6f, .2f)), Random.Range(.02f, .06f)); } if (Random.value < dt * 16) fx.Puffer(new Vector3(burstX + Random.Range(-.3f, .3f), Random.Range(.5f, 4.4f), -.9f), new Vector3(Random.Range(-.5f, .9f), Random.Range(-1f, .8f), -.3f), new Color(.82f, .88f, .92f), .35f, 1.5f, .20f, 1.5f, false, 0, -.6f); Shader.SetGlobalVector("_DbfCau", new Vector4(burstX, Mathf.Min(8.5f, 1.2f + burst * .55f), .95f * k, 5.2f)); }
             }

@@ -5,4 +5,5 @@ set -euo pipefail; cd "$(dirname "$0")/.."; G=$1; M=$2; shift 2; F=("models/$G")
 exec 9>"$(git rev-parse --git-dir)/give.lock"; if command -v flock >/dev/null; then flock 9; else perl -e 'open(my $f, ">&=9"); flock($f, 2)'; fi
 git add -A -- "${F[@]}"; git diff --cached --quiet -- "${F[@]}" && { echo "nothing new"; exit 0; }
 git commit -q -m "$M" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" -- "${F[@]}"
-for i in 1 2 3; do git pull -q --rebase --autostash && git push -q && { git log --oneline -1; exit 0; }; sleep 2; done; echo "could not push"; exit 1
+# a merge, not a rebase: a rebase would lift the unfinished work of everyone else in this folder off the disk for a moment
+for i in 1 2 3; do git fetch -q && git merge -q --no-edit FETCH_HEAD && git push -q && { git log --oneline -1; exit 0; }; sleep 2; done; echo "could not push"; exit 1
