@@ -40,6 +40,7 @@ priv fn make(name: str) -> Option<Model> {
     if name == "pigeon" { return .Some(pigeon()) }
     if name == "gull" { return .Some(gull()) }
     if name == "streetlamp_old" { return .Some(streetlamp_old()) }
+    if name == "skip_full" { let m = Model { name: "skip_full" }; place(mut m, skip(), here()); place(mut m, skip_rubble(), here()); return .Some(m) }   // for pictures only
     // several in a row, for pictures only: "row:a,b,c"
     if name.starts_with("row:") {
         let m = Model { name: "row" }; let x = 0.0f32
