@@ -11,7 +11,7 @@ Shader "DBF/Dust"
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #define _MAIN_LIGHT_SHADOWS_CASCADE
             #include "../Shaders/Air.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             TEXTURE2D(_A); SAMPLER(sampler_A); TEXTURE2D(_B); SAMPLER(sampler_B);

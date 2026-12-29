@@ -306,6 +306,9 @@ namespace DBF.Sim
                         float fx = -(c.Nx * jn - c.Ny * jt) * SubSteps * .9f, fy = -(c.Ny * jn + c.Nx * jt) * SubSteps * .9f;   // momentum this tick
                         if (c.Bb >= FirstBody && !bodies[c.Bb].Asleep && c.Ny > .4f) restOn[c.Bb] = c.A;
                         pushX[c.A] += fx; pushY[c.A] += fy;
+                        // the statics must not take a blow for a load: what the ball does is in StrikeFirm, and a lump that lands leans at most a few times its weight
+                        float most = c.Bb < FirstBody ? 0 : 2.5f * G * Dt / Math.Max(B.InvMass, 1e-4f), got = MathF.Sqrt(fx * fx + fy * fy);
+                        if (got > most) { float f = c.Bb < FirstBody ? .03f : most / got; fx *= f; fy *= f; }
                         AddPress(c.A, fx, fy);
                     }
                 }
@@ -362,7 +365,7 @@ namespace DBF.Sim
         }
 
         // ---- impacts: what a blow does before the solver makes everything stop ------------------------------------------------------
-        const float HitScale = 9.5f;
+        const float HitScale = 9.5f, DebrisBite = .6f;   // DebrisBite: how much of a good swing falling rubble is worth, kJ for kJ
         /// kJ to shatter this block
         float BreakCost(int i)
         {
@@ -425,10 +428,11 @@ namespace DBF.Sim
             BallSpecial(k, i, px, py, app, power);
             if ((blocks[i].Flags & BlockFlags.Gone) != 0) { c.N = 0; return; }
             if (IsKeepsake(i)) { FoundProp(i); return; }
-            if ((blocks[i].Flags & BlockFlags.Keep) != 0 && power > 1.2f) { LoseKeep(i); if (!keepIntact && blocks[i].Prop >= 0 && power > 8) { } }
+            if ((blocks[i].Flags & BlockFlags.Keep) != 0 && power > Math.Max(1.2f, swing * .04f)) LoseKeep(i);
             if (blocks[i].Body == Pile) { if (app > 1f) { DigPile(px, py, B.Vx, B.Vy, bmass, ballR[k]); if (blocks[i].Body != Pile) { ref Body bb = ref bodies[FirstBall + k]; bb.Vx *= .97f; bb.Vy *= .97f; c.N = 0; } } return; }
-            float cost = BreakCost(i);
             float spread = crane.CrackSpread + (crane.Spikes ? .5f : 0);
+            if (Firm(i)) { StrikeFirm(ref c, ref A, ref B, k, i, ci, px, py, app, K, power, spread, dirx, diry); return; }
+            float cost = BreakCost(i);
             if (power >= cost && brokenThisTick < 40)
             {
                 float vnow = B.Vx, vnow2 = B.Vy;
@@ -446,6 +450,30 @@ namespace DBF.Sim
                 blocks[i].Damage = Math.Min(.97f, blocks[i].Damage + .06f + .75f * power / Math.Max(cost, .1f));
                 float j = app / K;
                 Cracks(i, px, py, power * .7f, 1.3f + ballR[k] + 2.5f * spread, dirx * j, diry * j);
+            }
+        }
+
+        readonly int[] struckAt = new int[MaxBalls];
+        /// The ball against something that carries: crack, chip, bounce, or through.
+        void StrikeFirm(ref Contact c, ref Body A, ref Body B, int k, int i, int ci, float px, float py, float app, float K, float power, float spread, float dirx, float diry)
+        {
+            // the best honest swing starts with the chain level. Going over the top is a show, not twice the work
+            float level = 2 * G * Math.Max(3, chainLen), v2 = app * app; if (v2 > level) power *= (level + (v2 - level) * .15f) / v2;
+            float units = power / swing; if (struckAt[k] == tick) units *= .45f; struckAt[k] = tick;      // one blow across a joint is still one blow
+            float reach = 1.0f + ballR[k] * .9f + 1.6f * spread, share = .42f + .3f * spread;
+            if (brokenThisTick < 40 && Wear(i, units, out float used))
+            {
+                float vnow = B.Vx, vnow2 = B.Vy, eff = Math.Max(.2f, crane.DamageScale * BallPower(k, blocks[i].Mat));
+                Pay(ref c, ref A, ref B, px, py, app, K, used * swing / eff * .92f); Grant(bear[i] / bearMax);
+                Shock(i, px, py, Math.Min(units, used + .5f), reach + .3f, share); Emit(Ev.Creak, px, py, 1, blocks[i].Mat, i);
+                float take = .32f + .15f * Rnd(), kx = vnow * take, ky = vnow2 * take + Math.Min(app * .05f, .6f), kl = MathF.Sqrt(kx * kx + ky * ky), most = Math.Min(7f, 2.2f + 3f * MathF.Sqrt(ballR[k])); if (kl > most) { kx *= most / kl; ky *= most / kl; }
+                Shatter(i, 0, 0, 0, A.X, A.Y, kx, ky);
+                contacts[ci].N = 0;
+            }
+            else
+            {
+                Shock(i, px, py, units - Bruise, reach, share); c.Rest = .34f;                             // it rings, and the ball comes back to you
+                Chip(i, px, py, -dirx, -diry, units);
             }
         }
 
@@ -472,7 +500,7 @@ namespace DBF.Sim
                     float d = MathF.Sqrt((mx - px) * (mx - px) + (my - py) * (my - py));
                     if (d > radius) continue;
                     float f = 1 - d / radius;
-                    float need = 6.5f * b.Tough * (.12f + b.L);
+                    float need = JointNeed(ref b);
                     b.Hp -= f * f * Rnd(.6f, 1.4f) * energy / Math.Max(need, .05f);
                     if (b.Hp <= 0.02f) { BreakBond(e); }
                     if (j >= 0 && stamp[j] != st && n < tmpA.Length) { stamp[j] = st; tmpA[n++] = j; blocks[j].Damage = Math.Min(.92f, blocks[j].Damage + .22f * f * f * energy / Math.Max(BreakCost(j), .5f)); }
@@ -488,17 +516,19 @@ namespace DBF.Sim
             if (E > 2f || J > 1.2f) { if (J > thudNow * 1.5f || J > 6) { thudNow = Math.Max(thudNow, J); Emit(Ev.Thud, px, py, J, blocks[b].Mat, b, -1, c.Nx, c.Ny); } }
             float ca = ga || c.Ba == Pile ? 1e9f : BreakCost(a), cb = c.Bb == Pile ? 1e9f : BreakCost(b);
             Mat ma = ga ? Mat.Stone : blocks[a].Mat;
-            if (!ga && c.Ba == Stand) { float far = Reach(px); ca /= .25f + .75f * far; }          // falling debris takes less with it far from the blow
+            bool firm = !ga && c.Ba == Stand && Firm(a), wears = false; if (!ga && c.Ba == Stand && !firm) { float far = Reach(px); ca /= .25f + .75f * far; }          // falling debris takes less with it far from the blow
             float ea = ga ? 0 : E * cb / (ca + cb), eb = E * ca / (ca + cb);
+            if (firm && brokenThisTick <= 28) wears = Wear(a, ea / swing * DebrisBite, out _);
             if (!ga && blocks[a].Prop >= 0) PropKnock(a, ea, app); if (blocks[b].Prop >= 0) PropKnock(b, eb, app);
-            bool ba = !ga && c.Ba != Pile && ea > ca && CanCrush(a, ea), bb = c.Bb != Pile && eb > cb && CanCrush(b, eb);
+            bool ba = !ga && c.Ba != Pile && (firm ? wears : ea > ca && CanCrush(a, ea)), bb = c.Bb != Pile && eb > cb && CanCrush(b, eb);
             if (brokenThisTick > 28) { ba = bb = false; }
             float avx = A.Asleep ? 0 : A.Vx, avy = A.Asleep ? 0 : A.Vy, aw = A.Asleep ? 0 : A.W, aox = A.X, aoy = A.Y, bvx = B.Vx, bvy = B.Vy, bw = B.W, box = B.X, boy = B.Y;
-            float pay = (ba ? ca : 0) + (bb ? cb : 0), j = J;
+            float pay = (ba ? firm ? Math.Min(ea, ca * 4) : ca : 0) + (bb ? cb : 0), j = J;
             if (pay > 0) { j = Pay(ref c, ref A, ref B, px, py, app, K, pay); c.N = 0; }
             float rad = Math.Min(5.5f, .9f + .16f * MathF.Sqrt(E));
             // joints in both bodies feel it
-            if (!ga && c.Ba != Pile && blocks[a].Prop < 0) { blocks[a].Damage = Math.Min(.95f, blocks[a].Damage + .5f * ea / Math.Max(ca, .1f)); Cracks(a, px, py, Math.Min(ea, 900) * .5f, rad, -c.Nx * j, -c.Ny * j); }
+            if (firm) Shock(a, px, py, Math.Min(ea / swing, 3) * DebrisBite, rad, .3f);
+            else if (!ga && c.Ba != Pile && blocks[a].Prop < 0) { blocks[a].Damage = Math.Min(.95f, blocks[a].Damage + .5f * ea / Math.Max(ca, .1f)); Cracks(a, px, py, Math.Min(ea, 900) * .5f, rad, -c.Nx * j, -c.Ny * j); }
             if (c.Bb != Pile && blocks[b].Prop < 0) { blocks[b].Damage = Math.Min(.95f, blocks[b].Damage + .5f * eb / Math.Max(cb, .1f)); Cracks(b, px, py, Math.Min(eb, 900) * .8f, rad * 1.15f, c.Nx * j, c.Ny * j); }
             float kick = Math.Min(app * .22f, 2.2f);
             if (ba) { bool st = c.Ba == Stand; Shatter(a, st ? 0 : avx, st ? 0 : avy, st ? 0 : aw, aox, aoy, -c.Nx * kick, -c.Ny * kick); }
@@ -514,7 +544,7 @@ namespace DBF.Sim
         void PropKnock(int i, float e, float app)
         {
             if (IsKeepsake(i)) { if (app > 1.8f) FoundProp(i); return; }
-            if ((blocks[i].Flags & BlockFlags.Keep) != 0) { if (e > 2.5f) LoseKeep(i); return; }
+            if ((blocks[i].Flags & BlockFlags.Keep) != 0) { if (e > Math.Max(4f, swing * .05f)) LoseKeep(i); return; }
             if (e > BreakCost(i) * .6f && (blocks[i].Flags & BlockFlags.Gone) == 0 && brokenThisTick < 30) { ref Body o = ref bodies[blocks[i].Body]; Shatter(i, o.Vx, o.Vy, o.W, o.X, o.Y, 0, 0); }
         }
 

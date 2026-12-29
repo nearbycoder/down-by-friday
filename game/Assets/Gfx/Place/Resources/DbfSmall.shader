@@ -26,7 +26,7 @@ Shader "DBF/Small"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #define _MAIN_LIGHT_SHADOWS_CASCADE
             struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; half4 c : TEXCOORD2; float4 uv : TEXCOORD3; };
             V vert(A a) { V o; UNITY_SETUP_INSTANCE_ID(a); o.ws = Move(a, o.n); o.cs = TransformWorldToHClip(o.ws); o.c = a.c; o.uv = float4(a.uv, a.win); return o; }
             half4 frag(V i, half face : VFACE) : SV_Target

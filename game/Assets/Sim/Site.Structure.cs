@@ -123,7 +123,7 @@ namespace DBF.Sim
             {
                 ref Bond b = ref bonds[e]; if (!b.Alive) continue;
                 Load(ref b, out float N, out float V, out float M);
-                float t = (6 * Abs(M) / b.L - N) / b.L, c = (6 * Abs(M) / b.L + N) / b.L, s = Abs(V) / b.L;
+                float t = N > 0 ? (Abs(M) - .4f * N * b.L) * 6 / (b.L * b.L) : (6 * Abs(M) / b.L - N) / b.L, c = (6 * Abs(M) / b.L + N) / b.L, s = Abs(V) / b.L;
                 b.St = Math.Max(b.St, sf * t); b.Sc = Math.Max(b.Sc, sf * c); b.Ss = Math.Max(b.Ss, sf * s);
                 b.R = Ratio(ref b, N, V, M);
             }
@@ -210,7 +210,7 @@ namespace DBF.Sim
                 }
                 int bi = NewBody(tmpB, 0, n, vx, vy, w, x, y);
                 for (int q = 0; q < n; q++) if (IsKeepsake(tmpB[q])) FoundProp(tmpB[q]);
-                Emit(Ev.Release, x, y, m, blocks[i].Mat, bi, blocks[i].Prop);
+                Fell(m); Emit(Ev.Release, x, y, m, blocks[i].Mat, bi, blocks[i].Prop);
             }
         }
 
@@ -273,12 +273,12 @@ namespace DBF.Sim
                     {
                         ref Bond b = ref bonds[e]; if (!b.InK) continue;
                         int j = b.A == a ? b.B : b.A;
-                        double nx = b.Nx, ny = b.Ny, tx = -ny, ty = nx, rx = b.X - wx[a], ry = b.Y - wy[a], rn = rx * ny - ry * nx, rt = rx * ty - ry * tx;
+                        double nx = b.Nx, ny = b.Ny, tx = -ny, ty = nx, rx = b.X - qx[a], ry = b.Y - qy[a], rn = rx * ny - ry * nx, rt = rx * ty - ry * tx;
                         double kn = b.Kn, kt = b.Kt, kr = b.Kr;
                         D[0] += kn * nx * nx + kt * tx * tx; D[3] += kn * ny * nx + kt * ty * tx; D[4] += kn * ny * ny + kt * ty * ty;
                         D[6] += kn * rn * nx + kt * rt * tx; D[7] += kn * rn * ny + kt * rt * ty; D[8] += kn * rn * rn + kt * rt * rt + kr;
                         if (j < 0 || rowOf[j] >= r) continue;
-                        double sx = b.X - wx[j], sy = b.Y - wy[j], sn = sx * ny - sy * nx, sT = sx * ty - sy * tx; int c = rowOf[j] * 3;
+                        double sx = b.X - qx[j], sy = b.Y - qy[j], sn = sx * ny - sy * nx, sT = sx * ty - sy * tx; int c = rowOf[j] * 3;
                         l1[c] -= kn * nx * nx + kt * tx * tx; l1[c + 1] -= kn * nx * ny + kt * tx * ty; l1[c + 2] -= kn * nx * sn + kt * tx * sT;
                         l2[c] -= kn * ny * nx + kt * ty * tx; l2[c + 1] -= kn * ny * ny + kt * ty * ty; l2[c + 2] -= kn * ny * sn + kt * ty * sT;
                         l3[c] -= kn * rn * nx + kt * rt * tx; l3[c + 1] -= kn * rn * ny + kt * rt * ty; l3[c + 2] -= kn * rn * sn + kt * rt * sT + kr;
@@ -329,16 +329,21 @@ namespace DBF.Sim
         void Load(ref Bond b, out float N, out float V, out float M)
         {
             int i = rowOf[b.A] * 3; double nx = b.Nx, ny = b.Ny, tx = -ny, ty = nx;
-            double rx = b.X - wx[b.A], ry = b.Y - wy[b.A], th = uu[i + 2], dx = -(uu[i] - th * ry), dy = -(uu[i + 1] + th * rx), da = -th;
-            if (b.B >= 0) { int j = rowOf[b.B] * 3; double sx = b.X - wx[b.B], sy = b.Y - wy[b.B], tj = uu[j + 2]; dx += uu[j] - tj * sy; dy += uu[j + 1] + tj * sx; da += tj; }
+            double rx = b.X - qx[b.A], ry = b.Y - qy[b.A], th = uu[i + 2], dx = -(uu[i] - th * ry), dy = -(uu[i + 1] + th * rx), da = -th;
+            if (b.B >= 0) { int j = rowOf[b.B] * 3; double sx = b.X - qx[b.B], sy = b.Y - qy[b.B], tj = uu[j + 2]; dx += uu[j] - tj * sy; dy += uu[j + 1] + tj * sx; da += tj; }
             N = (float)(-b.Kn * (dx * nx + dy * ny)); V = (float)(b.Kt * (dx * tx + dy * ty)); M = (float)(b.Kr * da);
             if (Bad(N)) N = 0; if (Bad(V)) V = 0; if (Bad(M)) M = 0;
         }
 
+        /// For tests: what a joint carries, in words.
+        public string Explain(int e) { ref Bond b = ref bonds[e]; Load(ref b, out float N, out float V, out float M); return $"N {N:0.0} V {V:0.0} M {M:0.0}"; }
+
         float Ratio(ref Bond b, float N, float V, float M)
         {
-            float m6 = 6 * Abs(M) / b.L, t = (m6 - N) / b.L / b.St, c = (m6 + N) / b.L / b.Sc, s = (Abs(V) - .35f * Math.Max(N, 0)) / b.L / b.Ss;
-            float r = Math.Max(t, Math.Max(c, s)); return r > 0 ? r / Math.Max(b.Hp, .05f) : 0;
+            // what is squeezed together does not tear: it rocks, and only goes when the weight leaves the joint altogether
+            float am = Abs(M), hp = Math.Max(b.Hp, .05f), t = N > 0 ? am / (.46f * N * b.L + b.St * hp * b.L * b.L / 6) : (6 * am / b.L - N) / b.L / (b.St * hp);
+            float c = (6 * am / b.L * .6f + N) / b.L / (b.Sc * hp), s = (Abs(V) - .5f * Math.Max(N, 0)) / b.L / (b.Ss * hp);
+            float r = Math.Max(t, Math.Max(c, s)); return r > 0 ? r : 0;
         }
 
         // A collapse feeds on the blow that started it and dies away sideways, so a long building comes down in bites.
@@ -346,15 +351,16 @@ namespace DBF.Sim
         void Blow(float x)
         {
             for (int k = 0; k < blowX.Length; k++) if (tick - blowT[k] < 480 && Abs(blowX[k] - x) < .8f) { blowT[k] = tick; return; }
+            if (allow < totalMass * .02f) { allow = Math.Max(allow, totalMass * .02f); proofDue = true; fellAt = Math.Max(fellAt, tick - 60); }
             blowX[blowAt] = x; blowT[blowAt] = tick; blowAt = (blowAt + 1) % blowX.Length;
         }
         float Reach(float x)
         {
             if (isDown) return 1; float d = 1e9f; for (int k = 0; k < blowX.Length; k++) if (tick - blowT[k] < 480 && Abs(blowX[k] - x) < d) d = Abs(blowX[k] - x);
-            return 1f / (1f + .5f * Clamp(d - 2.4f, 0, 12));
+            return 1f / (1f + bp.Spread * Clamp(d - 2.4f, 0, 12));
         }
 
-        int creakAt; float weak = 1;             // weak < 1: after the building counts as down the rest is let go gently
+        float heldWas = 1; int creakAt; float weak = 1;             // weak < 1: after the building counts as down the rest is let go gently
         void StructureTick()
         {
             // loads from what leans and hits: they fade
@@ -378,14 +384,16 @@ namespace DBF.Sim
             else if (loadsChanged && (tick & 1) == 0) fresh = true;
             if (fresh)
             {
-                loadsChanged = pressCount > 0; SolveLoads();
+                loadsChanged = pressCount > 0; SolveLoads(); float held = Held(); heldWas = held;
                 for (int e = 0; e < bondCount; e++)
                 {
                     ref Bond b = ref bonds[e]; if (!b.Alive || !b.InK) continue;
-                    Load(ref b, out float N, out float V, out float M); b.R = Ratio(ref b, N, V, M) / weak * Reach(b.X);
+                    Load(ref b, out float N, out float V, out float M); b.R = Ratio(ref b, N, V, M) / weak * Reach(b.X) * held;
                 }
                 stressLive = true;
             }
+            if (Held() != heldWas && !factoring) loadsChanged = stressLive = true;
+            Proof();
             if (!stressLive) return;
             // patience: an overloaded joint holds for a moment
             bool any = false; float worst = 0; int wb = -1;

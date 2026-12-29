@@ -34,7 +34,7 @@ Shader "Hidden/DBF/Air"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #define _MAIN_LIGHT_SHADOWS_CASCADE
             float4 frag(Varyings i) : SV_Target
             {
                 float3 eye, d; float len; bool sky; Ray(i.texcoord, eye, d, len, sky); int N = (int)_DbfVol.x; float jit = InterleavedGradientNoise(i.positionCS.xy, 0);

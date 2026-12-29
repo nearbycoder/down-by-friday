@@ -51,7 +51,7 @@ namespace DBF.EditorTools
         }
         static void Shadows(Transform under)
         {
-            var g = new GameObject("shadow range"); g.transform.SetParent(under); var v = g.AddComponent<Volume>(); v.isGlobal = true; v.priority = 50; var p = ScriptableObject.CreateInstance<VolumeProfile>(); v.sharedProfile = p; var s = p.Add<ShadowsVolumeOverride>(true); s.maxShadowDistance.Override(140); s.cascadeCount.Override(1); s.lastCascadeBorder.Override(.1f);
+            var g = new GameObject("shadow range"); g.transform.SetParent(under); var v = g.AddComponent<Volume>(); v.isGlobal = true; v.priority = 50; var p = ScriptableObject.CreateInstance<VolumeProfile>(); v.sharedProfile = p; var s = p.Add<ShadowsVolumeOverride>(true); s.maxShadowDistance.Override(140); s.cascadeCount.Override(2); s.cascadeSplit0.Override(.5f); s.lastCascadeBorder.Override(.1f);
         }
         static void Ground(Transform under, bool wet)
         {

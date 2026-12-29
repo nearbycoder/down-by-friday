@@ -58,7 +58,41 @@ namespace DBF.Sim
             }
         }
 
-        public static Blueprint Build(string id, int seed) => Draw(id, seed).P;
+        public static Blueprint Build(string id, int seed) { var p = Draw(id, seed).P; Tune(p, id); return p; }
+
+        /// How hard each job is. swing: kJ of one good swing with the crane you arrive with. hits: good swings for the piece that carries most.
+        static void Tune(Blueprint p, string id)
+        {
+            void T(float swing, float hits, float safety = 2.2f, float spread = .5f, float low = 0) { p.Swing = swing; p.Hits = hits; p.SafetyFactor = safety; p.Spread = spread; p.LowSwing = low; }
+            switch (id)
+            {
+                case "shed": T(28, 2.2f, low: 1.1f); break;
+                case "greenhouse": T(28, 3f, low: 1.1f); break;
+                case "privy": T(28, 3f, low: 1.0f); break;
+                case "garage": T(28, 4f, low: 1.1f); break;
+                case "endhouse": T(80, 4.5f); break;
+                case "cornershop": T(80, 4.5f); break;
+                case "twodown": T(80, 4.5f); break;
+                case "chapel": T(80, 5f); break;
+                case "row": T(80, 5f); break;
+                case "kiosk": T(200, 4f); break;
+                case "arcade": T(200, 4.5f); break;
+                case "boarding": T(200, 4.5f); break;
+                case "lido": T(200, 4.5f); break;
+                case "grand": T(200, 5f); break;
+                case "gatehouse": T(430, 4.5f); break;
+                case "chimney": T(430, 6f); break;
+                case "bunker": T(430, 5f); break;
+                case "turbine": T(430, 5f); break;
+                case "cooling": T(430, 5f); break;
+                case "carpark": T(850, 4.5f); break;
+                case "bank": T(850, 4.5f); break;
+                case "office": T(850, 5f); break;
+                case "signhotel": T(850, 5f); break;
+                case "meridian": T(850, 5f, 2.5f); break;
+                case "yard": T(1200, 5f); break;
+            }
+        }
         /// The builder with its notes (what did not fit), for the drawing tool.
         internal static Bld Draw(string id, int seed)
         {

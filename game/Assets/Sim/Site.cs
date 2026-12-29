@@ -33,6 +33,7 @@ namespace DBF.Sim
         int[] stamp = new int[1024]; int stampNow;
         int[] born = new int[1024];
         bool[] downF = new bool[1024];
+        float[] qx = new float[1024], qy = new float[1024];          // where the statics think a block is: dents do not move it
         float totalMass, downMass, fallingMass;
         bool isDown; int downTick;
         bool keepIntact = true, mattressUsed;
@@ -87,7 +88,7 @@ namespace DBF.Sim
             int n = Math.Max(need, blocks.Length * 2);
             Array.Resize(ref blocks, n); Array.Resize(ref wx, n); Array.Resize(ref wy, n); Array.Resize(ref wc, n); Array.Resize(ref ws, n);
             Array.Resize(ref restA, n); Array.Resize(ref pushX, n); Array.Resize(ref pushY, n); Array.Resize(ref extX, n); Array.Resize(ref extY, n);
-            Array.Resize(ref firstBond, n); Array.Resize(ref stamp, n); Array.Resize(ref born, n); Array.Resize(ref downF, n);
+            Array.Resize(ref firstBond, n); Array.Resize(ref stamp, n); Array.Resize(ref born, n); Array.Resize(ref downF, n); Array.Resize(ref qx, n); Array.Resize(ref qy, n);
             Array.Resize(ref tmpA, n); Array.Resize(ref tmpB, n);
         }
 
@@ -131,7 +132,7 @@ namespace DBF.Sim
                 b.Flags &= ~(BlockFlags.Gone | BlockFlags.Baked | BlockFlags.Shard | BlockFlags.Glued);
                 blocks[i] = b;
                 InitSide(i);
-                wx[i] = b.Lx; wy[i] = b.Ly; wc[i] = MathF.Cos(b.La); ws[i] = MathF.Sin(b.La); restA[i] = b.La;
+                wx[i] = qx[i] = b.Lx; wy[i] = qy[i] = b.Ly; wc[i] = MathF.Cos(b.La); ws[i] = MathF.Sin(b.La); restA[i] = b.La;
                 minX = Math.Min(minX, b.Lx - 12); maxX = Math.Max(maxX, b.Lx + 12); top = Math.Max(top, b.Ly + b.Hy);
                 if (Counts(i)) totalMass += b.Mass;
             }
@@ -152,6 +153,7 @@ namespace DBF.Sim
             BuildStructure();
             LoosenProps();
             InitStrengths();
+            InitHardness();
             InitFracture();
             InitRooms();
             InitCrane();
@@ -259,7 +261,7 @@ namespace DBF.Sim
         /// Nothing left that the ball could reach: a few stumps do not hold up the job.
         bool OnlyStubs()
         {
-            float low = Math.Max(1.2f, crane.TipHeight - Math.Max(crane.ChainMin, crane.ChainMax) - crane.BallRadius + .35f), m = 0;
+            float low = Math.Max(1.2f, crane.TipHeight - Math.Max(crane.ChainMin, LongestChain()) - crane.BallRadius + .35f), m = 0;
             for (int i = 0; i < n0; i++) if (blocks[i].Body == Stand && Counts(i) && wy[i] + Abs(ws[i]) * blocks[i].Hx + Abs(wc[i]) * blocks[i].Hy > low) m += blocks[i].Mass;
             return m < totalMass * .035f;
         }
