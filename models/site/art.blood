@@ -22,10 +22,10 @@ pub fn goose_flat(mut m: Model, mat: str, k: f32, x: f32, y: f32, z: f32, body: 
 }
 /// The sheet hung up: turned a little, wavy, its corners coming away. `lift` is how far they stand out. Double sided so a curl shows its back.
 pub fn stuck(mut m: Model, art: Model, w: f32, h: f32, c: bloodshot.V3, deg: f32, lift: f32) {
-    let fine = 0.11f32; for q in art.parts {
+    let fine = 0.11f32; let up = 0.0f32; for q in art.parts {
         if q.dye.len() == 0 { continue }; let rgb = q.dye[0] & 0xFFFFFFu32
-        let b = bend(dice(q.mesh, fine), 50.0, |a| { let u = a.x / w + 0.5; let t = a.y / h + 0.5; let cu = lift * (ramp(0.80, 1.0, u * 0.5 + t * 0.5) + 0.7 * ramp(0.17, 0.0, u * 0.5 + t * 0.5)); let s = if t > 0.5 { 1.0f32 } else { -1.0f32 }; v(a.x - s * cu * 0.45, a.y - s * cu * 0.40, a.z * 2.2 + cu + 0.003 * sn(a.x * 21.0 + a.y * 9.0) + 0.004) })
-        let o = turned_by(b, Z(), deg, c); lay(mut m, q.mat, o, |a, n| over(ink(0x6A5238, 0.12 + 0.16 * fuzz(a, 6.0) + 0.25 * ramp(0.5, 0.95, fuzz(v(a.x * 7.0, a.y * 0.8, 0.0), 1.0))), over(ink(0xF0E6D0, 0.14), ink(rgb, 1.0)))); fine = 0.15
+        let b = bend(dice(q.mesh, fine), 50.0, |a| { let u = a.x / w + 0.5; let t = a.y / h + 0.5; let cu = lift * (ramp(0.80, 1.0, u * 0.5 + t * 0.5) + 0.7 * ramp(0.17, 0.0, u * 0.5 + t * 0.5)); let s = if t > 0.5 { 1.0f32 } else { -1.0f32 }; v(a.x - s * cu * 0.45, a.y - s * cu * 0.40, a.z * 2.2 + cu * (1.0 + up) + 0.003 * sn(a.x * 21.0 + a.y * 9.0) + 0.004) })
+        let o = turned_by(b, Z(), deg, c); lay(mut m, q.mat, o, |a, n| over(ink(0x6A5238, 0.12 + 0.16 * fuzz(a, 6.0) + 0.25 * ramp(0.5, 0.95, fuzz(v(a.x * 7.0, a.y * 0.8, 0.0), 1.0))), over(ink(0xF0E6D0, 0.14), ink(rgb, 1.0)))); fine = 0.13; up = 0.06
     }
 }
 /// The same picture smaller, for noticeboards and poles.
