@@ -7,6 +7,7 @@
 #   trailer/out/trailer.mp4 (made by trailer/cut.sh) or scratch/captures/trailer.mp4, trailer.png for its poster
 #   dist/*.zip and *.apk                           true sizes for media/sizes.json and press/game.json
 # --press also writes press/card.jpg, loop.mp4, shot-1..4.jpg (from shot-1.png .. or the towns), logo.svg and docs/cover.jpg for the README.
+. "$(cd "$(dirname "$0")/.." && pwd)/tools/os.sh"
 set -euo pipefail
 R="$(cd "$(dirname "$0")/.." && pwd)"; cd "$R"; C="scratch/captures"; PRESS=0; for a in "$@"; do [ "$a" = --press ] && PRESS=1 || C="$a"; done
 M=site/media; W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT; mkdir -p "$M"; J="${THREADS:-6}"

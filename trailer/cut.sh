@@ -1,6 +1,7 @@
 #!/bin/bash
 # Cuts the 35 second trailer from the clips in scratch/captures/trailer.   trailer/cut.sh [--draft] [clips folder]
 # Writes trailer/out/trailer.mp4 and trailer/out/poster.png; a draft with slates in it is called draft.mp4, so that it cannot end up on the website. The plan is in shots.md. FPS=60 SIZE=1920x1080 THREADS=6 CRF=17
+. "$(cd "$(dirname "$0")/.." && pwd)/tools/os.sh"
 set -euo pipefail
 R="$(cd "$(dirname "$0")/.." && pwd)"; cd "$R"; C=scratch/captures/trailer; DRAFT=0; for a in "$@"; do [ "$a" = --draft ] && DRAFT=1 || C="$a"; done
 A=game/Assets/Audio/Resources/Audio; O=trailer/out; mkdir -p "$O/cards"; FPS="${FPS:-60}"; SIZE="${SIZE:-1920x1080}"; W=${SIZE%x*}; H=${SIZE#*x}; J="${THREADS:-6}"; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT

@@ -38,7 +38,7 @@ Everything else is introduced when you buy it. The full list, for whatever you a
 - **The rules** (money, upgrades, the calendar, the story, the save) are plain C# too ([`game/Assets/Rules`](game/Assets/Rules)), so the same code runs in the game, in the tests and in the bot that checks the balance.
 - **Every 3D model and surface** is written as text in [`models`](models) and built with [bloodshot](https://github.com/anomalyco/bloodshot).
 - **Music and sound** are synthesised by the Python in [`audio`](audio).
-- **Twelve graphics techniques**, each with a switch in the game's settings. The design is in [`docs/DESIGN.md`](docs/DESIGN.md).
+- **Twelve graphics techniques**, each with a switch in the game's settings. The proof is in [`docs/GRAPHICS.md`](docs/GRAPHICS.md), on and off; the design is in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Building it
 
