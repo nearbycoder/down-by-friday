@@ -17,9 +17,10 @@ namespace DBF.EditorTools
     /// Pictures and fonts for the screens: how they are imported.
     public sealed class UiImport : AssetPostprocessor
     {
+        public override uint GetVersion() => 2;
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Assets/UI/")) return; var t = (TextureImporter)assetImporter; t.textureType = TextureImporterType.Default; t.sRGBTexture = true; t.alphaIsTransparency = true; t.npotScale = TextureImporterNPOTScale.None; t.isReadable = false; bool tile = !assetPath.Contains("title"); t.mipmapEnabled = !tile; t.wrapMode = tile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.filterMode = tile ? FilterMode.Bilinear : FilterMode.Trilinear; t.maxTextureSize = 2048; t.textureCompression = tile ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
+            if (!assetPath.StartsWith("Assets/UI/")) return; var t = (TextureImporter)assetImporter; t.textureType = TextureImporterType.Default; t.sRGBTexture = true; t.alphaIsTransparency = true; t.npotScale = TextureImporterNPOTScale.None; t.isReadable = false; bool tile = !assetPath.Contains("title"); t.mipmapEnabled = !tile; t.wrapMode = tile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.filterMode = tile ? FilterMode.Bilinear : FilterMode.Trilinear; t.maxTextureSize = 2048; t.textureCompression = tile ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ; if (!tile) { var w = t.GetPlatformTextureSettings("WebGL"); w.overridden = true; w.maxTextureSize = 2048; w.format = TextureImporterFormat.Automatic; w.textureCompression = TextureImporterCompression.Compressed; w.compressionQuality = 100; t.SetPlatformTextureSettings(w); }
         }
         void OnPreprocessAsset() { if (assetPath.StartsWith("Assets/UI/") && assetImporter is TrueTypeFontImporter f) { f.includeFontData = true; f.fontTextureCase = FontTextureCase.Dynamic; } }
     }

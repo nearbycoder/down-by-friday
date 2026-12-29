@@ -29,6 +29,8 @@ namespace DBF.EditorTools
                 var name = Path.GetFileNameWithoutExtension(f); var to = Dst + name + ".bytes"; if (want != null && !want.Contains(name)) continue; if (want == null && !force && File.Exists(to) && File.GetLastWriteTimeUtc(to) > File.GetLastWriteTimeUtc(f)) continue;
                 try { One(f, name, to); n++; } catch (Exception e) { Debug.LogError("BUILD model " + name + " failed: " + e.Message); }
             }
+            // packed for the download; checked, because a wrong corner would show in every town
+            foreach (var f in Directory.GetFiles(Dst, "*.bytes")) { var plain = File.ReadAllBytes(f); var small = DBF.Game.Models.Pack(plain); if (ReferenceEquals(small, plain)) continue; var back = DBF.Game.Models.Unpack(small); if (!back.Skip(4).SequenceEqual(plain.Skip(4))) { Debug.LogError("BUILD packing spoils " + f); continue; } var when = File.GetLastWriteTimeUtc(f); File.WriteAllBytes(f, small); File.SetLastWriteTimeUtc(f, when.AddSeconds(1)); }
             foreach (var f in Directory.GetFiles(Dst, "*.bytes")) kb += new FileInfo(f).Length / 1024; AssetDatabase.Refresh(); Debug.Log($"BUILD {n} models baked, {kb} KB in all");
         }
 

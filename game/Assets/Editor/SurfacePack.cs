@@ -28,8 +28,8 @@ namespace DBF.EditorTools
                     File.WriteAllBytes(to, sheet.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(sheet); AssetDatabase.ImportAsset(to);
                 }
                 var im = (TextureImporter)AssetImporter.GetAtPath(to); if (!im) continue; var s = new TextureImporterSettings(); im.ReadTextureSettings(s); s.textureShape = TextureImporterShape.Texture2DArray; s.flipbookColumns = 8; s.flipbookRows = 4; s.sRGBTexture = srgb; s.mipmapEnabled = true; s.wrapMode = TextureWrapMode.Repeat; s.filterMode = FilterMode.Trilinear; s.aniso = 4; s.alphaSource = TextureImporterAlphaSource.FromInput; s.alphaIsTransparency = false; s.npotScale = TextureImporterNPOTScale.None; im.SetTextureSettings(s); im.maxTextureSize = 4096; im.textureCompression = TextureImporterCompression.Compressed;
-                void For(string p, TextureImporterFormat f) { var q = im.GetPlatformTextureSettings(p); q.overridden = true; q.maxTextureSize = 4096; q.format = f; q.compressionQuality = 60; im.SetPlatformTextureSettings(q); }
-                For("Standalone", kind == "albedo" ? TextureImporterFormat.BC7 : TextureImporterFormat.BC7); For("Android", TextureImporterFormat.ASTC_6x6); For("WebGL", kind == "albedo" ? TextureImporterFormat.DXT1 : TextureImporterFormat.DXT5); im.SaveAndReimport();
+                void For(string p, TextureImporterFormat f, int max = 4096) { var q = im.GetPlatformTextureSettings(p); q.overridden = true; q.maxTextureSize = max; q.format = f; q.compressionQuality = 60; im.SetPlatformTextureSettings(q); }
+                For("Standalone", kind == "albedo" ? TextureImporterFormat.BC7 : TextureImporterFormat.BC7); For("Android", TextureImporterFormat.ASTC_6x6); For("WebGL", TextureImporterFormat.Automatic, kind == "mask" ? 2048 : 4096); im.SaveAndReimport();
             }
             foreach (var f in Directory.GetFiles(Src, "*.png"))
             {
