@@ -136,13 +136,13 @@ priv fn Straw.row(k: Straw, x: f32, s: f32) -> bloodshot.V3 {
     let u = mx(0.0, mn(0.9999, (x - k.x0) / (k.x1 - k.x0))) * k.nu.to_f32(); let i = u.to_u64(); let fu = u - i.to_f32(); let j = 1u64; while j < 9 { let (sa, ha) = PROF[j + 1]; if sa >= s { break }; j += 1 }; let (sa, ha) = PROF[j]; let (sb, hb) = PROF[j + 1]; let ft = mx(0.0, (s - sa) / (sb - sa))
     let p = k.at_(i, j, 0.05).lerp(k.at_(i + 1, j, 0.05), fu); let q = k.at_(i, j + 1, 0.05).lerp(k.at_(i + 1, j + 1, 0.05), fu); p.lerp(q, ft)
 }
-priv fn straw(q: bloodshot.V3, j: u64, i: u64, seed: u64) -> u32 { let g = rnd(i * 13 + j * 7 + seed); let f = fuzz(q, 1.7) + 0.4 * fuzz(q, 6.0); let base = if g < 0.33 { ink(0x6A4A22, 0.42) } else if g < 0.66 { ink(0xF2D898, 0.32) } else { ink(0x9A7A48, 0.22) }; let low = if j >= 10 { ink(0x1C130A, 0.62) } else if j >= 9 { ink(0x5A3E1C, 0.35) } else { 0u32 }; over(low, over(ink(0x6C7038, 0.75 * ramp(0.35, 1.0, f)), over(ink(0x5C5648, 0.45 * ramp(0.0, 0.9, -f)), base))) }
+priv fn straw(q: bloodshot.V3, j: u64, i: u64, seed: u64) -> u32 { let g = 0.75 * rnd(i * 13 + seed) + 0.25 * rnd(i * 7 + j * 29 + seed); let f = fuzz(q, 1.3) + 0.4 * fuzz(q, 5.0); let base = if g < 0.45 { ink(0x6A4A22, 0.42 - 0.6 * g) } else { ink(0xF4DCA0, 0.75 * (g - 0.45)) }; let low = if j >= 10 { ink(0x1C130A, 0.62) } else if j == 9 { ink(0x5A3E1C, 0.30) } else { 0u32 }; over(low, over(ink(0x707A3C, 0.60 * ramp(0.35, 1.0, f)), over(ink(0x6A6252, 0.45 * ramp(0.0, 0.9, -f)), base))) }
 priv fn ridge_dye(q: bloodshot.V3) -> u32 { ink(if fuzz(q, 5.0) > 0.0 { 0x7A5A2C } else { 0xE8CC8C }, 0.30) }
 pub fn thatch(mut m: Model, x0: f32, x1: f32, zf: f32, zb: f32, ye: f32, rise: f32, seed: u64, b0: (f32, f32, f32), b1: (f32, f32, f32), fine: f32) {
     let nu = ((x1 - x0) * fine).to_u64(); let s = Straw { x0, x1, zm: (zf + zb) * 0.5, hw: (zf - zb) * 0.5 + 0.50, ye, rise, nu, seed, b0, b1 }
     let o = green(); let pos: Vec<bloodshot.V3> = []; let np = 14u64; for i in 0..(nu + 1) { for j in 0..np { pos.push(s.at_(i, j, 0.0)) } }; let nn: Vec<bloodshot.V3> = []; for q in pos { nn.push(v(0.0, 0.0, 0.0)) }
     for i in 0..nu { for j in 0..(np - 1) { let a = i * np + j; let b = a + np; let c = b + 1; let d = a + 1; let n = pos[b].sub(pos[d]).cross(pos[c].sub(pos[a])); let n = if n.length() > 0.0000001 { n.mul(-1.0) } else { v(0.0, 0.0001, 0.0) }; for k in [a, b, c, d] { nn[k] = nn[k].add(n) } } }
-    for i in 0..nu { for j in 0..(np - 1) { let a = i * np + j; let b = a + np; let c = b + 1; let d = a + 1; let ia = o.dot(pos[d], nn[d].unit(), straw(pos[d], j, i, seed)); let ib = o.dot(pos[c], nn[c].unit(), straw(pos[c], j, i, seed)); let ic = o.dot(pos[b], nn[b].unit(), straw(pos[b], j, i, seed)); let id = o.dot(pos[a], nn[a].unit(), straw(pos[a], j, i, seed)); o.tri(ia, ib, ic); o.tri(ia, ic, id) } }
+    for i in 0..nu { for j in 0..(np - 1) { let a = i * np + j; let b = a + np; let c = b + 1; let d = a + 1; let ia = o.dot(pos[d], nn[d].unit(), straw(pos[d], j + 1, i, seed)); let ib = o.dot(pos[c], nn[c].unit(), straw(pos[c], j + 1, i + 1, seed)); let ic = o.dot(pos[b], nn[b].unit(), straw(pos[b], j, i + 1, seed)); let id = o.dot(pos[a], nn[a].unit(), straw(pos[a], j, i, seed)); o.tri(ia, ib, ic); o.tri(ia, ic, id) } }
     for e in 0..2 { for j in 1..10 { let i = if e == 0 { 0u64 } else { nu }; let a = pos[i * np + j]; let b = pos[i * np + j + 1]; let d = v(if e == 0 { 0.10f32 } else { -0.10 }, -0.36, 0.0); if e == 0 { quad(mut o, a.add(d), b.add(d), b, a, |q, n| ink(0x4A3418, 0.5)) } else { quad(mut o, b.add(d), a.add(d), a, b, |q, n| ink(0x4A3418, 0.5)) } } }
     // the ridge: a second coat with points cut along its edge, pinned with hazel
     let k = ((x1 - x0 - 1.0) / 0.42).to_u64(); let w = (x1 - x0 - 0.9) / k.to_f32(); let r = mesh(); let dn = v(0.0, -0.06, -0.02); let u = v(0.0, 0.015, 0.01)
@@ -152,21 +152,22 @@ pub fn thatch(mut m: Model, x0: f32, x1: f32, zf: f32, zb: f32, ye: f32, rise: f
 }
 
 // ------------------------------------------------------------------ gardens
-pub fn GRN() -> [u32; 6] { [0x18240Eu32, 0x2E431Au32, 0x4F6A28u32, 0x768E36u32, 0xA2AE4Au32, 0xCFCB70u32] }
-pub fn YEW() -> [u32; 6] { [0x0C1610u32, 0x16261Au32, 0x263C26u32, 0x3A5434u32, 0x567044u32, 0x7C8E58u32] }
+pub fn GRN() -> [u32; 6] { [0x22340Fu32, 0x3C561Fu32, 0x5F7E2Eu32, 0x8AA33Eu32, 0xB4BE54u32, 0xDAD47Cu32] }
+pub fn YEW() -> [u32; 6] { [0x101C14u32, 0x1E3222u32, 0x30492Eu32, 0x466238u32, 0x66804Au32, 0x8EA064u32] }
 /// A lump of leaves: a dark leafy heart with n leaves standing off it, all lit as one round thing.
 pub fn puff(mut o: Green, mut h: Green, c: bloodshot.V3, r: bloodshot.V3, n: u64, l: f32, pal: [u32], seed: u64, fine: u32) {
     let sun = v(-0.50, 0.70, 0.52).unit(); let sd = seed.to_f32() * 0.77; let k = if n > 0 { 0.90f32 } else { 1.0 }
-    h.mesh(bend(icp(1.0, fine), 80.0, |q| { let e = k * (1.0 + 0.16 * fuzz(q.add(v(sd, 0.0, 0.0)), 4.6) + 0.10 * fuzz(q.add(v(0.0, sd, 0.0)), 11.0)); v(c.x + q.x * r.x * e, c.y + q.y * r.y * e, c.z + q.z * r.z * e) }), |q, nn| ink(shade(pal, 0.16 + 0.42 * mx(0.0, nn.dot(sun)) + 0.10 * nn.y + 0.08 * fuzz(q, 6.0)), 0.62))
+    h.mesh(bend(icp(1.0, fine), 80.0, |q| { let e = k * (1.0 + 0.24 * fuzz(q.add(v(sd, 0.0, 0.0)), 4.6) + 0.12 * fuzz(q.add(v(0.0, sd, 0.0)), 11.0)); v(c.x + q.x * r.x * e, c.y + q.y * r.y * e, c.z + q.z * r.z * e) }), |q, nn| ink(shade(pal, 0.20 + 0.44 * mx(0.0, nn.dot(sun)) + 0.10 * nn.y + 0.08 * fuzz(q, 6.0)), 0.62))
     for i in 0..n { let s = seed * 613 + i; let d = dot3(i, n).add(wild(s).mul(0.3)).unit(); if d.z < -0.35 || d.y < -0.7 { continue }; let p = v(c.x + d.x * r.x * (0.86 + 0.2 * rnd(s)), c.y + d.y * r.y * (0.86 + 0.2 * rnd(s)), c.z + d.z * r.z * 0.95); let w = wild(s + 71); let t = w.sub(d.mul(w.dot(d))).unit(); let dir = t.mul(0.7).add(d.mul(0.6)).add(v(0.0, -0.15, 0.0)).unit(); let lit = d.mul(0.9).add(w.mul(0.2)).unit(); let sh = 0.22 + 0.55 * mx(0.0, lit.dot(sun)) + 0.14 * rn(s + 5); let z = l * (0.7 + 0.6 * rnd(s + 2)); o.leaf(p, dir, d, lit, z, z * 0.62, 0.15, ink(shade(pal, sh - 0.12), 0.72), ink(shade(pal, sh + 0.10), 0.72)) }
 }
 /// Leaves and hearts go into the model as two parts.
 pub fn plant_(mut m: Model, o: Green, h: Green) { join_(mut m, "foliage#C8D0A8", h); join_(mut m, "foliage#F0F2D8", o) }
-/// A tree with its foot at x, y, z: h high, w wide.
+/// A tree with its foot at x, y, z: h high, w wide. Many lumps on one round crown, so that it reads as a tree and not as fruit.
 pub fn tree_(mut m: Model, x: f32, y: f32, z: f32, h: f32, w: f32, pal: [u32], seed: u64, leaves: u64, fine: u32) {
-    let o = green(); let e = green(); let g = mesh(); let lean = rn(seed) * 0.04 * h; pipe(mut g, [v(x, y - 0.1, z), v(x + lean * 0.3, y + h * 0.2, z), v(x + lean, y + h * 0.55, z)], 0.032 * h, 0.014 * h, 6u64, 2u64); let r0 = w * 0.27
-    for i in 0..8 { let a = i.to_f32() * 2.39996 + seed.to_f32(); let t = i.to_f32() / 7.0; let ring = w * 0.32 * (1.0 - 0.75 * t * t); let c = v(x + lean + cs(a) * ring, y + h * (0.42 + 0.40 * t) + 0.05 * h * sn(a * 3.0), z + sn(a) * ring * 0.7); let r = r0 * (1.0 - 0.18 * t) * (0.85 + 0.3 * rnd(seed * 3 + i)); if i < 4 && leaves > 0 { pipe(mut g, [v(x + lean * 0.5, y + h * 0.26, z), v((x + c.x) * 0.5, y + h * 0.34, z), c], 0.012 * h, 0.005 * h, 5u64, 1u64) }; puff(mut o, mut e, c, v(r, r * 0.84, r), leaves, 0.055 * h, pal, seed * 17 + i, fine) }
-    lay(mut m, "timber_raw#8A7458", g, |q, n| ink(0x2A2A18, 0.35 + 0.3 * fuzz(q, 4.0))); plant_(mut m, o, e)
+    let o = green(); let e = green(); let g = mesh(); let lean = rn(seed) * 0.04 * h; pipe(mut g, [v(x, y - 0.1, z), v(x + lean * 0.3, y + h * 0.2, z), v(x + lean, y + h * 0.55, z)], 0.034 * h, 0.016 * h, 6u64, 2u64); for s in [-1.0f32, 1.0f32] { pipe(mut g, [v(x + lean * 0.4, y + h * 0.24, z), v(x + s * w * 0.16, y + h * 0.36, z + 0.1), v(x + s * w * 0.28, y + h * 0.50, z)], 0.017 * h, 0.007 * h, 5u64, 1u64) }
+    let c = v(x + lean, y + h * 0.64, z); let n = 11u64; puff(mut o, mut e, c, v(w * 0.31, h * 0.25, w * 0.27), 0u64, 0.05 * h, pal, seed * 17 + 90, fine)
+    for i in 0..n { let d = dot3(i, n).add(wild(seed * 5 + i).mul(0.22)); if d.z < -0.55 { continue }; let r = w * (0.165 + 0.085 * rnd(seed * 3 + i)); puff(mut o, mut e, v(c.x + d.x * w * 0.33, c.y + d.y * h * 0.23, c.z + d.z * w * 0.25), v(r, r * 0.80, r * 0.9), leaves, 0.062 * h, pal, seed * 17 + i, fine) }
+    lay(mut m, "timber_raw#8A7458", g, |q, nn| ink(0x2A2A18, 0.35 + 0.3 * fuzz(q, 4.0))); plant_(mut m, o, e)
 }
 /// A run of hedge between two points.
 pub fn hedge_(mut m: Model, x0: f32, x1: f32, y: f32, z: f32, h: f32, d: f32, pal: [u32], seed: u64, leaves: u64) { let o = green(); let e = green(); let n = ((x1 - x0) / (h * 0.75)).to_u64() + 1; for i in 0..n { let x = x0 + (x1 - x0) * (i.to_f32() + 0.5) / n.to_f32(); puff(mut o, mut e, v(x, y + h * 0.5, z), v((x1 - x0) / n.to_f32() * 0.72, h * (0.52 + 0.05 * rn(seed + i)), d * 0.5), leaves, 0.13 + 0.04 * h, pal, seed * 31 + i, 1u32) }; plant_(mut m, o, e) }

@@ -28,9 +28,12 @@ priv fn make(name: str) -> Option<Model> {
     if name == "sheet_near1" { let m = Model { name: "s" }; place(mut m, t1_near(), o0()); place(mut m, t1_near_b(), at(20.6, 0.0, 0.0)); place(mut m, t1_near_c(), at(41.2, 0.0, 0.0)); return .Some(m) }
     if name == "sheet_mid1" { let m = Model { name: "s" }; place(mut m, t1_mid(), o0()); place(mut m, t1_mid_b(), at(35.0, 0.0, 0.0)); place(mut m, t1_mid_c(), at(70.0, 0.0, 0.0)); return .Some(m) }
     if name == "sheet_far1" { let m = Model { name: "s" }; place(mut m, moors(0u64), o0()); place(mut m, moors(1u64), at(0.0, 42.0, 0.0)); return .Some(m) }
+    if name == "scene0" { let m = Model { name: "s" }; place(mut m, hills(0u64), at(-40.0, 0.0, -82.0)); place(mut m, hills(1u64), at(70.0, 0.0, -82.0)); place(mut m, t0_mid_c(), at(-22.0, 0.0, -20.0)); place(mut m, t0_mid(), at(10.0, 0.0, -20.0)); place(mut m, t0_mid_b(), at(41.0, 0.0, -20.0)); place(mut m, t0_near(), at(-13.0, 0.0, 0.0)); place(mut m, t0_near_b(), at(9.0, 0.0, 0.0)); place(mut m, t0_near_c(), at(31.0, 0.0, 0.0)); place(mut m, t0_oak(), at(20.5, 0.0, -9.0)); place(mut m, t0_haystack(), at(-2.0, 0.0, -7.0)); lawn(mut m, 0x6E8638u32); return .Some(m) }
+    if name == "scene1" { let m = Model { name: "s" }; place(mut m, moors(0u64), at(-50.0, 0.0, -105.0)); place(mut m, moors(1u64), at(70.0, 0.0, -105.0)); place(mut m, t1_mid(), at(-24.5, 0.0, -25.0)); place(mut m, t1_mid_b(), at(9.5, 0.0, -25.0)); place(mut m, t1_mid_c(), at(43.5, 0.0, -25.0)); place(mut m, t1_near(), at(-10.0, 0.0, 0.0)); place(mut m, t1_near_c(), at(10.2, 0.0, 0.0)); place(mut m, t1_near_b(), at(30.4, 0.0, 0.0)); lawn(mut m, 0x4A4C4Eu32); return .Some(m) }
     .None
 }
 priv const ALL: [str; 18] = ["t0_near", "t0_near_b", "t0_near_c", "t0_mid", "t0_mid_b", "t0_mid_c", "t0_far", "t0_far_b", "t0_oak", "t0_haystack", "t1_near", "t1_near_b", "t1_near_c", "t1_mid", "t1_mid_b", "t1_mid_c", "t1_far", "t1_far_b"]
+priv fn lawn(mut m: Model, c: u32) { let o = green(); quad(mut o, v(-60.0, -0.02, 12.0), v(80.0, -0.02, 12.0), v(80.0, -0.02, -100.0), v(-60.0, -0.02, -100.0), |q, n| ink(c, 0.9)); join_(mut m, "plaster#FFFFFF", o) }
 /// `set0` and `set1` in place of a name write a whole town in one go.
 pub fn main() -> u8 {
     provide { bloodshot.FilmHost } {
