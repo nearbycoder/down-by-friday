@@ -17,7 +17,7 @@ pub fn facets(mut m: Model, mats: [str], prof: [(f32, f32)], n: u64, c: bloodsho
 }
 /// Rolls along the seams of such a roof.
 pub fn seams(mut g: bloodshot.Mesh3D, prof: [(f32, f32)], n: u64, c: bloodshot.V3, half: bool, r: f32) {
-    for i in 0..n { let a = (i.to_f32() - (if half { 0.5f32 } else { 0.0 })) * 2.0 * PI / n.to_f32(); if cs(a) < -0.5 { continue }; for j in 1..prof.len { let (r0, y0) = prof[j - 1]; let (r1, y1) = prof[j]; tb(mut g, on(c, a, r0, y0), on(c, a, r1, y1), r, r, 4u64) } }
+    for i in 0..n { let a = (i.to_f32() - (if half { 0.5f32 } else { 0.0 })) * 2.0 * PI / n.to_f32(); if cs(a) < -0.5 { continue }; for j in 1..prof.len { let (r0, y0) = prof[j - 1]; let (r1, y1) = prof[j]; tb(mut g, on(c, a, r0, y0), on(c, a, r1, y1), r, r, 3u64) } }
 }
 pub fn finial(mut g: bloodshot.Mesh3D, x: f32, y: f32, z: f32, h: f32, n: u32) { put(mut g, lathe([p(0.0, h), p(h * 0.02, h * 0.95), p(h * 0.035, h * 0.60), p(h * 0.11, h * 0.52), p(h * 0.13, h * 0.44), p(h * 0.10, h * 0.36), p(h * 0.04, h * 0.30), p(h * 0.05, h * 0.16), p(h * 0.12, h * 0.10), p(h * 0.12, 0.0)], n), at(x, y, z)) }
 /// A bench with iron ends, looking at the street.
@@ -28,7 +28,7 @@ pub fn bench_(mut m: Model, x: f32, y: f32, z: f32, w: f32) {
 /// Somebody small, standing and looking at the water: coat, legs, head, hat.
 pub fn soul(mut m: Model, x: f32, y: f32, z: f32, h: f32, coat: str, rodlen: f32) {
     let k = h / 1.7; let g = mesh(); put(mut g, lathe([p(0.0, 1.45), p(0.10, 1.44), p(0.20, 1.36), p(0.22, 1.10), p(0.20, 0.90), p(0.26, 0.55), p(0.0, 0.55)], 7u32), bloodshot.Transform3D { x: v(k, 0.0, 0.0), y: v(0.0, k, 0.0), z: v(0.0, 0.0, k * 0.75), origin: v(x, y, z) }); tb(mut g, v(x + 0.18 * k, y + 1.34 * k, z), v(x + 0.30 * k, y + 1.0 * k, z + 0.22), 0.06 * k, 0.05 * k, 5u64); lay(mut m, coat, g, |q, n| ink(0x201C18, 0.2 + 0.3 * mx(0.0, -n.y)))
-    let l = mesh(); for s in [-0.09f32, 0.09] { tb(mut l, v(x + s * k, y, z), v(x + s * k, y + 0.6 * k, z), 0.06 * k, 0.08 * k, 5u64) }; raw(mut m, "fabric#3A3C44", l); let f = mesh(); put(mut f, bloodshot.Mesh3D.icosphere(0.11 * k, 1u32), at(x, y + 1.56 * k, z)); raw(mut m, "plaster#D8A888", f); let c = mesh(); cone(mut c, v(x, y + 1.60 * k, z), v(x, y + 1.70 * k, z), 0.125 * k, 0.10 * k, 8u64); raw(mut m, "fabric#5A4A3A", c)
+    let l = mesh(); for s in [-0.09f32, 0.09] { tb(mut l, v(x + s * k, y, z), v(x + s * k, y + 0.6 * k, z), 0.06 * k, 0.08 * k, 5u64) }; raw(mut m, "fabric#3A3C44", l); let f = mesh(); put(mut f, bloodshot.Mesh3D.icosphere(0.12 * k, 0u32), at(x, y + 1.56 * k, z)); raw(mut m, "plaster#D8A888", f); let c = mesh(); cone(mut c, v(x, y + 1.60 * k, z), v(x, y + 1.70 * k, z), 0.125 * k, 0.10 * k, 8u64); raw(mut m, "fabric#5A4A3A", c)
     if rodlen > 0.0 { let r = mesh(); let a = v(x + 0.26 * k, y + 1.0 * k, z + 0.2); let b = a.add(v(rodlen * 0.35, rodlen * 0.45, rodlen * 0.75)); tb(mut r, a, b, 0.022, 0.010, 4u64); tb(mut r, b, v(b.x + 0.1, -0.2, b.z + 0.3), 0.007, 0.007, 3u64); raw(mut m, "timber_varnish#C89858", r) }
 }
 /// A cloth canopy that falls towards the street in stripes, with a scalloped edge.
