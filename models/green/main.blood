@@ -4,7 +4,18 @@ namespace bloodshot.dbf
 priv fn make(name: str) -> Option<Model> {
     if name == "tree_oak" { return .Some(tree_oak(false)) }
     if name == "tree_oak_b" { return .Some(tree_oak(true)) }
+    if name == "tree_birch" { return .Some(tree_birch()) }
+    if name == "tree_poplar" { return .Some(tree_poplar()) }
+    if name == "tree_street" { return .Some(tree_street()) }
+    if name == "tree_pine_wind" { return .Some(tree_pine_wind()) }
+    if name == "tree_bare" { return .Some(tree_bare()) }
+    if name == "hedge" { return .Some(hedge(false)) }
+    if name == "hedge_b" { return .Some(hedge(true)) }
+    if name == "bush" { return .Some(bush(false)) }
+    if name == "bush_flower" { return .Some(bush(true)) }
+    if name == "grass_tuft" { return .Some(grass_tuft()) }
+    if name == "grass_tall" { return .Some(grass_tall()) }
     .None
 }
-priv const ALL: [str; 2] = ["tree_oak", "tree_oak_b"]
+priv const ALL: [str; 13] = ["tree_oak", "tree_oak_b", "tree_birch", "tree_poplar", "tree_street", "tree_pine_wind", "tree_bare", "hedge", "hedge_b", "bush", "bush_flower", "grass_tuft", "grass_tall"]
 pub fn main() -> u8 { provide { bloodshot.FilmHost } { workshop(ALL, make) } }
