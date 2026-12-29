@@ -63,34 +63,34 @@ namespace DBF.Sim
         /// How hard each job is. swing: kJ of one good swing with the crane you arrive with. hits: good swings for the piece that carries most.
         static void Tune(Blueprint p, string id)
         {
-            void T(float swing, float hits, float safety = 2.2f, float spread = .5f, float low = 0) { p.Swing = swing; p.Hits = hits; p.SafetyFactor = safety; p.Spread = spread; p.LowSwing = low; }
+            void T(float swing, float hits, float safety = 2.2f, float spread = .5f, float low = 0, float bite = .14f) { p.Bite = bite; p.Swing = swing; p.Hits = hits; p.SafetyFactor = safety; p.Spread = spread; p.LowSwing = low; }
             switch (id)
             {
                 case "shed": T(28, 2.2f, low: 1.1f); break;
                 case "greenhouse": T(28, 3f, low: 1.1f); break;
                 case "privy": T(28, 3f, low: 1.0f); break;
                 case "garage": T(28, 4f, low: 1.1f); break;
-                case "endhouse": T(80, 4.5f); break;
-                case "cornershop": T(80, 4.5f); break;
-                case "twodown": T(80, 4.5f); break;
-                case "chapel": T(80, 5f); break;
-                case "row": T(80, 5f); break;
-                case "kiosk": T(200, 4f); break;
-                case "arcade": T(200, 4.5f); break;
-                case "boarding": T(200, 4.5f); break;
-                case "lido": T(200, 4.5f); break;
-                case "grand": T(200, 5f); break;
-                case "gatehouse": T(430, 4.5f); break;
-                case "chimney": T(430, 6f); break;
-                case "bunker": T(430, 5f); break;
-                case "turbine": T(430, 5f); break;
-                case "cooling": T(430, 5f); break;
-                case "carpark": T(850, 4.5f); break;
-                case "bank": T(850, 4.5f); break;
-                case "office": T(850, 5f); break;
-                case "signhotel": T(850, 5f); break;
+                case "endhouse": T(80, 3.6f); break;
+                case "cornershop": T(80, 2.4f); break;
+                case "twodown": T(80, 5.0f); break;
+                case "chapel": T(80, 4.6f); break;
+                case "row": T(80, 7.6f); break;
+                case "kiosk": T(200, 6.7f, bite: .05f); break;
+                case "arcade": T(200, 3.4f); break;
+                case "boarding": T(200, 8f, bite: .05f); break;
+                case "lido": T(200, 4.5f, bite: .06f); break;
+                case "grand": T(200, 9f, bite: .06f); break;
+                case "gatehouse": T(430, 6.4f, bite: .06f); break;
+                case "chimney": T(430, 4.4f); break;
+                case "bunker": T(430, 4.8f); break;
+                case "turbine": T(430, 11.5f, bite: .09f); break;
+                case "cooling": T(430, 7.4f, bite: .06f); break;
+                case "carpark": T(850, 3f); break;
+                case "bank": T(850, 6f); break;
+                case "office": T(850, 5.6f); break;
+                case "signhotel": T(850, 13f, bite: .05f); break;
                 case "meridian": T(850, 5f, 2.5f); break;
-                case "yard": T(1200, 5f); break;
+                case "yard": T(1200, 6.6f); break;
             }
         }
         /// The builder with its notes (what did not fit), for the drawing tool.

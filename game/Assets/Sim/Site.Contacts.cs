@@ -365,7 +365,7 @@ namespace DBF.Sim
         }
 
         // ---- impacts: what a blow does before the solver makes everything stop ------------------------------------------------------
-        const float HitScale = 9.5f, DebrisBite = .6f;   // DebrisBite: how much of a good swing falling rubble is worth, kJ for kJ
+        const float HitScale = 9.5f;   // DebrisBite: how much of a good swing falling rubble is worth, kJ for kJ
         /// kJ to shatter this block
         float BreakCost(int i)
         {
@@ -460,7 +460,7 @@ namespace DBF.Sim
             // the best honest swing starts with the chain level. Going over the top is a show, not twice the work
             float level = 2 * G * Math.Max(3, chainLen), v2 = app * app; if (v2 > level) power *= (level + (v2 - level) * .15f) / v2;
             float units = power / swing; if (struckAt[k] == tick) units *= .45f; struckAt[k] = tick;      // one blow across a joint is still one blow
-            float reach = 1.0f + ballR[k] * .9f + 1.6f * spread, share = .42f + .3f * spread;
+            float reach = 1.0f + ballR[k] * .9f + .7f * spread, share = .42f + .12f * spread;
             if (brokenThisTick < 40 && Wear(i, units, out float used))
             {
                 float vnow = B.Vx, vnow2 = B.Vy, eff = Math.Max(.2f, crane.DamageScale * BallPower(k, blocks[i].Mat));
@@ -518,7 +518,7 @@ namespace DBF.Sim
             Mat ma = ga ? Mat.Stone : blocks[a].Mat;
             bool firm = !ga && c.Ba == Stand && Firm(a), wears = false; if (!ga && c.Ba == Stand && !firm) { float far = Reach(px); ca /= .25f + .75f * far; }          // falling debris takes less with it far from the blow
             float ea = ga ? 0 : E * cb / (ca + cb), eb = E * ca / (ca + cb);
-            if (firm && brokenThisTick <= 28) wears = Wear(a, ea / swing * DebrisBite, out _);
+            if (firm && brokenThisTick <= 28) wears = Wear(a, Math.Min(ea / swing * DebrisBite, DebrisMax), out _);
             if (!ga && blocks[a].Prop >= 0) PropKnock(a, ea, app); if (blocks[b].Prop >= 0) PropKnock(b, eb, app);
             bool ba = !ga && c.Ba != Pile && (firm ? wears : ea > ca && CanCrush(a, ea)), bb = c.Bb != Pile && eb > cb && CanCrush(b, eb);
             if (brokenThisTick > 28) { ba = bb = false; }
@@ -527,7 +527,7 @@ namespace DBF.Sim
             if (pay > 0) { j = Pay(ref c, ref A, ref B, px, py, app, K, pay); c.N = 0; }
             float rad = Math.Min(5.5f, .9f + .16f * MathF.Sqrt(E));
             // joints in both bodies feel it
-            if (firm) Shock(a, px, py, Math.Min(ea / swing, 3) * DebrisBite, rad, .3f);
+            if (firm) Shock(a, px, py, Math.Min(Math.Min(ea / swing, 3) * DebrisBite, DebrisMax), rad, .3f);
             else if (!ga && c.Ba != Pile && blocks[a].Prop < 0) { blocks[a].Damage = Math.Min(.95f, blocks[a].Damage + .5f * ea / Math.Max(ca, .1f)); Cracks(a, px, py, Math.Min(ea, 900) * .5f, rad, -c.Nx * j, -c.Ny * j); }
             if (c.Bb != Pile && blocks[b].Prop < 0) { blocks[b].Damage = Math.Min(.95f, blocks[b].Damage + .5f * eb / Math.Max(cb, .1f)); Cracks(b, px, py, Math.Min(eb, 900) * .8f, rad * 1.15f, c.Nx * j, c.Ny * j); }
             float kick = Math.Min(app * .22f, 2.2f);

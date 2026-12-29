@@ -353,7 +353,7 @@ namespace DBF.Sim
         void Blow(float x)
         {
             for (int k = 0; k < blowX.Length; k++) if (tick - blowT[k] < 480 && Abs(blowX[k] - x) < .8f) { blowT[k] = tick; return; }
-            if (allow < totalMass * .02f) { allow = Math.Max(allow, totalMass * .02f); proofDue = true; fellAt = Math.Max(fellAt, tick - 60); }
+            if (allow < totalMass * Nudge) { allow = Math.Max(allow, totalMass * Nudge); proofDue = true; fellAt = Math.Max(fellAt, tick - 60); }
             blowX[blowAt] = x; blowT[blowAt] = tick; blowAt = (blowAt + 1) % blowX.Length;
         }
         float Reach(float x)
@@ -398,7 +398,7 @@ namespace DBF.Sim
             Proof();
             if (!stressLive) return;
             // patience: an overloaded joint holds for a moment
-            bool any = false; float worst = 0; int wb = -1;
+            bool any = false; float worst = 0; int wb = -1; looks = 24;
             for (int e = 0; e < bondCount; e++)
             {
                 ref Bond b = ref bonds[e]; if (!b.Alive || !b.InK) continue;
@@ -407,7 +407,7 @@ namespace DBF.Sim
                     any = true; float over = Math.Min(b.R, 9) - 1;
                     b.Over += Dt * (.55f + 1.9f * over);
                     if (b.R > worst) { worst = b.R; wb = e; }
-                    if (b.Over >= b.Pause) BreakBond(e);
+                    if (b.Over >= b.Pause && !Spare(e)) BreakBond(e);
                 }
                 else if (b.Over > 0) b.Over = Math.Max(0, b.Over - Dt * .5f);
             }
