@@ -13,7 +13,7 @@ namespace DBF.Game
     public sealed class Air : MonoBehaviour
     {
         public static Air Main { get; private set; } public Camera Eye;
-        static int quality = 2; public static int Quality { get => quality; set { quality = Mathf.Clamp(value, 0, 3); Shader.SetGlobalVector("_DbfVol", new Vector4(Steps, .55f, .62f, .012f)); } }
+        static int quality = 2; public static int Quality { get => quality; set { quality = Mathf.Clamp(value, 0, 3); Shader.SetGlobalVector("_DbfVol", new Vector4(Steps, .30f, .62f, .005f)); } }
         public static int Steps => quality >= 3 ? 40 : quality == 2 ? 26 : 14; static int Divide => quality >= 3 ? 2 : quality == 2 ? 2 : 3;
         /// <summary>Clock for everything that moves in the picture. Stops with the game; lab pictures set it by hand.</summary>
         public static float Clock;

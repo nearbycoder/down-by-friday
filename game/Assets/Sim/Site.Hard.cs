@@ -67,8 +67,8 @@ namespace DBF.Sim
             {
                 hits[i] = 0; ref Block b = ref blocks[i]; if (!Structural(i)) continue;
                 float m = MatHits[(int)b.Mat], w = 2 * Math.Min(b.Hx, b.Hy), l = 2 * Math.Max(b.Hx, b.Hy); if (m <= 0) continue;
-                if (b.Mat == Mat.Timber && (w < .13f || b.Depth < .16f && bear[i] < bearMax * .05f)) continue;
-                if (w < .075f || b.Depth < .12f) continue;                                      // railings, aerials, letters
+                bool main = bear[i] > bearMax * .1f; if (b.Mat == Mat.Timber && !main && (w < .13f || b.Depth < .16f)) continue;
+                if (!main && (w < .075f || b.Depth < .12f)) continue;                                      // railings, aerials, letters
                 float q = bear[i] / bearMax, k = .14f + .86f * MathF.Sqrt(q), thick = Clamp(MathF.Pow(w * l / .33f, .35f), .5f, 1.5f);
                 bool flat = b.Hx > b.Hy * 1.6f && q < .5f; if (flat) k *= .55f;                    // floors and beams give way before walls do
                 for (int g = 0; g < bp.Grades.Count; g++) { Grade o = bp.Grades[g]; if (wx[i] >= o.X0 && wx[i] <= o.X1 && wy[i] >= o.Y0 && wy[i] <= o.Y1) k *= o.K; }
